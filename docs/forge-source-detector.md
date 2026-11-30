@@ -19,7 +19,7 @@ macros, conditionals, cross-function context, Python and JavaScript are not
 supported by this first source classifier. npm/Python dependency scans remain
 separate and are not source-classifier benchmarks.
 
-## Windows PowerShell, after this branch is supplied
+## Windows PowerShell
 
 Use Python 3.11 in a separate environment and install a suitable PyTorch build
 for the selected CPU/CUDA device. Package ranges are a starting point, not a

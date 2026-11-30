@@ -7,10 +7,12 @@ OSV-backed findings, explains why each finding matters, and keeps the evidence
 separate from optional AI suggestions.
 
 > **Project status:** the dependency scanner, CLI, terminal UI, and dashboard are
-> implemented. Forge can provide optional explanations and fix suggestions. A
-> separately fine-tuned code-classification model has been evaluated in Colab,
-> but **it is not integrated into this scanner as a source-code detector**.
-> Reachability analysis is also not implemented.
+> implemented. Forge can provide optional explanations and fix suggestions. The
+> separately fine-tuned code-classification model is wired in as an opt-in
+> experimental source classifier (`source` command): evaluated in Colab and
+> verified end to end with mocks, it still needs a real-hardware rehearsal before
+> its scores are treated as measured inside the product. Reachability analysis is
+> not implemented.
 
 ## Dashboard
 
@@ -278,7 +280,7 @@ pnpm verify
 
 `pnpm verify` checks encoding, formatting, builds, lint, the color-literal policy,
 and tests. The latest local verification for this documentation update passed
-**654 tests**; this is not a claim about a remote CI service or exhaustive security
+**683 tests**; this is not a claim about a remote CI service or exhaustive security
 coverage. Dashboard assets are generated and ignored, so builds should not dirty
 tracked files.
 
@@ -325,12 +327,10 @@ Maintained by **Saif Mohammed and the VulnForge graduation-project team**.
 Repository owner: **seif2222**. Individual team credits can be added by the team;
 this README does not assign unverified names or roles.
 
-**No project license has been selected yet.** A public repository is not by
-itself an open-source license. Do not assume reuse, modification, or redistribution
-rights beyond applicable law. The team should agree on a license before a release.
-Third-party code, models, datasets, and fonts retain their own terms.
+**License: MIT** (see [LICENSE](LICENSE)). Third-party code, models, datasets, and
+fonts retain their own terms.
 
-## Experimental source classifier (feature branch)
+## Experimental source classifier (opt-in)
 
 The opt-in `source` command produces a separate report of unconfirmed C-function
 predictions using a local trained Forge adapter service. It does not change OSV

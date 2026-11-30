@@ -2,7 +2,9 @@
 
 The Forge research experiment and the dependency-scanning runtime are distinct.
 The runtime uses an optional OpenAI-compatible client to explain OSV-backed
-findings. It does not currently run the trained adapter as a code detector.
+findings. The main scan path does not run the trained adapter; an opt-in
+experimental `source` command can call it through a local service (see
+[forge-source-detector.md](forge-source-detector.md)).
 
 ## Completed experiment
 
