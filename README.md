@@ -222,31 +222,39 @@ fine-tuned research adapter.
 
 The separate experiment fine-tuned
 `Qwen/Qwen2.5-Coder-1.5B-Instruct` with QLoRA on a balanced subset of
-`claudios/DiverseVul`: **6,000 training functions** and **1,000 held-out
-functions** (500 vulnerable and 500 non-vulnerable), seed 42. The task is binary
-function-level classification of C/C++ code, not proof of exploitability or
-zero-day discovery.
+`claudios/DiverseVul`: **20,000 training functions** (10,000 per class) and
+**1,000 held-out functions** (500 vulnerable and 500 non-vulnerable), seed 42,
+one epoch (625 steps, about 3.5 hours on a single Colab T4, final training
+loss 1.12). The task is binary function-level classification of C/C++ code,
+not proof of exploitability or zero-day discovery.
 
-The completed evaluation notebook's outputs report:
+The completed v2 evaluation export reports:
 
-| Evaluation mode                     | Accuracy | Precision | Recall | F1    | ROC-AUC                   |
-| ----------------------------------- | -------- | --------- | ------ | ----- | ------------------------- |
-| Adapter, generated yes/no answer    | 0.644    | 0.665     | 0.580  | 0.620 | Not measured in this mode |
-| Adapter, yes/no logits, threshold 0 | 0.649    | 0.667     | 0.594  | 0.629 | 0.705                     |
-| Base model, generated yes/no answer | 0.500    | 0.500     | 1.000  | 0.667 | Not measured in this mode |
-| Base model, yes/no logits           | 0.500    | 0.500     | 1.000  | 0.667 | 0.589                     |
+| Evaluation mode                       | Accuracy | Precision | Recall | F1    | ROC-AUC |
+| ------------------------------------- | -------- | --------- | ------ | ----- | ------- |
+| Adapter, generated yes/no answer      | 0.648    | n/a       | n/a    | n/a   | n/a     |
+| Adapter, yes/no logits, threshold 0.5 | 0.657    | 0.659     | 0.652  | 0.655 | 0.703   |
+| Base model, generated yes/no answer   | 0.500    | 0.500     | 1.000  | 0.667 | n/a     |
+| Base model, yes/no logits             | 0.500    | 0.500     | 1.000  | 0.667 | n/a     |
 
-The base model answered yes to every evaluation example, so its F1 alone is
-misleading. ROC-AUC evaluates ranking across thresholds, while accuracy/F1 depend
-on a decision rule. The adapter's best observed F1 was **0.691 at threshold
--0.641**, but that threshold was selected on the **same held-out set**. Treat it
-as optimistic exploratory analysis, not an independently validated operating
-point.
+The v2 export records accuracy only for generation mode. Base-model rows come
+from the earlier run's evaluation of the same 1,000 held-out functions; the
+base model and the evaluation set did not change between runs. The base model
+answered yes to every evaluation example, so its F1 alone is misleading.
+ROC-AUC evaluates ranking across thresholds, while accuracy/F1 depend on a
+decision rule. The adapter's best observed F1 was **0.688 at probability
+threshold 0.40** (precision 0.596, recall 0.814), but that threshold was
+selected on the **same held-out set**. Treat it as optimistic exploratory
+analysis, not an independently validated operating point.
+
+An earlier run on a 6,000-function subset scored 0.644 generation accuracy and
+0.620 F1 on the same held-out set. A later two-epoch run was abandoned before
+evaluation, so the v2 run above is the reported model.
 
 **Limits:** one dataset, a small balanced subset, possible dataset label noise,
 no demonstrated project-disjoint generalization, no head-to-head CodeQL/Semgrep
-benchmark, and no source-detector integration. These measurements do not establish
-production readiness. The research notebook, trained weights, and raw evaluation
+benchmark, and no end-to-end evaluation of the opt-in source-detector command.
+These measurements do not establish production readiness. The research notebook, trained weights, and raw evaluation
 artifacts are not distributed in this repository; see
 [research status and reproducibility](docs/research-status.md).
 

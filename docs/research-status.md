@@ -14,7 +14,11 @@ experimental `source` command can call it through a local service (see
 | Method                                              | QLoRA adapter fine-tuning                                |
 | Dataset mirror                                      | `claudios/DiverseVul`, split named `test`                |
 | Task                                                | Function-level C/C++ binary vulnerability classification |
-| Training subset                                     | 3,000 functions per class, 6,000 total                   |
+| Training subset                                     | 10,000 functions per class, 20,000 total                 |
+| LoRA configuration                                  | Rank 16, alpha 32, dropout 0.05                          |
+| Training steps                                      | 625 (one epoch, batch 32)                                |
+| Training time                                       | About 3 hours 35 minutes on one Colab T4                 |
+| Final training loss                                 | 1.12                                                     |
 | Held-out subset                                     | 500 functions per class, 1,000 total                     |
 | Seed                                                | 42                                                       |
 | Maximum code characters in evaluation configuration | 3,500                                                    |
@@ -24,26 +28,34 @@ The mirror's split name is not the experiment's train/test assignment. The
 experiment builds its own held-out subset from that source. A held-out function
 split is not evidence of a project-disjoint split.
 
-## Recorded evaluation
+## Recorded evaluation (v2 run)
 
-The README metrics were transcribed from the completed evaluation notebook
-export reviewed for this documentation update, rather than estimated from a
-chart. The key confusion matrices are:
+The README metrics were transcribed from the completed v2 evaluation notebook
+export (`eval-results.json`), rather than estimated from a chart.
 
-| Mode                 | True negative | False positive | False negative | True positive |
-| -------------------- | ------------- | -------------- | -------------- | ------------- |
-| Adapter, generation  | 354           | 146            | 210            | 290           |
-| Adapter, logits at 0 | 352           | 148            | 203            | 297           |
+Generation: accuracy 0.648 (only accuracy was recorded for this mode).
+Logits at probability threshold 0.5: accuracy 0.657, precision 0.659,
+recall 0.652, F1 0.655, ROC-AUC 0.703. The confusion matrix at threshold 0.5,
+derived from the recorded metrics over 500 functions per class: true negative
+331, false positive 169, false negative 174, true positive 326. The base
+model's all-positive predictions make its apparent F1 of 0.667 an unsuitable
+single-number claim of useful detection.
 
-Generation: accuracy 0.644, precision 0.665, recall 0.580, F1 0.620.
-Logits at threshold 0: accuracy 0.649, precision 0.667, recall 0.594,
-F1 0.629, ROC-AUC 0.705. Base-model ROC-AUC: 0.589. The base model's
-all-positive predictions make its apparent F1 of 0.667 an unsuitable single-number
-claim of useful detection.
+The exploratory threshold sweep reaches F1 0.688 at probability threshold 0.40
+(precision 0.596, recall 0.814). Because the threshold was selected on this
+same evaluation subset, an independent validation/test procedure is needed
+before treating it as a final operating point.
 
-The exploratory threshold sweep reaches F1 0.691 at -0.641. Because the threshold
-was selected on this same evaluation subset, an independent validation/test
-procedure is needed before treating it as a final operating point.
+Earlier run (v1): 3,000 training functions per class (6,000 total), 188 steps,
+one epoch. Generation accuracy 0.644 / F1 0.620; logits at threshold 0
+accuracy 0.649 / F1 0.629; best swept threshold -0.641 gave F1 0.691. Its
+artifacts record the adapter ROC-AUC as null, so an ROC-AUC figure of 0.705
+quoted earlier remains unconfirmed.
+
+Stopped follow-up run (v3): a two-epoch, rank-32 run (planned 1,250 steps on
+the same data) was abandoned at about step 455 on December 1, 2026 after
+Colab free-GPU quota loss. No evaluation was run and no results are reported
+from it; the v2 run above is the reported model.
 
 ## What is not included here
 

@@ -49,36 +49,46 @@ CPU mode is explicit float32, uses more RAM, is slower, and can differ numerical
 from the evaluated 4-bit model. No automatic fallback or different base occurs.
 The default token cap is 1024; oversized functions are rejected, not truncated.
 
-## Verified adapter (received Nov 25, 2026)
+## Current adapter (v2, received Nov 30, 2026)
 
-Source: user-shared view-only Google Drive folder `runs/qwen15b-diversevul-v6`,
-subfolder `adapter/`. Received files: `adapter_config.json`,
-`adapter_model.safetensors` (73,911,112 bytes, sha256
-`0dc2e078dbaeb3fccf0f293af60fc2de39e96cc800c5556eac4b4d9e9c90dca3`),
-`chat_template.jinja`, `tokenizer_config.json`, `tokenizer.json`, `README.md`.
+Source: shared Google Drive folder `runs/qwen15b-diversevul-v7`
+(`adapter-export.zip`, 29.8 MB: `adapter_model.safetensors` of about 37 MB
+plus tokenizer files and a README). The v2 run reuses the v1 LoRA
+configuration (rank 16, alpha 32, dropout 0.05, same projections) and the
+same pinned training stack (transformers 5.22.1, peft 0.21.2, TRL 1.18.2).
+Its sha256 and service fingerprint have not been recorded yet; the server
+prints its computed fingerprint at startup, so record both on first use.
 
-Verified structure: PEFT LoRA (`peft_type: LORA`, peft 0.21.2), base
-`Qwen/Qwen2.5-Coder-1.5B-Instruct`, rank 16, alpha 32, dropout 0.05, targeting
-q/k/v/o/gate/up/down projections. 392 tensors = 28 layers x 7 modules x
-lora_A/lora_B, all float32, safetensors format `pt`, data section byte-exact.
-No pickle `.bin` weights are used. The service fingerprint (sha256 over config
-and weights, see `adapter_fingerprint`) for this folder is
-`43d5c1c7efd8bf33acbc4ac740409f776e87974d5502f6f68a4e5b6e85f83b6c`; the server
-prints its computed fingerprint at startup for comparison.
+Training record: DiverseVul (`claudios/DiverseVul`), 10,000 training functions
+per class (20,000 total), 1,000 held-out (500 per class), max_length 1024,
+one epoch (625 steps), seed 42, final training loss 1.12.
 
-Training record (`run-config.json`, `train-metrics.json`): DiverseVul
-(`claudios/DiverseVul`), 3,000 train + 500 eval functions per class, max 3,500
-chars/function, max_length 1024, one epoch, seed 42, trained with TRL 1.18.2,
-transformers 5.22.1, torch 2.14.1+cu130, peft 0.21.2.
+Recorded final eval (`eval-results.json`, 1,000 held-out functions): fine-tuned
+generation accuracy 0.648; logits at probability threshold 0.5 accuracy 0.657,
+precision 0.659, recall 0.652, F1 0.655; ROC-AUC 0.703, measured in this run.
+Best observed F1 0.688 at threshold 0.40 (precision 0.596, recall 0.814),
+selected on the same held-out set, so optimistic.
 
-Recorded final eval (`eval-results.json`, 2026-11-24T23:17 UTC, 1,000 held-out
-functions): fine-tuned generation accuracy 0.644 / F1 0.620; logits at
-threshold 0 accuracy 0.649 / F1 0.629; best swept threshold -0.640625 gives
-recall 0.896 at precision 0.563 / F1 0.691. The base model answered yes to
-everything (accuracy 0.500). The artifact records `roc_auc: null` for the
-fine-tuned model; an ROC-AUC figure of 0.705 quoted earlier is not present in
-this run's artifacts, so treat it as unconfirmed. The `eval-ckpt-*` files are
-intermediate checkpoint outputs (all scores positive), not the final adapter.
+### Earlier adapter (v1, superseded)
+
+Folder `runs/qwen15b-diversevul-v6`, received Nov 25, 2026 and verified
+byte-exact at the time: PEFT LoRA (`peft_type: LORA`, peft 0.21.2), rank 16,
+alpha 32, dropout 0.05, 392 tensors, all float32;
+`adapter_model.safetensors` 73,911,112 bytes, sha256
+`0dc2e078dbaeb3fccf0f293af60fc2de39e96cc800c5556eac4b4d9e9c90dca3`, service
+fingerprint `43d5c1c7efd8bf33acbc4ac740409f776e87974d5502f6f68a4e5b6e85f83b6c`.
+Trained on 3,000 functions per class, 188 steps, one epoch (TRL 1.18.2,
+transformers 5.22.1, torch 2.14.1+cu130). Recorded eval: generation accuracy
+0.644 / F1 0.620; logits at threshold 0 accuracy 0.649 / F1 0.629; best swept
+threshold -0.640625 gave recall 0.896 at precision 0.563 / F1 0.691. Its
+artifacts record the adapter ROC-AUC as null, so an ROC-AUC figure of 0.705
+quoted earlier remains unconfirmed.
+
+### Stopped follow-up run (v3)
+
+A two-epoch, rank-32 run (planned 1,250 steps on the same data) was abandoned
+at about step 455 on December 1, 2026 after Colab free-GPU quota loss. No
+evaluation was run and no results are reported from it.
 
 ## Required adapter files
 
@@ -109,8 +119,9 @@ generate a free-form explanation or execute model output.
 
 Default threshold: **0**, inclusive. `--threshold <finite margin>` overrides it.
 This means yes is at least as likely as no in the label comparison, NOT calibrated
-confidence. The recorded eval (above) shows F1 0.629 at this default and a
-high-recall tradeoff at -0.640625; neither establishes a reliable production
+confidence. The recorded eval (above) shows F1 0.655 at this default
+(probability 0.5) and a high-recall tradeoff at probability 0.40; neither
+establishes a reliable production
 cutoff. Select thresholds on a separate validation set, not the held-out test
 set. Preserve false alarms and misses.
 
