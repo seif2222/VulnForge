@@ -3,7 +3,13 @@ import { existsSync, readFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { join, resolve } from 'node:path';
 
-import { analyzeProject, createFileCache, validateReport, type Report } from '@vulnforge/core';
+import {
+  analyzeProject,
+  createFileCache,
+  discoverManifestDir,
+  validateReport,
+  type Report,
+} from '@vulnforge/core';
 import { loadForgeConfig } from '@vulnforge/forge';
 
 import { TUI_FRAME_MS } from '../colors.generated.js';
@@ -105,8 +111,13 @@ function probeTarget(
   readonly ignoreFile: string | null;
   readonly ecosystems: readonly string[];
 } {
-  const dir = resolve(cwd, target);
+  let dir = resolve(cwd, target);
   const exists = existsSync(dir);
+  if (exists && !MANIFESTS.some((candidate) => existsSync(join(dir, candidate.file)))) {
+    // No manifest in the folder itself: use the shallowest subfolder that has one.
+    const found = discoverManifestDir(dir);
+    if (found !== null) dir = found.dir;
+  }
   let manifest: string | null = null;
   let ecosystem: string | null = null;
   let lockfile: string | null = null;

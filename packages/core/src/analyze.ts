@@ -1,5 +1,5 @@
-import { existsSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { existsSync, readdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
+import { join, relative } from 'node:path';
 
 import { isProjectParseError, ProjectParseError } from './errors.js';
 import { applyIgnores, parseIgnoreFile, rulesFromFlags, type IgnoreRule } from './ignore.js';
@@ -100,6 +100,67 @@ function isAbort(error: unknown, signal: AbortSignal | undefined): boolean {
     (error instanceof DOMException && error.name === 'AbortError') ||
     (error instanceof Error && error.name === 'AbortError')
   );
+}
+
+function hasManifest(dir: string): boolean {
+  return (
+    existsSync(join(dir, 'package-lock.json')) ||
+    existsSync(join(dir, 'package.json')) ||
+    existsSync(join(dir, 'requirements.txt'))
+  );
+}
+
+const SKIPPED_DIRS = new Set([
+  'node_modules',
+  '.git',
+  '.venv',
+  'venv',
+  'env',
+  '__pycache__',
+  'dist',
+  'build',
+  'site-packages',
+  'vendor',
+  'test',
+  'tests',
+  'fixtures',
+  'examples',
+  'docs',
+]);
+
+const MAX_DISCOVERY_DEPTH = 4;
+
+/**
+ * When the project root holds no manifest, look in subfolders (breadth-first, so the
+ * shallowest wins; ties go alphabetically). Returns the chosen folder plus the other
+ * folders that also had a manifest, so the caller can say what was not scanned.
+ */
+export function discoverManifestDir(
+  root: string,
+): { readonly dir: string; readonly others: readonly string[] } | null {
+  const found: string[] = [];
+  let level: string[] = [root];
+  for (let depth = 0; depth <= MAX_DISCOVERY_DEPTH && level.length > 0; depth += 1) {
+    const next: string[] = [];
+    for (const dir of level) {
+      if (depth > 0 && hasManifest(dir)) found.push(dir);
+      let names: string[];
+      try {
+        names = readdirSync(dir, { withFileTypes: true })
+          .filter((entry) => entry.isDirectory() && !entry.name.startsWith('.'))
+          .filter((entry) => !SKIPPED_DIRS.has(entry.name))
+          .map((entry) => entry.name)
+          .sort();
+      } catch {
+        continue;
+      }
+      for (const name of names) next.push(join(dir, name));
+    }
+    if (found.length > 0) break;
+    level = next;
+  }
+  const [dir, ...others] = found;
+  return dir === undefined ? null : { dir, others };
 }
 
 function detectEcosystem(projectDir: string): Ecosystem {
@@ -207,8 +268,27 @@ export async function analyzeProject(
   try {
     throwIfAborted(options.signal);
 
+    const rootDir = options.projectDir;
+    let discoveryWarning: string | null = null;
+    if (!hasManifest(rootDir)) {
+      const discovered = discoverManifestDir(rootDir);
+      if (discovered !== null) {
+        options = { ...options, projectDir: discovered.dir };
+        const rel = relative(rootDir, discovered.dir) || '.';
+        const others = discovered.others.map((dir) => relative(rootDir, dir));
+        discoveryWarning =
+          `no manifest in the project root; scanned the subfolder "${rel}" instead` +
+          (others.length > 0
+            ? ` (other folders with manifests were not scanned: ${others.join(', ')})`
+            : '');
+      }
+    }
+
     const ecosystem = options.ecosystem ?? detectEcosystem(options.projectDir);
     let parsed = parseProject(options.projectDir, ecosystem);
+    if (discoveryWarning !== null) {
+      parsed = { ...parsed, warnings: [discoveryWarning, ...parsed.warnings] };
+    }
 
     // A lockfile-less npm project still scans: ranges resolve to concrete
     // versions from registry metadata, marked honestly in meta.warnings.

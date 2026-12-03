@@ -1,4 +1,5 @@
 import {
+  cpSync,
   existsSync,
   mkdirSync,
   mkdtempSync,
@@ -85,6 +86,33 @@ describe('analyzeProject pipeline', () => {
     if ('error' in result) {
       expect(result.error.code).toBe('no-ecosystem');
     }
+  });
+
+  it('finds a manifest in a subfolder when the root has none, and says so', async () => {
+    const root = tempDir();
+    mkdirSync(join(root, 'docs-site'), { recursive: true });
+    cpSync(join(FIXTURE_PROJECTS, 'vulnerable-npm'), join(root, 'app'), { recursive: true });
+
+    const result = await analyzeFixture('vulnerable-npm', { projectDir: root });
+
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+    expect(result.report.packages.length).toBeGreaterThan(0);
+    expect(result.report.meta.warnings.join(' ')).toContain('scanned the subfolder "app"');
+  });
+
+  it('scans the first subfolder at the shallowest depth and lists the others as not scanned', async () => {
+    const root = tempDir();
+    cpSync(join(FIXTURE_PROJECTS, 'vulnerable-npm'), join(root, 'a'), { recursive: true });
+    cpSync(join(FIXTURE_PROJECTS, 'vulnerable-npm'), join(root, 'b'), { recursive: true });
+
+    const result = await analyzeFixture('vulnerable-npm', { projectDir: root });
+
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+    const text = result.report.meta.warnings.join(' ');
+    expect(text).toContain('scanned the subfolder "a"');
+    expect(text).toContain('not scanned: b');
   });
 
   it('reports real progress: monotonic counters, ending at the total, with package identity', async () => {
