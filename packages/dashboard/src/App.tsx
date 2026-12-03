@@ -109,8 +109,6 @@ const ICONS: Record<TabId, ReactElement> = {
   ),
 };
 
-const LIVE_STATES = new Set(['scanning', 'analyzing', 'detected']);
-
 export function App() {
   const [entered, setEntered] = useState(false);
   const [tab, setTab] = useState<TabId>('overview');
@@ -121,6 +119,8 @@ export function App() {
       return;
     }
     if (session.ui.state !== 'detected') return;
+    // Results show right away; the flare keeps playing in the agent view and settles later.
+    setTab('findings');
     const timer = setTimeout(() => {
       session.acknowledge();
       setTab('findings');
@@ -140,7 +140,7 @@ export function App() {
   }
 
   // Like the TUI, Live Monitor is the in-scan view, not a tab: an active run owns the screen.
-  const live = LIVE_STATES.has(session.ui.state);
+  const live = session.ui.state === 'scanning' || session.ui.state === 'analyzing';
 
   return (
     <div className="shell">

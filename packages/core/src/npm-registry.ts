@@ -130,6 +130,11 @@ export function createNpmRegistry(options: NpmRegistryOptions = {}): NpmRegistry
       const timer = setTimeout(() => controller.abort(), timeoutMs);
       const onAbort = (): void => controller.abort();
       options.signal?.addEventListener('abort', onAbort, { once: true });
+      // The timeout covers headers AND the body read: a stalled body must not hang a scan.
+      const cleanup = (): void => {
+        clearTimeout(timer);
+        options.signal?.removeEventListener('abort', onAbort);
+      };
       let response: Response;
       try {
         response = await doFetch(`${endpoint}/${encodeURIComponent(name)}`, {
@@ -137,6 +142,7 @@ export function createNpmRegistry(options: NpmRegistryOptions = {}): NpmRegistry
           signal: controller.signal,
         });
       } catch (error) {
+        cleanup();
         if (options.signal?.aborted === true) {
           throw error;
         }
@@ -151,32 +157,33 @@ export function createNpmRegistry(options: NpmRegistryOptions = {}): NpmRegistry
             ? `npm registry did not answer within ${timeoutMs}ms`
             : `npm registry unreachable: ${error instanceof Error ? error.message : 'unknown error'}`,
         );
-      } finally {
-        clearTimeout(timer);
-        options.signal?.removeEventListener('abort', onAbort);
       }
 
-      if (response.status === 404) {
-        throw new RegistryError('not-found', `npm registry has no package named "${name}"`, 404);
-      }
-      if (!response.ok) {
-        if (cached !== null) {
-          return { versions: cached.versions, distTags: cached.distTags };
-        }
-        throw new RegistryError(
-          'http-error',
-          `npm registry answered HTTP ${response.status}`,
-          response.status,
-        );
-      }
       let body: unknown;
       try {
-        body = await response.json();
-      } catch {
-        throw new RegistryError(
-          'malformed-response',
-          `registry metadata for "${name}" is not JSON`,
-        );
+        if (response.status === 404) {
+          throw new RegistryError('not-found', `npm registry has no package named "${name}"`, 404);
+        }
+        if (!response.ok) {
+          if (cached !== null) {
+            return { versions: cached.versions, distTags: cached.distTags };
+          }
+          throw new RegistryError(
+            'http-error',
+            `npm registry answered HTTP ${response.status}`,
+            response.status,
+          );
+        }
+        try {
+          body = await response.json();
+        } catch {
+          throw new RegistryError(
+            'malformed-response',
+            `registry metadata for "${name}" is not JSON`,
+          );
+        }
+      } finally {
+        cleanup();
       }
       const metadata = parseMetadata(name, body);
       if (cachePath !== null) {

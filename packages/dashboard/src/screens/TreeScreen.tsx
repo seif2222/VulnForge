@@ -15,11 +15,17 @@ const GraphSceneLazy = lazy(() =>
  * WebGL and motion are available; the accessible list always carries the same
  * data and is the documented fallback.
  */
+/** Above this many packages the tree opens folded. */
+const BIG_TREE_PACKAGES = 150;
+
 export function TreeScreen(props: { readonly session: ScanSession }) {
   const { report } = props.session;
   const [query, setQuery] = useState('');
   const [vulnerableOnly, setVulnerableOnly] = useState(false);
-  const [collapsed, setCollapsed] = useState<ReadonlySet<string>>(new Set());
+  // Ids the user toggled away from the default. Big trees start folded so the first paint
+  // (and a print) is not thousands of rows; searching always unfolds the matches.
+  const [toggled, setToggled] = useState<ReadonlySet<string>>(new Set());
+  const foldedByDefault = report !== null && report.packages.length > BIG_TREE_PACKAGES;
 
   const tree = useMemo(() => (report === null ? null : buildTree(report.packages)), [report]);
   const graph = useMemo(() => (report === null ? null : buildDependencyGraph(report)), [report]);
@@ -68,7 +74,7 @@ export function TreeScreen(props: { readonly session: ScanSession }) {
   };
 
   const toggle = (id: string): void => {
-    setCollapsed((current) => {
+    setToggled((current) => {
       const next = new Set(current);
       if (next.has(id)) {
         next.delete(id);
@@ -84,7 +90,8 @@ export function TreeScreen(props: { readonly session: ScanSession }) {
       return null;
     }
     const findings = findingCountById.get(node.id) ?? 0;
-    const isCollapsed = collapsed.has(node.id);
+    const isCollapsed =
+      needle === '' && !vulnerableOnly ? foldedByDefault !== toggled.has(node.id) : false;
     return (
       <li key={node.id}>
         <div className="tree-row" data-depth={depth}>

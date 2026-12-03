@@ -11,6 +11,9 @@ export const DEFAULT_TIMEOUT_MS = 15_000;
 export const DEFAULT_RETRIES = 2;
 export const DEFAULT_BASE_DELAY_MS = 500;
 
+/** A server-sent Retry-After never makes a scan wait longer than this. */
+export const MAX_RETRY_DELAY_MS = 10_000;
+
 export const OSV_ERROR_CODES = [
   'network-unavailable',
   'timeout',
@@ -75,7 +78,7 @@ function retryAfterMs(response: Response): number | null {
     return null;
   }
   const seconds = Number.parseInt(header, 10);
-  return Number.isNaN(seconds) ? null : seconds * 1000;
+  return Number.isNaN(seconds) ? null : Math.min(Math.max(seconds, 0) * 1000, MAX_RETRY_DELAY_MS);
 }
 
 /** Caller cancellation plus the per-request timeout, whichever fires first. */

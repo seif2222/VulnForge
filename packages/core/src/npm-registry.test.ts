@@ -31,6 +31,26 @@ afterEach(() => {
 });
 
 describe('createNpmRegistry', () => {
+  it('times out when the response body stalls after the headers', async () => {
+    const stalled = (_url: unknown, init?: { signal?: AbortSignal }): Promise<Response> => {
+      const body = new ReadableStream<Uint8Array>({
+        start(controller) {
+          init?.signal?.addEventListener('abort', () => {
+            controller.error(new DOMException('aborted', 'AbortError'));
+          });
+        },
+      });
+      return Promise.resolve(new Response(body, { status: 200 }));
+    };
+    const registry = createNpmRegistry({
+      cacheDir: null,
+      timeoutMs: 50,
+      fetchImpl: stalled as unknown as typeof fetch,
+    });
+
+    await expect(registry.metadata('left-pad')).rejects.toBeDefined();
+  });
+
   it('parses registry metadata into versions and dist-tags', async () => {
     let calls = 0;
     const registry = createNpmRegistry({

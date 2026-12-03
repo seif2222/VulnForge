@@ -130,6 +130,20 @@ describe('createOsvHttp', () => {
     expect(sleeps).toEqual([2000]);
   });
 
+  it('caps a huge Retry-After so a scan never waits minutes', async () => {
+    const { sleeps, sleep } = sleepRecorder();
+    const fetchImpl: FetchSpy = vi
+      .fn<FetchSpy>()
+      .mockResolvedValueOnce(
+        new Response('slow down', { status: 429, headers: { 'retry-after': '3600' } }),
+      )
+      .mockResolvedValueOnce(jsonResponse(batchResponse([0])));
+
+    await createOsvHttp({ fetchImpl, sleep }).queryBatch([QUERY]);
+
+    expect(sleeps).toEqual([10_000]);
+  });
+
   it('gives up after the retry budget and reports the status', async () => {
     const fetchImpl: FetchSpy = vi.fn(() => Promise.resolve(new Response('nope', { status: 503 })));
 

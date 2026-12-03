@@ -70,6 +70,10 @@ export function useScan(): ScanSession {
     void refreshHistory();
   }, [refreshHistory]);
   const [scannedPackages, setScannedPackages] = useState<readonly string[]>([]);
+  // True once the POST response of the current run arrived. Late SSE progress events (a burst
+  // of 1000+ queries can still be queued in the event stream) must never pull a finished run
+  // back to 'scanning'.
+  const runFinishedRef = useRef(false);
   const [structure, setStructure] = useState<StructurePayload | null>(null);
   const [structureUnavailable, setStructureUnavailable] = useState(false);
   const structureSeq = useRef(0);
@@ -130,7 +134,7 @@ export function useScan(): ScanSession {
         // 'scanning' and 'idle' snapshots need no transition: launch and reset own those.
       },
       (progress: ScanProgress) => {
-        if (progress.pkg === null) {
+        if (runFinishedRef.current || progress.pkg === null) {
           return;
         }
         setScannedPackages((current) =>
@@ -177,11 +181,13 @@ export function useScan(): ScanSession {
         (current) =>
           transition(current, { type: 'scan-started', target: projectPath, startedAt }).next,
       );
+      runFinishedRef.current = false;
       const scan = launchScan(projectPath, aiExplanations);
       cancelRef.current = scan.cancel;
       scan.response
         .then((result) => {
           const finished = result as Report;
+          runFinishedRef.current = true;
           cancelRef.current = null;
           setReport(finished);
           setReportLoad('ready');
@@ -196,6 +202,7 @@ export function useScan(): ScanSession {
           );
         })
         .catch((error: unknown) => {
+          runFinishedRef.current = true;
           cancelRef.current = null;
           if (error instanceof DOMException && error.name === 'AbortError') {
             return; // the SSE cancelled event owns the state
