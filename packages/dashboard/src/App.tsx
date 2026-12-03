@@ -109,6 +109,9 @@ const ICONS: Record<TabId, ReactElement> = {
   ),
 };
 
+/** How long the Complete animation stays on screen before results open. */
+const COMPLETE_HOLD_MS = 1500;
+
 export function App() {
   const [entered, setEntered] = useState(false);
   const [tab, setTab] = useState<TabId>('overview');
@@ -119,12 +122,12 @@ export function App() {
       return;
     }
     if (session.ui.state !== 'detected') return;
-    // Results show right away; the flare keeps playing in the agent view and settles later.
-    setTab('findings');
+    // Show the Complete screen briefly, then results. The timer is the only way out of
+    // 'detected', and late progress events are ignored once the run finished (useScan).
     const timer = setTimeout(() => {
       session.acknowledge();
       setTab('findings');
-    }, 1100);
+    }, COMPLETE_HOLD_MS);
     return () => clearTimeout(timer);
   }, [session.ui.state, session.acknowledge]);
 
@@ -140,7 +143,10 @@ export function App() {
   }
 
   // Like the TUI, Live Monitor is the in-scan view, not a tab: an active run owns the screen.
-  const live = session.ui.state === 'scanning' || session.ui.state === 'analyzing';
+  const live =
+    session.ui.state === 'scanning' ||
+    session.ui.state === 'analyzing' ||
+    session.ui.state === 'detected';
 
   return (
     <div className="shell">
