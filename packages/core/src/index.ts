@@ -103,11 +103,12 @@ export {
   OSV_BATCH_ENDPOINT,
   OSV_ERROR_CODES,
   OSV_MAX_BATCH_SIZE,
+  OSV_QUERY_ENDPOINT,
   OsvError,
   createOsvHttp,
   isOsvError,
 } from './osv-http.js';
-export type { OsvErrorCode, OsvHttp, OsvHttpOptions } from './osv-http.js';
+export type { OsvErrorCode, OsvHttp, OsvHttpOptions, OsvPackageQuery } from './osv-http.js';
 
 export {
   NPM_REGISTRY_ENDPOINT,

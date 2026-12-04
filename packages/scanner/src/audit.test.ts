@@ -55,3 +55,97 @@ describe('runAudit', () => {
     120_000,
   );
 });
+
+describe('osv.dev check', () => {
+  const statuses = (status: 'known' | 'not-in-osv', names: readonly string[]) => () =>
+    Promise.resolve({
+      report: {
+        status: 'checked' as const,
+        detail: null,
+        queried: [{ ecosystem: 'OSS-Fuzz', name: 'p', advisories: status === 'known' ? 1 : 0 }],
+        advisories:
+          status === 'known'
+            ? [
+                {
+                  id: 'OSV-2020-215',
+                  summary: 'Stack-overflow in parse',
+                  url: 'https://osv.dev/vulnerability/OSV-2020-215',
+                  functions: ['parse'],
+                },
+              ]
+            : [],
+      },
+      byFunction: new Map(
+        names.map((name) => [
+          name,
+          {
+            status,
+            matches:
+              status === 'known'
+                ? [
+                    {
+                      id: 'OSV-2020-215',
+                      url: 'https://osv.dev/vulnerability/OSV-2020-215',
+                      why: 'x',
+                    },
+                  ]
+                : [],
+          },
+        ]),
+      ),
+    });
+
+  it('separates findings osv.dev does not record from ones it does', async () => {
+    const forgeOnly = await runAudit(root, {
+      workDir: join(dir, 'w3'),
+      osvCheck: statuses('not-in-osv', ['parse', 'fine', 'main']),
+    });
+    const n = forgeOnly.report.findings.length;
+    expect(forgeOnly.report.schema).toBe('vulnforge.audit/2');
+    expect(forgeOnly.report.summary.forgeOnly).toBe(n);
+    expect(forgeOnly.report.summary.knownToOsv).toBe(0);
+    const md = renderAuditMarkdown(forgeOnly.report);
+    expect(md).toContain(`## Not in osv.dev: Forge-only findings (${n})`);
+    expect(md).toContain('no advisory names this function');
+    expect(md).not.toContain('## Already recorded in osv.dev');
+
+    const known = await runAudit(root, {
+      workDir: join(dir, 'w4'),
+      osvCheck: statuses('known', ['parse', 'fine', 'main']),
+    });
+    expect(known.report.summary.knownToOsv).toBe(n);
+    expect(known.report.summary.forgeOnly).toBe(0);
+    const knownMd = renderAuditMarkdown(known.report);
+    expect(knownMd).toContain(`## Already recorded in osv.dev (${n})`);
+    expect(knownMd).toContain('OSV-2020-215');
+  });
+
+  it('leaves findings unclassified when osv.dev could not be asked', async () => {
+    const { report } = await runAudit(root, {
+      workDir: join(dir, 'w5'),
+      osvCheck: () =>
+        Promise.resolve({
+          report: {
+            status: 'unavailable' as const,
+            detail: 'osv.dev is unreachable',
+            queried: [],
+            advisories: [],
+          },
+          byFunction: new Map(),
+        }),
+    });
+    expect(report.summary.forgeOnly).toBe(0);
+    expect(report.findings.every((f) => f.osv.status === 'unchecked')).toBe(true);
+    const md = renderAuditMarkdown(report);
+    expect(md).toContain('could not be checked');
+    expect(md).toContain('## Not checked against osv.dev');
+    expect(md).not.toContain('Forge-only findings (');
+  });
+
+  it('says osv.dev was not asked when no check runs', async () => {
+    const { report } = await runAudit(root, { workDir: join(dir, 'w6') });
+    expect(report.osv).toBeNull();
+    expect(report.notes.join(' ')).toContain('osv.dev was not asked');
+    expect(renderAuditMarkdown(report)).not.toContain('Forge-only findings');
+  });
+});

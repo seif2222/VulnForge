@@ -81,6 +81,12 @@ export interface AuditFlags {
   readonly seed: number;
   readonly wsl: boolean;
   readonly compiler: string | null;
+  /** Ask osv.dev whether each finding is already recorded. Off with --no-osv. */
+  readonly osv: boolean;
+  /** Extra package names to ask osv.dev about, beyond the folder and remote names. */
+  readonly osvNames: readonly string[];
+  /** No network: the osv.dev check is skipped and every finding stays unclassified. */
+  readonly offline: boolean;
 }
 
 export type ParsedArgs =
@@ -163,14 +169,24 @@ export function parseArgs(argv: readonly string[]): ParsedArgs {
       seed: 1,
       wsl: false,
       compiler: null as string | null,
+      osv: true,
+      osvNames: [] as string[],
+      offline: false,
     };
     let hasPath = false;
     for (let i = 0; i < rest.length; i++) {
       const arg = rest[i] as string;
       if (
-        ['--out', '--top', '--sarif', '--fuzz', '--iterations', '--seed', '--compiler'].includes(
-          arg,
-        )
+        [
+          '--out',
+          '--top',
+          '--sarif',
+          '--fuzz',
+          '--iterations',
+          '--seed',
+          '--compiler',
+          '--osv-package',
+        ].includes(arg)
       ) {
         const value = rest[++i];
         if (value === undefined || value.trim() === '' || value.startsWith('--'))
@@ -178,6 +194,7 @@ export function parseArgs(argv: readonly string[]): ParsedArgs {
         if (arg === '--out') flags.out = value;
         else if (arg === '--sarif') flags.sarif.push(value);
         else if (arg === '--compiler') flags.compiler = value;
+        else if (arg === '--osv-package') flags.osvNames.push(value);
         else {
           const n = Number.parseInt(value, 10);
           if (!Number.isInteger(n) || n < 0 || (arg !== '--seed' && arg !== '--fuzz' && n < 1))
@@ -192,6 +209,8 @@ export function parseArgs(argv: readonly string[]): ParsedArgs {
       else if (arg === '--codeql') flags.codeql = true;
       else if (arg === '--forge') flags.forge = true;
       else if (arg === '--wsl') flags.wsl = true;
+      else if (arg === '--no-osv') flags.osv = false;
+      else if (arg === '--offline') flags.offline = true;
       else if (arg.startsWith('-')) return usageError(`unknown audit flag: ${arg}`);
       else if (hasPath) return usageError('audit takes one project path');
       else {

@@ -44,6 +44,7 @@ import {
 } from '@vulnforge/scanner';
 
 import { EXIT_CODES } from './exit-codes.js';
+import { checkFindingsAgainstOsv, projectNames, skippedOsvCheck } from './osv-check.js';
 import { DashboardError, startDashboardServer } from './dashboard-server.js';
 import { runTui } from './tui/app.js';
 import { parseArgs, type AnalyzeFlags, type DashboardFlags } from './args.js';
@@ -362,6 +363,19 @@ export async function runCli(
           ...(parsed.flags.forge && endpoint !== undefined && endpoint !== ''
             ? { forgeEndpoint: endpoint }
             : {}),
+          osvCheck:
+            parsed.flags.osv && !parsed.flags.offline
+              ? (findings) =>
+                  checkFindingsAgainstOsv(findings, {
+                    names: projectNames(root, parsed.flags.osvNames),
+                    ...(deps.http === undefined ? {} : { http: deps.http }),
+                    ...(deps.signal === undefined ? {} : { signal: deps.signal }),
+                  })
+              : () =>
+                  Promise.resolve({
+                    report: skippedOsvCheck(parsed.flags.offline ? '--offline' : '--no-osv'),
+                    byFunction: new Map(),
+                  }),
           onProgress: (m) => io.stderr(`audit: ${m}\n`),
         });
         const base = resolve(io.cwd, parsed.flags.out);
@@ -372,8 +386,30 @@ export async function runCli(
           `Audit: ${s.functions} functions, ${s.leads} leads, ${s.fuzzed} fuzzed, ${s.confirmed} confirmed by a sanitizer\n`,
         );
         for (const f of report.findings) {
+          const osvMark =
+            f.osv.status === 'known'
+              ? 'known to osv.dev'
+              : f.osv.status === 'not-in-osv'
+                ? 'FORGE-ONLY'
+                : 'osv unchecked';
+          const forgeMark = f.forge === null ? '' : `  forge ${f.forge.score.toFixed(2)}`;
           io.stdout(
-            `  ${String(f.rank).padStart(2)}. ${f.status === 'confirmed' ? 'CONFIRMED' : 'potential'}  ${f.file}:${f.line} ${f.function}  [${f.cwes.join(', ')}]\n`,
+            `  ${String(f.rank).padStart(2)}. ${f.status === 'confirmed' ? 'CONFIRMED' : 'potential'}  ${f.file}:${f.line} ${f.function}  [${f.cwes.join(', ')}]  score ${f.score.toFixed(2)}${forgeMark}  ${osvMark}\n`,
+          );
+        }
+        if (report.osv?.status === 'checked') {
+          const asked = report.osv.queried
+            .map((q) => `${q.ecosystem} ${q.name}: ${q.advisories}`)
+            .join(', ');
+          io.stdout(
+            `osv.dev: ${report.summary.forgeOnly} Forge-only, ${report.summary.knownToOsv} already recorded (${asked})\n`,
+          );
+        } else if (report.osv !== null) {
+          io.stdout(`osv.dev: not checked (${report.osv.detail ?? report.osv.status})\n`);
+        }
+        if (report.findings.every((f) => f.forge === null)) {
+          io.stdout(
+            'forge model: not scored (set VULNFORGE_SOURCE_ENDPOINT and pass --forge for a model score)\n',
           );
         }
         io.stdout(`Wrote ${base}.md and ${base}.json\n`);

@@ -15,12 +15,64 @@ import { rankLeads, type Lead } from './rank.js';
 
 export type FindingStatus = 'confirmed' | 'potential';
 
+/** One osv.dev advisory that appears to describe a finding. */
+export interface AuditOsvMatch {
+  readonly id: string;
+  readonly url: string;
+  readonly why: string;
+}
+
+/**
+ * Whether osv.dev already records this bug. `unchecked` is the honest default:
+ * a check that never ran is not evidence that a finding is new.
+ */
+export interface AuditOsvStatus {
+  readonly status: 'known' | 'not-in-osv' | 'unchecked';
+  readonly matches: readonly AuditOsvMatch[];
+}
+
+/** One advisory osv.dev holds for the project's own code. */
+export interface AuditOsvAdvisory {
+  readonly id: string;
+  readonly summary: string;
+  readonly url: string;
+  /** Function names the advisory names in its summary or crash state. */
+  readonly functions: readonly string[];
+}
+
+/** What the osv.dev check asked and what came back. */
+export interface AuditOsv {
+  readonly status: 'checked' | 'unavailable' | 'skipped';
+  readonly detail: string | null;
+  readonly queried: readonly {
+    readonly ecosystem: string;
+    readonly name: string;
+    readonly advisories: number;
+  }[];
+  readonly advisories: readonly AuditOsvAdvisory[];
+}
+
+/** The part of a finding the osv.dev check reads. */
+export interface AuditFindingInput {
+  readonly function: string;
+  readonly file: string;
+  readonly cwes: readonly string[];
+}
+
+/** Result of one osv.dev check: the report block plus a status per function. */
+export interface AuditOsvCheck {
+  readonly report: AuditOsv;
+  readonly byFunction: ReadonlyMap<string, AuditOsvStatus>;
+}
+
 export interface AuditFinding {
   readonly rank: number;
   readonly status: FindingStatus;
   readonly file: string;
   readonly line: number;
   readonly function: string;
+  /** Heuristic rank score from the deterministic ranker. Higher is more suspicious; not a probability. */
+  readonly score: number;
   readonly cwes: readonly string[];
   readonly rootCause: string;
   readonly evidence: readonly string[];
@@ -35,10 +87,12 @@ export interface AuditFinding {
   } | null;
   /** Why a crash may not be a real bug, if any. */
   readonly caveat: string | null;
+  /** Whether osv.dev already records this bug. Never guessed. */
+  readonly osv: AuditOsvStatus;
 }
 
 export interface AuditReport {
-  readonly schema: 'vulnforge.audit/1';
+  readonly schema: 'vulnforge.audit/2';
   readonly root: string;
   readonly summary: {
     readonly files: number;
@@ -47,6 +101,10 @@ export interface AuditReport {
     readonly leads: number;
     readonly fuzzed: number;
     readonly confirmed: number;
+    /** Findings whose function osv.dev already names in an advisory. */
+    readonly knownToOsv: number;
+    /** Findings osv.dev has no advisory for. Only counted when the check ran. */
+    readonly forgeOnly: number;
   };
   readonly tools: readonly {
     readonly tool: string;
@@ -54,6 +112,8 @@ export interface AuditReport {
     readonly detail: string;
   }[];
   readonly forge: { readonly status: string; readonly modelId: string | null } | null;
+  /** null when the run never asked osv.dev. */
+  readonly osv: AuditOsv | null;
   readonly findings: readonly AuditFinding[];
   readonly notes: readonly string[];
 }
@@ -74,6 +134,11 @@ export interface AuditOptions {
   readonly compiler?: string;
   readonly workDir: string;
   readonly onProgress?: (message: string) => void;
+  /**
+   * Asks osv.dev whether these findings are already recorded. The CLI owns the
+   * network; the scanner stays offline. Omitted means no check, `unchecked`.
+   */
+  readonly osvCheck?: (findings: readonly AuditFindingInput[]) => Promise<AuditOsvCheck>;
 }
 
 function rootCauseOf(lead: Lead, fuzz: FuzzResult | undefined): string {
@@ -199,6 +264,7 @@ export async function runAudit(
       file: lead.file,
       line: lead.line,
       function: lead.name,
+      score: lead.score,
       cwes:
         real?.report.cwe === undefined || real.report.cwe === null
           ? lead.cwes
@@ -216,10 +282,37 @@ export async function runAudit(
           : anyCrash?.suspect !== undefined && anyCrash.suspect !== null
             ? anyCrash.suspect
             : null,
+      osv: { status: 'unchecked', matches: [] },
     };
   });
 
   const edges = index.map.functions.reduce((a, f) => a + f.callees.length, 0);
+
+  let osv: AuditOsv | null = null;
+  let labelled: readonly AuditFinding[] = out;
+  if (options.osvCheck !== undefined) {
+    say('checking osv.dev for the same bugs');
+    const checked = await options.osvCheck(
+      out.map((f) => ({ function: f.function, file: f.file, cwes: f.cwes })),
+    );
+    osv = checked.report;
+    labelled = out.map((f) => ({
+      ...f,
+      osv: checked.byFunction.get(f.function) ?? { status: 'unchecked', matches: [] },
+    }));
+    if (osv.status === 'unavailable') {
+      notes.push(
+        `osv.dev could not be checked (${osv.detail ?? 'unknown error'}); findings are unclassified, not Forge-only.`,
+      );
+    } else if (osv.status === 'checked' && osv.advisories.length > 0) {
+      notes.push(
+        `osv.dev holds ${osv.advisories.length} advisory(ies) for this project; only an advisory that names a flagged function counts as known.`,
+      );
+    }
+  } else {
+    notes.push('osv.dev was not asked, so no finding here is labelled Forge-only.');
+  }
+
   notes.push(
     'Confirmed means a sanitizer fired on a reproducible input through a generated harness. Everything else is a suspect to review, not a vulnerability.',
   );
@@ -229,7 +322,7 @@ export async function runAudit(
   return {
     index,
     report: {
-      schema: 'vulnforge.audit/1',
+      schema: 'vulnforge.audit/2',
       root,
       summary: {
         files: index.map.files.length,
@@ -237,11 +330,14 @@ export async function runAudit(
         callEdges: edges,
         leads: leads.length,
         fuzzed: fuzzResults.size,
-        confirmed: out.filter((f) => f.status === 'confirmed').length,
+        confirmed: labelled.filter((f) => f.status === 'confirmed').length,
+        knownToOsv: labelled.filter((f) => f.osv.status === 'known').length,
+        forgeOnly: labelled.filter((f) => f.osv.status === 'not-in-osv').length,
       },
       tools: runs.map((r) => ({ tool: r.tool, status: r.status, detail: r.detail })),
       forge: forge === null ? null : { status: forge.status, modelId: forge.modelId },
-      findings: out,
+      osv,
+      findings: labelled,
       notes,
     },
   };
@@ -262,32 +358,92 @@ export function renderAuditMarkdown(report: AuditReport): string {
     lines.push(
       `- Forge: ${report.forge.status}${report.forge.modelId === null ? '' : ` (${report.forge.modelId})`}, score only nudges the order`,
     );
-  lines.push('');
-  for (const f of report.findings) {
-    lines.push(
-      `## ${f.rank}. ${f.status === 'confirmed' ? 'Confirmed' : 'Potential'}: ${f.function}() in ${f.file}:${f.line}`,
-    );
-    lines.push('');
-    lines.push(`- CWE: ${f.cwes.length > 0 ? f.cwes.join(', ') : 'unknown'}`);
-    lines.push(`- Root cause: ${f.rootCause}`);
-    if (f.forge !== null)
+  const queried = queriedText(report);
+  if (report.osv !== null) {
+    if (report.osv.status === 'checked') {
       lines.push(
-        `- Forge: ${f.forge.candidate ? 'flags it' : 'does not flag it'} (score ${f.forge.score.toFixed(2)}, uncalibrated)`,
+        `- osv.dev: checked ${queried}. ${s.knownToOsv} already recorded there, ${s.forgeOnly} not in osv.dev.`,
       );
-    if (f.caveat !== null) lines.push(`- Caveat: ${f.caveat}`);
-    lines.push('- Evidence:');
-    for (const e of f.evidence) lines.push(`  - ${e}`);
-    if (f.reproducer !== null) {
-      lines.push('- Reproducer:');
-      lines.push(`  - harness: \`${f.reproducer.harness}\``);
-      lines.push(`  - input (${f.reproducer.inputBytes} bytes): \`${f.reproducer.input}\``);
-      lines.push(`  - build: \`${f.reproducer.build}\``);
-      lines.push(`  - run: \`${f.reproducer.run}\``);
+    } else if (report.osv.status === 'skipped') {
+      lines.push(
+        `- osv.dev: not checked (${report.osv.detail ?? 'skipped'}). Findings are unclassified, not Forge-only.`,
+      );
+    } else {
+      lines.push(
+        `- osv.dev: could not be checked (${report.osv.detail ?? 'unknown error'}). Findings are unclassified, not Forge-only.`,
+      );
     }
-    lines.push('');
   }
+  lines.push('');
+
+  const byStatus = (status: AuditFinding['osv']['status']): readonly AuditFinding[] =>
+    report.findings.filter((f) => f.osv.status === status);
+  const section = (title: string, note: string | null, findings: readonly AuditFinding[]): void => {
+    if (findings.length === 0) return;
+    lines.push(`## ${title} (${findings.length})`, '');
+    if (note !== null) lines.push(note, '');
+    for (const f of findings) {
+      lines.push(...findingBlock(f, queried), '');
+    }
+  };
+
+  section(
+    'Not in osv.dev: Forge-only findings',
+    'osv.dev holds no advisory that names these functions. The bug is not recorded upstream; that is not proof the code is safe.',
+    byStatus('not-in-osv'),
+  );
+  section(
+    'Already recorded in osv.dev',
+    'osv.dev already has an advisory for these functions. They are not new findings.',
+    byStatus('known'),
+  );
+  section(
+    'Not checked against osv.dev',
+    'The osv.dev check did not run or could not finish, so these are unclassified.',
+    byStatus('unchecked'),
+  );
+
   lines.push('## Notes', '');
   for (const n of report.notes) lines.push(`- ${n}`);
   lines.push('');
   return lines.join('\n');
+}
+
+function queriedText(report: AuditReport): string {
+  const queried = report.osv?.queried ?? [];
+  if (queried.length === 0) return 'no package name';
+  return queried.map((q) => `${q.ecosystem} \`${q.name}\` (${q.advisories} advisories)`).join(', ');
+}
+
+function findingBlock(f: AuditFinding, queried: string): readonly string[] {
+  const lines: string[] = [
+    `### ${f.rank}. ${f.status === 'confirmed' ? 'Confirmed' : 'Potential'}: ${f.function}() in ${f.file}:${f.line}`,
+    '',
+    `- Score: ${f.score.toFixed(2)} (heuristic rank, not a probability)`,
+    `- CWE: ${f.cwes.length > 0 ? f.cwes.join(', ') : 'unknown'}`,
+    `- Root cause: ${f.rootCause}`,
+  ];
+  if (f.osv.status === 'known') {
+    for (const m of f.osv.matches) lines.push(`- osv.dev: ${m.id} (${m.why}): ${m.url}`);
+  } else if (f.osv.status === 'not-in-osv') {
+    lines.push(`- osv.dev: no advisory names this function (queried ${queried}).`);
+  } else {
+    lines.push('- osv.dev: not checked.');
+  }
+  if (f.forge !== null)
+    lines.push(
+      `- Forge: ${f.forge.candidate ? 'flags it' : 'does not flag it'}, model score ${f.forge.score.toFixed(2)} (logit margin, uncalibrated)`,
+    );
+  else lines.push('- Forge: not scored (no local model endpoint was given)');
+  if (f.caveat !== null) lines.push(`- Caveat: ${f.caveat}`);
+  lines.push('- Evidence:');
+  for (const e of f.evidence) lines.push(`  - ${e}`);
+  if (f.reproducer !== null) {
+    lines.push('- Reproducer:');
+    lines.push(`  - harness: \`${f.reproducer.harness}\``);
+    lines.push(`  - input (${f.reproducer.inputBytes} bytes): \`${f.reproducer.input}\``);
+    lines.push(`  - build: \`${f.reproducer.build}\``);
+    lines.push(`  - run: \`${f.reproducer.run}\``);
+  }
+  return lines;
 }
