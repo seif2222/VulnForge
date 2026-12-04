@@ -192,7 +192,7 @@ export function buildProjectIndex(root: string, options: IndexOptions = {}): Pro
       external.add(c.name);
       const rule = SINK_BY_NAME.get(c.name);
       if (rule !== undefined && !formatIsLiteral(rule.name, c.args)) {
-        const reading = readSize(rule.name, c.args, f.params);
+        const reading = readSize(rule.name, c.args, f.params, f.body);
         sinks.push({
           sink: rule.name,
           cwe: rule.cwe,

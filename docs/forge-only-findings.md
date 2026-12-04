@@ -90,6 +90,16 @@ and `benchmarks`, and the files `test_*.c`, `harness_*.c`, `*_harness.c`,
 counts it mapped, so the difference is visible in the run itself. The folders
 `harness` and `harnesses` are skipped for the same reason.
 
+A copy or allocation is not a lead by itself either. The report reads the size
+argument and says what it can see: a constant or `sizeof` of the destination
+(weak), the source buffer's own length such as `strlen(src)` (weak: only a
+smaller destination would overflow), a parameter (ranked), or a local value the
+audit could not trace (ranked, and the sentence says so). A bare local name is
+followed through up to two assignments in the same function, so
+`len = strlen(s); memcpy(p, s, len)` reads as the source's own length. `free()`
+is reported as "later uses of this pointer were not tracked", because the audit
+does not track them.
+
 A printf-style call is a lead only when its format argument is not a string
 literal. `printf("done %d\n", n)` cannot be a format-string bug on its own, so
 it is not counted; `printf(fmt, n)` is. This applies to `printf`, `fprintf`,

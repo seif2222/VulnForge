@@ -33,7 +33,7 @@ export const SINKS: readonly SinkRule[] = [
     name: 'free',
     cwe: 'CWE-416',
     weight: 2,
-    why: 'use after free or double free if the pointer is reused',
+    why: 'free() call; later uses of this pointer were not tracked',
   },
   { name: 'system', cwe: 'CWE-78', weight: 9, why: 'runs a shell command' },
   { name: 'popen', cwe: 'CWE-78', weight: 9, why: 'runs a shell command' },

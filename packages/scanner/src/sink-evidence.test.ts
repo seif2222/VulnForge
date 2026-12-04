@@ -32,6 +32,16 @@ describe('readSize', () => {
     expect(reading?.weight).toBe(0.25);
   });
 
+  it('does not call an expression over a local a constant', () => {
+    const reading = readSize('malloc', 'sizeof(char) * ((size_t)chars + 1)', []);
+    expect(reading?.source).toBe('untraced');
+  });
+
+  it('reads arithmetic over sizeof of a type as a constant', () => {
+    expect(readSize('malloc', 'sizeof(int) * 10', [])?.source).toBe('constant');
+    expect(readSize('malloc', 'sizeof(struct item)', [])?.source).toBe('constant');
+  });
+
   it('reads sizeof of the destination', () => {
     const reading = readSize('memcpy', 'dst, src, sizeof(dst)', []);
     expect(reading?.source).toBe('destination-size');
@@ -71,5 +81,27 @@ describe('readSize', () => {
 
   it('reports a missing size argument instead of guessing', () => {
     expect(readSize('memcpy', 'dst, src', [])?.source).toBe('untraced');
+  });
+
+  it('follows a local assignment to the source length', () => {
+    const body = 'int len = strlen(s);\n memcpy(p, s, len);';
+    const reading = readSize('memcpy', 'p, s, len', ['const char *s'], body);
+    expect(reading?.source).toBe('source-length');
+    expect(reading?.why).toContain('len = strlen(s)');
+  });
+
+  it('follows a local assignment to a parameter', () => {
+    const body = 'size_t total = n + 1;\n memcpy(p, s, total);';
+    expect(readSize('memcpy', 'p, s, total', ['size_t n'], body)?.source).toBe('parameter');
+  });
+
+  it('follows a local assignment to a constant', () => {
+    const body = 'int len = 64;\n memcpy(p, s, len);';
+    expect(readSize('memcpy', 'p, s, len', [], body)?.weight).toBe(0.25);
+  });
+
+  it('stops after two hops and says the size is untraced', () => {
+    const body = 'int a = b;\n int b = c;\n int c = d;\n memcpy(p, s, a);';
+    expect(readSize('memcpy', 'p, s, a', [], body)?.source).toBe('untraced');
   });
 });
