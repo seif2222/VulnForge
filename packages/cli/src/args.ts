@@ -59,6 +59,12 @@ export interface FuzzFlags {
   readonly wsl: boolean;
   readonly compiler: string | null;
   readonly out: string;
+  /** A harness you wrote: its main() reads the input file in argv[1]. */
+  readonly harness: string | null;
+  /** Folder of seed inputs for --harness. */
+  readonly seeds: string | null;
+  /** Project files or folders (trailing / for folders) to leave out of the build. */
+  readonly exclude: readonly string[];
 }
 
 export interface AuditFlags {
@@ -204,11 +210,24 @@ export function parseArgs(argv: readonly string[]): ParsedArgs {
     let seed = 1;
     let wsl = false;
     let compiler: string | null = null;
+    let harness: string | null = null;
+    let seeds: string | null = null;
+    const exclude: string[] = [];
     let out = 'fuzz-report.json';
     for (let i = 0; i < rest.length; i++) {
       const arg = rest[i] as string;
       if (
-        ['--function', '--leads', '--iterations', '--seed', '--compiler', '--out'].includes(arg)
+        [
+          '--function',
+          '--leads',
+          '--iterations',
+          '--seed',
+          '--compiler',
+          '--out',
+          '--harness',
+          '--seeds',
+          '--exclude',
+        ].includes(arg)
       ) {
         const value = rest[++i];
         if (value === undefined || value.trim() === '' || value.startsWith('--'))
@@ -216,6 +235,9 @@ export function parseArgs(argv: readonly string[]): ParsedArgs {
         if (arg === '--function') functionName = value;
         else if (arg === '--compiler') compiler = value;
         else if (arg === '--out') out = value;
+        else if (arg === '--harness') harness = value;
+        else if (arg === '--seeds') seeds = value;
+        else if (arg === '--exclude') exclude.push(value.replace(/\\/g, '/'));
         else {
           const n = Number.parseInt(value, 10);
           if (!Number.isInteger(n) || n < 0 || (arg !== '--seed' && n < 1))
@@ -232,9 +254,23 @@ export function parseArgs(argv: readonly string[]): ParsedArgs {
         hasPath = true;
       }
     }
+    if (harness !== null && functionName !== null)
+      return usageError('fuzz takes either --harness or --function, not both');
     return {
       kind: 'fuzz',
-      flags: { path, functionName, leads, iterations, seed, wsl, compiler, out },
+      flags: {
+        path,
+        functionName,
+        leads,
+        iterations,
+        seed,
+        wsl,
+        compiler,
+        out,
+        harness,
+        seeds,
+        exclude,
+      },
     };
   }
   if (first === 'verify') {

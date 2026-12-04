@@ -142,11 +142,11 @@ export async function verifyWithSanitizers(
   const mainFiles = new Set(
     index.map.functions.filter((f) => f.name === 'main').map((f) => f.file),
   );
+  const excluded = options.excludeFiles ?? [];
+  const isExcluded = (f: string): boolean =>
+    excluded.some((p) => (p.endsWith('/') ? f.startsWith(p) : f === p));
   const sources = index.map.files.filter(
-    (f) =>
-      /\.(c|cc|cpp|cxx)$/i.test(f) &&
-      !mainFiles.has(f) &&
-      !(options.excludeFiles ?? []).includes(f),
+    (f) => /\.(c|cc|cpp|cxx)$/i.test(f) && !mainFiles.has(f) && !isExcluded(f),
   );
   const cpp = [...sources, harness].some((f) => /\.(cc|cpp|cxx)$/i.test(f));
   const compiler = options.compiler ?? (cpp ? 'g++' : 'gcc');

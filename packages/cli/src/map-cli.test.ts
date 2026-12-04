@@ -151,6 +151,66 @@ describe('fuzz command', () => {
     expect(parseArgs(['fuzz', '--iterations', '0']).kind).toBe('usage-error');
     expect(parseArgs(['fuzz', '--bogus']).kind).toBe('usage-error');
   });
+  it('parses --harness, --seeds and repeated --exclude', () => {
+    expect(
+      parseArgs([
+        'fuzz',
+        'p',
+        '--harness',
+        'h.c',
+        '--seeds',
+        'corpus',
+        '--exclude',
+        'compat/',
+        '--exclude',
+        'src\\cli.c',
+      ]),
+    ).toMatchObject({
+      kind: 'fuzz',
+      flags: { harness: 'h.c', seeds: 'corpus', exclude: ['compat/', 'src/cli.c'] },
+    });
+    expect(parseArgs(['fuzz', 'p', '--harness']).kind).toBe('usage-error');
+    expect(parseArgs(['fuzz', 'p', '--harness', 'h.c', '--function', 'f']).kind).toBe(
+      'usage-error',
+    );
+  });
+  it('runs a hand-written harness and reports its crash', async () => {
+    const cwd = mkdtempSync(join(tmpdir(), 'vf-fuzz-harness-'));
+    try {
+      writeFileSync(
+        join(cwd, 'lib.c'),
+        'void copy_name(const char *s) { char b[8]; strcpy(b, s); }\n',
+      );
+      writeFileSync(
+        join(cwd, 'h.c'),
+        [
+          '#include <stdio.h>',
+          'void copy_name(const char *s);',
+          'int main(int argc, char **argv) {',
+          '  if (argc < 2) return 0;',
+          '  FILE *f = fopen(argv[1], "rb");',
+          '  if (f == NULL) return 0;',
+          '  char buf[4096];',
+          '  size_t n = fread(buf, 1, sizeof(buf) - 1, f);',
+          '  fclose(f);',
+          '  buf[n] = 0;',
+          '  copy_name(buf);',
+          '  return 0;',
+          '}',
+          '',
+        ].join('\n'),
+      );
+      const captured = captureIo();
+      const code = await runCli(
+        ['fuzz', cwd, '--harness', 'h.c', '--iterations', '30', '--out', join(cwd, 'rep.json')],
+        captured.io,
+      );
+      expect(code).toBe(0);
+      expect(captured.stdout()).toContain('harness:h.c: crashes-found');
+    } finally {
+      rmSync(cwd, { recursive: true, force: true });
+    }
+  }, 180_000);
   it('reports an unknown function', async () => {
     const cwd = mkdtempSync(join(tmpdir(), 'vf-fuzz-cli-'));
     try {

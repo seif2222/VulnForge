@@ -47,6 +47,9 @@ export {
 export { generateHarness, type ArgKind, type HarnessPlan, type HarnessResult } from './harness.js';
 export {
   fuzzFunction,
+  fuzzCustomHarness,
+  readSeedDir,
+  type CustomHarnessOptions,
   reachableDangerousCall,
   DANGEROUS_CALLS,
   mutate,
