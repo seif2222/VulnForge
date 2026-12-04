@@ -22,6 +22,9 @@ describe('map command', () => {
         semgrep: false,
         codeql: false,
         sarif: [],
+        forge: false,
+        forgeTop: 20,
+        forgeContext: false,
       },
     });
     expect(
@@ -104,6 +107,33 @@ describe('verify command', () => {
       );
       expect(code).toBe(2);
       expect(captured.stderr()).toContain('tool-missing');
+    } finally {
+      rmSync(cwd, { recursive: true, force: true });
+    }
+  });
+});
+
+describe('map --forge', () => {
+  it('parses forge flags', () => {
+    expect(parseArgs(['map', '.', '--forge', '--forge-top', '5', '--forge-context'])).toMatchObject(
+      {
+        flags: { forge: true, forgeTop: 5, forgeContext: true },
+      },
+    );
+    expect(parseArgs(['map', '.', '--forge-top', 'x']).kind).toBe('usage-error');
+  });
+  it('skips scoring with a clear message when no endpoint is set', async () => {
+    const cwd = mkdtempSync(join(tmpdir(), 'vf-map-forge-'));
+    try {
+      writeFileSync(
+        join(cwd, 'a.c'),
+        'int go(const char *s) { char b[8]; strcpy(b, s); return 0; }\n',
+      );
+      const captured = captureIo();
+      expect(await runCli(['map', cwd, '--forge', '--out', join(cwd, 'm.json')], captured.io)).toBe(
+        0,
+      );
+      expect(captured.stderr()).toContain('VULNFORGE_SOURCE_ENDPOINT');
     } finally {
       rmSync(cwd, { recursive: true, force: true });
     }

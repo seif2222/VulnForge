@@ -30,6 +30,7 @@ import {
   rankLeads,
   runCodeql,
   runSemgrep,
+  scoreLeadsWithForge,
   verifyWithSanitizers,
   type ExternalFinding,
   type ToolRun,
@@ -392,7 +393,35 @@ export async function runCli(
           findings.push(...r.findings);
           io.stderr(`map: ${r.tool} ${r.status} (${r.detail})\n`);
         }
-        const leads = rankLeads(index, findings);
+        let leads: readonly (ReturnType<typeof rankLeads>[number] & {
+          forge?: { score: number; candidate: boolean } | null;
+          finalScore?: number;
+        })[] = rankLeads(index, findings);
+        let forgeNote = '';
+        if (parsed.flags.forge && parsed.flags.functionName === null) {
+          const endpoint = io.env.VULNFORGE_SOURCE_ENDPOINT;
+          if (endpoint === undefined || endpoint === '') {
+            io.stderr(
+              'map: --forge needs VULNFORGE_SOURCE_ENDPOINT (local Forge endpoint); skipping Forge scoring\n',
+            );
+          } else {
+            try {
+              io.stderr('map: asking local Forge to score the top leads...\n');
+              const scored = await scoreLeadsWithForge(index, leads, {
+                endpoint,
+                top: parsed.flags.forgeTop,
+                withContext: parsed.flags.forgeContext,
+                ...(deps.signal === undefined ? {} : { signal: deps.signal }),
+              });
+              leads = scored.leads;
+              forgeNote = `Forge ${scored.status}${scored.modelId === null ? '' : ` (${scored.modelId})`}; its score only nudges the order and is not a calibrated probability.\n`;
+            } catch {
+              io.stderr(
+                'map: Forge endpoint must be http://127.0.0.1:<port>/ ; skipping Forge scoring\n',
+              );
+            }
+          }
+        }
         if (parsed.flags.functionName !== null) {
           const wanted = parsed.flags.functionName;
           const hits = index.map.functions.filter((f) => f.name === wanted);
@@ -427,6 +456,7 @@ export async function runCli(
         }
         if (m.skipped.length > 0)
           io.stdout(`Skipped ${m.skipped.length} item(s): see "skipped" in ${out}\n`);
+        if (forgeNote !== '') io.stdout(forgeNote);
         io.stdout(`Leads are suspects to verify, not confirmed vulnerabilities. Wrote ${out}\n`);
         return EXIT_CODES.success;
       } catch {
