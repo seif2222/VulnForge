@@ -2,6 +2,7 @@ export { extractFunctions, type FunctionDef, type CallSite } from './extract.js'
 export { blankNonCode } from './lex.js';
 export {
   buildProjectIndex,
+  projectProblem,
   SOURCE_EXTENSIONS,
   type FunctionNode,
   type IndexOptions,

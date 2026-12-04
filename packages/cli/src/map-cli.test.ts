@@ -195,3 +195,31 @@ describe('audit command', () => {
     }
   });
 });
+
+describe('empty or missing project path', () => {
+  it.each(['map', 'audit', 'fuzz'])(
+    '%s fails loudly for a missing folder and a folder without C files',
+    async (cmd) => {
+      const cwd = mkdtempSync(join(tmpdir(), 'vf-empty-'));
+      try {
+        const missing = captureIo();
+        expect(await runCli([cmd, join(cwd, 'nope')], missing.io)).toBe(2);
+        expect(missing.stderr()).toContain('does not exist');
+        writeFileSync(join(cwd, 'readme.txt'), 'hi');
+        const empty = captureIo();
+        expect(await runCli([cmd, cwd], empty.io)).toBe(2);
+        expect(empty.stderr()).toContain('no C/C++ files');
+        expect(empty.stdout()).not.toContain('mapped 0');
+      } finally {
+        rmSync(cwd, { recursive: true, force: true });
+      }
+    },
+  );
+  it('verify reports a missing folder too', async () => {
+    const captured = captureIo();
+    expect(
+      await runCli(['verify', '/no/such/dir', '--harness', 'h.c', '--input', 'x'], captured.io),
+    ).toBe(2);
+    expect(captured.stderr()).toContain('does not exist');
+  });
+});
