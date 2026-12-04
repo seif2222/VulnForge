@@ -139,3 +139,27 @@ describe('map --forge', () => {
     }
   });
 });
+
+describe('fuzz command', () => {
+  it('parses flags and rejects bad numbers', () => {
+    expect(
+      parseArgs(['fuzz', 'p', '--function', 'f', '--iterations', '50', '--seed', '0']),
+    ).toMatchObject({
+      kind: 'fuzz',
+      flags: { path: 'p', functionName: 'f', iterations: 50, seed: 0, leads: 5 },
+    });
+    expect(parseArgs(['fuzz', '--iterations', '0']).kind).toBe('usage-error');
+    expect(parseArgs(['fuzz', '--bogus']).kind).toBe('usage-error');
+  });
+  it('reports an unknown function', async () => {
+    const cwd = mkdtempSync(join(tmpdir(), 'vf-fuzz-cli-'));
+    try {
+      writeFileSync(join(cwd, 'a.c'), 'int go(const char *s) { return s[0]; }\n');
+      const captured = captureIo();
+      expect(await runCli(['fuzz', cwd, '--function', 'zzz'], captured.io)).toBe(2);
+      expect(captured.stderr()).toContain('no function named zzz');
+    } finally {
+      rmSync(cwd, { recursive: true, force: true });
+    }
+  });
+});

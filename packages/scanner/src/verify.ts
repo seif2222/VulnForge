@@ -97,6 +97,8 @@ export interface VerifyOptions {
   /** Run the compiler and binary through WSL (Windows). Paths are converted to /mnt/<drive>/. */
   readonly wsl?: boolean;
   readonly timeoutMs?: number;
+  /** Project files (relative) to leave out of the build, for example a file the harness #includes. */
+  readonly excludeFiles?: readonly string[];
 }
 
 export interface InputResult {
@@ -140,7 +142,12 @@ export async function verifyWithSanitizers(
   const mainFiles = new Set(
     index.map.functions.filter((f) => f.name === 'main').map((f) => f.file),
   );
-  const sources = index.map.files.filter((f) => /\.(c|cc|cpp|cxx)$/i.test(f) && !mainFiles.has(f));
+  const sources = index.map.files.filter(
+    (f) =>
+      /\.(c|cc|cpp|cxx)$/i.test(f) &&
+      !mainFiles.has(f) &&
+      !(options.excludeFiles ?? []).includes(f),
+  );
   const cpp = [...sources, harness].some((f) => /\.(cc|cpp|cxx)$/i.test(f));
   const compiler = options.compiler ?? (cpp ? 'g++' : 'gcc');
   const dirs = new Set<string>([root]);
@@ -150,6 +157,7 @@ export async function verifyWithSanitizers(
     '-fsanitize=address,undefined',
     '-fno-omit-frame-pointer',
     '-fno-sanitize-recover=undefined',
+    '-Wl,--allow-multiple-definition',
     '-g',
     '-O0',
     ...[...dirs].map((d) => `-I${mapPath(d)}`),
