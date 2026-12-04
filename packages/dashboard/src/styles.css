@@ -436,6 +436,28 @@ body {
   color: var(--vf-severity-low);
 }
 
+/* Audit report: the two labels are coverage facts, not severities, so they stay
+   off the severity palette. FORGE-ONLY is the headline; OSV-KNOWN is the known one. */
+.badge.forge-only {
+  background: var(--vf-accent-tint);
+  color: var(--vf-accent-strong);
+}
+
+.badge.osv-known {
+  background: var(--vf-bg-overlay);
+  color: var(--vf-success);
+}
+
+.audit-view {
+  display: grid;
+  gap: var(--vf-space-lg);
+}
+
+.audit-why {
+  max-width: 46ch;
+  color: var(--vf-text-secondary);
+}
+
 .warn-list {
   font-family: var(--vf-font-mono);
   font-size: 12.5px;

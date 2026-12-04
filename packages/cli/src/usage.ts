@@ -26,6 +26,8 @@ export function usage(version: string): string {
     '',
     'dashboard options:',
     '  --port <n>              Port to bind (default: 4173; 0 picks a free port)',
+    '  --audit <file>          Show the .json an audit wrote (vulnforge audit --out <base>) as the first screen:',
+    '                          Forge-only and OSV-known leads with both scores, first screen.',
     '  --quiet                 No status output on stderr',
     '',
     'analyze options:',

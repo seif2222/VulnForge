@@ -3,7 +3,7 @@ import type { Report } from './core.js';
 
 export interface StatusPayload {
   readonly ok: boolean;
-  readonly capabilities: { readonly ai: boolean; readonly scan: boolean };
+  readonly capabilities: { readonly ai: boolean; readonly scan: boolean; readonly audit: boolean };
   readonly toolVersion: string;
 }
 
@@ -107,6 +107,18 @@ export async function fetchStructure(
     return null;
   }
   return (await res.json()) as StructurePayload;
+}
+
+/** The audit report the server was started with; null when it has none. */
+export async function fetchAudit(signal?: AbortSignal): Promise<unknown> {
+  const res = await fetch('/audit.json', { signal: signal ?? null });
+  if (res.status === 404) {
+    return null;
+  }
+  if (!res.ok) {
+    throw new Error(`audit report failed: HTTP ${res.status}`);
+  }
+  return (await res.json()) as unknown;
 }
 
 export async function fetchHistory(): Promise<{

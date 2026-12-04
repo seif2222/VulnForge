@@ -79,6 +79,33 @@ a claim of novelty.
 | `--offline`             | Same as `--no-osv`: no network during the audit.                                                      |
 | `--forge-scores <file>` | Attach scores a batch run wrote. No model, no GPU on this machine. Cannot be combined with `--forge`. |
 
+### What counts as a lead
+
+Test and harness code is skipped by default, because a file written to feed a
+function is not code that ships: the folders `test`, `tests`, `testing`,
+`unittest`, `unittests`, `testsuite`, `testdata`, `examples`, `fuzz`, `bench`
+and `benchmarks`, and the files `test_*.c`, `harness_*.c`, `*_harness.c`,
+`*_afl.c`, `fuzz_*.c`, `example.c` and `demo.c` (any C/C++ extension).
+`--include-tests` puts them back. `vulnforge audit` prints the file and function
+counts it mapped, so the difference is visible in the run itself.
+
+## In the dashboard
+
+`vulnforge dashboard --audit <file>` renders an audit JSON as the first screen:
+the counts, then the Forge-only table and the known-to-osv.dev table, each row
+with its ranker score, its Forge score and its label. It reads the file only, so
+no scan runs, no model loads and nothing is sent anywhere.
+
+```
+vulnforge audit C:\targets\tomlc99 --top 10 --out audit
+vulnforge dashboard --audit audit.json
+```
+
+The two labels in the dashboard are the same coverage facts as in the CLI, not
+severities: `FORGE-ONLY` means osv.dev has no advisory naming that function,
+`OSV-KNOWN` means one does. Without `--audit`, the dashboard behaves as before
+and the Audit Report tab says how to produce a file.
+
 ## Getting the Forge model score without loading the laptop
 
 The audit never runs the model itself. Scores arrive one of two ways: a local
@@ -129,8 +156,14 @@ on the machine doing the audit.
 
 Real runs against `api.osv.dev`, not recordings:
 
-- `tomlc99` (`cktan/tomlc99`, 99 functions, 30 leads): the top 10 leads were all
-  Forge-only. osv.dev holds no OSS-Fuzz advisory for `tomlc99`.
+- `tomlc99` (`cktan/tomlc99`, 98 functions in 5 files, 29 leads): the top 10
+  leads were all Forge-only. osv.dev holds no OSS-Fuzz advisory for `tomlc99`.
+  The same checkout with `--include-tests` maps 99 functions in 6 files, and its
+  top lead is `unittest/t1.c:7 main` (score 20.8): the test file outranks every
+  real function, which is why it is skipped by default.
+- The same run through the dashboard (`dashboard --audit audit.json`): the
+  Forge-only table lists all 10 shown leads with ranker and Forge scores, and
+  the known-to-osv.dev table is empty, as the CLI says.
 - `json-c` (203 functions, 44 leads, 20 reported): all 20 Forge-only. osv.dev
   holds one advisory for `json-c` (`OSV-2020-252`, naming
   `json_tokener_parse_ex`), which none of the reported leads matched.

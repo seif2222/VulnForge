@@ -289,6 +289,7 @@ async function runDashboard(flags: DashboardFlags, io: CliIo): Promise<number> {
   const server = await startDashboardServer({
     port: flags.port ?? undefined,
     reportPath: flags.reportPath ?? undefined,
+    auditPath: flags.auditPath ?? undefined,
     assetsRoot,
     historyPath: resolve(homedir(), '.vulnforge', 'dashboard-history.json'),
     toolVersion: io.version,

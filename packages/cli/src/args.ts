@@ -109,6 +109,8 @@ export interface DashboardFlags {
   readonly command: 'dashboard';
   /** Optional report file served at startup; validated once when the server boots. */
   readonly reportPath: string | null;
+  /** Optional audit report (`vulnforge.audit/2`) the dashboard renders at startup. */
+  readonly auditPath: string | null;
   readonly port: number | null;
   readonly quiet: boolean;
 }
@@ -441,12 +443,22 @@ export function parseArgs(argv: readonly string[]): ParsedArgs {
   }
   if (first === 'dashboard') {
     let reportPath: string | null = null;
+    let auditPath: string | null = null;
     let port: number | null = null;
     let quiet = false;
     for (let i = 0; i < rest.length; i++) {
       const arg = rest[i];
       if (arg === '--quiet') {
         quiet = true;
+      } else if (arg === '--audit') {
+        const value = rest[++i];
+        if (value === undefined || value.startsWith('-')) {
+          return usageError('--audit needs a path to an audit JSON file');
+        }
+        if (auditPath !== null) {
+          return usageError('--audit takes one file');
+        }
+        auditPath = value;
       } else if (arg === '--port') {
         const value = rest[++i];
         const parsed = value === undefined ? Number.NaN : Number.parseInt(value, 10);
@@ -464,7 +476,7 @@ export function parseArgs(argv: readonly string[]): ParsedArgs {
     }
     return {
       kind: 'dashboard',
-      flags: { command: 'dashboard', reportPath, port, quiet },
+      flags: { command: 'dashboard', reportPath, auditPath, port, quiet },
     };
   }
   if (first !== 'analyze' && first !== 'scan') {
