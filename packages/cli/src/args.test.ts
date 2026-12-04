@@ -97,7 +97,14 @@ describe('parseArgs', () => {
     expect(parseArgs(['--version'])).toEqual({ kind: 'version' });
     expect(parseArgs(['dashboard'])).toEqual({
       kind: 'dashboard',
-      flags: { command: 'dashboard', reportPath: null, auditPath: null, port: null, quiet: false },
+      flags: {
+        command: 'dashboard',
+        reportPath: null,
+        auditPath: null,
+        forgeScores: null,
+        port: null,
+        quiet: false,
+      },
     });
     expect(parseArgs(['dashboard', '--audit', 'audit.json', '--port', '5000'])).toEqual({
       kind: 'dashboard',
@@ -105,7 +112,19 @@ describe('parseArgs', () => {
         command: 'dashboard',
         reportPath: null,
         auditPath: 'audit.json',
+        forgeScores: null,
         port: 5000,
+        quiet: false,
+      },
+    });
+    expect(parseArgs(['dashboard', '--forge-scores', 'scores.json'])).toEqual({
+      kind: 'dashboard',
+      flags: {
+        command: 'dashboard',
+        reportPath: null,
+        auditPath: null,
+        forgeScores: 'scores.json',
+        port: null,
         quiet: false,
       },
     });

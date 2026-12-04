@@ -111,6 +111,8 @@ export interface DashboardFlags {
   readonly reportPath: string | null;
   /** Optional audit report (`vulnforge.audit/2`) the dashboard renders at startup. */
   readonly auditPath: string | null;
+  /** Forge scores file the dashboard's own audits import; no model, no GPU. */
+  readonly forgeScores: string | null;
   readonly port: number | null;
   readonly quiet: boolean;
 }
@@ -444,6 +446,7 @@ export function parseArgs(argv: readonly string[]): ParsedArgs {
   if (first === 'dashboard') {
     let reportPath: string | null = null;
     let auditPath: string | null = null;
+    let forgeScores: string | null = null;
     let port: number | null = null;
     let quiet = false;
     for (let i = 0; i < rest.length; i++) {
@@ -459,6 +462,15 @@ export function parseArgs(argv: readonly string[]): ParsedArgs {
           return usageError('--audit takes one file');
         }
         auditPath = value;
+      } else if (arg === '--forge-scores') {
+        const value = rest[++i];
+        if (value === undefined || value.startsWith('-')) {
+          return usageError('--forge-scores needs a path to a scores JSON file');
+        }
+        if (forgeScores !== null) {
+          return usageError('--forge-scores takes one file');
+        }
+        forgeScores = value;
       } else if (arg === '--port') {
         const value = rest[++i];
         const parsed = value === undefined ? Number.NaN : Number.parseInt(value, 10);
@@ -476,7 +488,7 @@ export function parseArgs(argv: readonly string[]): ParsedArgs {
     }
     return {
       kind: 'dashboard',
-      flags: { command: 'dashboard', reportPath, auditPath, port, quiet },
+      flags: { command: 'dashboard', reportPath, auditPath, forgeScores, port, quiet },
     };
   }
   if (first !== 'analyze' && first !== 'scan') {

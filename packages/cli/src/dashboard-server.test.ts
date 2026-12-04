@@ -418,17 +418,20 @@ describe('dashboard server: scan route', () => {
 
   it('sends a C project to the audit runner, not the dependency engine', async () => {
     const calls: string[] = [];
+    const scoresPath = join(workDir, 'forge-scores.json');
+    writeFileSync(scoresPath, '{"scores":[]}');
     const auditOnly = await startDashboardServer({
       port: 0,
       assetsRoot,
       toolVersion: '0.1.0-test',
       aiAvailable: false,
+      forgeScoresPath: scoresPath,
       analyze: () => {
         calls.push('analyze');
         return Promise.resolve({ ok: true, report: fixtureReport as never, reportPath: null });
       },
       audit: (options) => {
-        calls.push(`audit:${String(options.top)}`);
+        calls.push(`audit:${String(options.top)}:${String(options.forgeScoresPath)}`);
         options.onProgress('mapped 1 function in 1 file');
         return Promise.resolve({ schema: 'vulnforge.audit/2', findings: [] } as never);
       },
@@ -444,7 +447,8 @@ describe('dashboard server: scan route', () => {
       expect(body.kind).toBe('c-source');
       expect(body.report).toBeUndefined();
       expect(body.audit).toBeDefined();
-      expect(calls).toEqual(['audit:7']);
+      // The scores file the dashboard was started with is the default for its audits.
+      expect(calls).toEqual([`audit:7:${scoresPath}`]);
     } finally {
       await auditOnly.close();
     }

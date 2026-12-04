@@ -273,6 +273,12 @@ export interface DashboardServerOptions {
   readonly suggest?: SuggestFn;
   /** C/C++ audit runner; defaults to the real one. */
   readonly audit?: AuditFn;
+  /**
+   * Forge scores file used by audits the dashboard starts, when the request does
+   * not name one. `dashboard --forge-scores scores.json` sets it, so the Forge
+   * column is filled without typing a path into the browser.
+   */
+  readonly forgeScoresPath?: string;
 }
 
 export interface RunningServer {
@@ -578,8 +584,10 @@ export async function startDashboardServer(
         ? Math.min(Math.max(Math.trunc(rawTop), 1), 200)
         : DEFAULT_AUDIT_TOP;
     const rawScores = fields['forgeScoresPath'];
-    const forgeScoresPath =
+    const requestScores =
       typeof rawScores === 'string' && rawScores.trim() !== '' ? resolve(rawScores.trim()) : null;
+    const forgeScoresPath =
+      requestScores ?? (options.forgeScoresPath === undefined ? null : options.forgeScoresPath);
 
     const root = resolve(projectPath);
     // A path that is not there is a real error with a real answer, unlike a path

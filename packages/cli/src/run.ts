@@ -307,6 +307,7 @@ async function runDashboard(flags: DashboardFlags, io: CliIo): Promise<number> {
     port: flags.port ?? undefined,
     reportPath: flags.reportPath ?? undefined,
     auditPath: flags.auditPath ?? undefined,
+    ...(flags.forgeScores === null ? {} : { forgeScoresPath: resolve(io.cwd, flags.forgeScores) }),
     assetsRoot,
     historyPath: resolve(homedir(), '.vulnforge', 'dashboard-history.json'),
     toolVersion: io.version,
