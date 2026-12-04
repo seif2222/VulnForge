@@ -26,6 +26,7 @@ import {
   BUNDLED_SEMGREP_RULES,
   buildFunctionContext,
   buildProjectIndex,
+  fuzzFunction,
   parseSarif,
   rankLeads,
   runCodeql,
@@ -33,6 +34,7 @@ import {
   scoreLeadsWithForge,
   verifyWithSanitizers,
   type ExternalFinding,
+  type FuzzResult,
   type ToolRun,
 } from '@vulnforge/scanner';
 
@@ -324,6 +326,68 @@ export async function runCli(
   const parsed = parseArgs(argv);
 
   switch (parsed.kind) {
+    case 'fuzz': {
+      const root = resolve(io.cwd, parsed.flags.path);
+      try {
+        const index = buildProjectIndex(root);
+        let targets: { id: string; name: string }[];
+        if (parsed.flags.functionName !== null) {
+          const wanted = parsed.flags.functionName;
+          targets = index.map.functions
+            .filter((f) => f.name === wanted)
+            .map((f) => ({ id: f.id, name: f.name }));
+          if (targets.length === 0) {
+            io.stderr(`fuzz: no function named ${wanted} in ${root}\n`);
+            return EXIT_CODES.usage;
+          }
+        } else {
+          targets = rankLeads(index)
+            .slice(0, parsed.flags.leads)
+            .map((l) => ({ id: l.functionId, name: l.name }));
+        }
+        const results: FuzzResult[] = [];
+        for (const t of targets) {
+          io.stderr(`fuzz: ${t.name} (${parsed.flags.iterations} inputs)...\n`);
+          const r = await fuzzFunction(root, index, t.id, {
+            iterations: parsed.flags.iterations,
+            seed: parsed.flags.seed,
+            wsl: parsed.flags.wsl,
+            ...(parsed.flags.compiler === null ? {} : { compiler: parsed.flags.compiler }),
+          });
+          results.push(r);
+          io.stdout(`  ${t.name}: ${r.status}. ${r.detail}\n`);
+          for (const c of r.crashes) {
+            io.stdout(
+              `    ${c.signature} x${c.count}, smallest input ${c.inputBytes} bytes: ${c.input}\n`,
+            );
+          }
+          if (r.status === 'tool-missing') {
+            io.stderr(`fuzz: ${r.status}: ${r.detail}\n`);
+            break;
+          }
+        }
+        const out = resolve(io.cwd, parsed.flags.out);
+        const temporary = `${out}.${process.pid}.tmp`;
+        const slim = results.map(({ verify: _v, ...rest }) => rest);
+        writeFileSync(
+          temporary,
+          `${JSON.stringify({ seed: parsed.flags.seed, results: slim }, null, 2)}\n`,
+          {
+            encoding: 'utf8',
+            flag: 'wx',
+          },
+        );
+        renameSync(temporary, out);
+        io.stdout(`A crash is a reproducible input; no crash proves nothing. Wrote ${out}\n`);
+        return results.some((r) => r.status === 'tool-missing')
+          ? EXIT_CODES.usage
+          : EXIT_CODES.success;
+      } catch {
+        io.stderr('fuzz: could not read the project or write the report\n');
+        return EXIT_CODES.usage;
+      }
+    }
+
     case 'verify': {
       const root = resolve(io.cwd, parsed.flags.path);
       try {

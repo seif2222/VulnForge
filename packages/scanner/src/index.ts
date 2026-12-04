@@ -43,3 +43,13 @@ export {
   type ForgeScoreResult,
   type ScoredLead,
 } from './forge-score.js';
+export { generateHarness, type ArgKind, type HarnessPlan, type HarnessResult } from './harness.js';
+export {
+  fuzzFunction,
+  mutate,
+  mulberry32,
+  defaultSeeds,
+  type FuzzCrash,
+  type FuzzOptions,
+  type FuzzResult,
+} from './fuzz.js';

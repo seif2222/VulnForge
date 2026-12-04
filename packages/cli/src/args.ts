@@ -50,7 +50,19 @@ export interface VerifyFlags {
   readonly out: string;
 }
 
+export interface FuzzFlags {
+  readonly path: string;
+  readonly functionName: string | null;
+  readonly leads: number;
+  readonly iterations: number;
+  readonly seed: number;
+  readonly wsl: boolean;
+  readonly compiler: string | null;
+  readonly out: string;
+}
+
 export type ParsedArgs =
+  | { readonly kind: 'fuzz'; readonly flags: FuzzFlags }
   | { readonly kind: 'verify'; readonly flags: VerifyFlags }
   | { readonly kind: 'map'; readonly flags: MapFlags }
   | { readonly kind: 'source'; readonly flags: SourceFlags }
@@ -112,6 +124,48 @@ export function parseArgs(argv: readonly string[]): ParsedArgs {
   }
   if (first === '--version' || first === '-v' || first === 'version') {
     return { kind: 'version' };
+  }
+  if (first === 'fuzz') {
+    let path = '.';
+    let hasPath = false;
+    let functionName: string | null = null;
+    let leads = 5;
+    let iterations = 200;
+    let seed = 1;
+    let wsl = false;
+    let compiler: string | null = null;
+    let out = 'fuzz-report.json';
+    for (let i = 0; i < rest.length; i++) {
+      const arg = rest[i] as string;
+      if (
+        ['--function', '--leads', '--iterations', '--seed', '--compiler', '--out'].includes(arg)
+      ) {
+        const value = rest[++i];
+        if (value === undefined || value.trim() === '' || value.startsWith('--'))
+          return usageError(`${arg} needs a value`);
+        if (arg === '--function') functionName = value;
+        else if (arg === '--compiler') compiler = value;
+        else if (arg === '--out') out = value;
+        else {
+          const n = Number.parseInt(value, 10);
+          if (!Number.isInteger(n) || n < 0 || (arg !== '--seed' && n < 1))
+            return usageError(`${arg} needs a positive whole number`);
+          if (arg === '--leads') leads = n;
+          else if (arg === '--iterations') iterations = Math.min(n, 5000);
+          else seed = n;
+        }
+      } else if (arg === '--wsl') wsl = true;
+      else if (arg.startsWith('-')) return usageError(`unknown fuzz flag: ${arg}`);
+      else if (hasPath) return usageError('fuzz takes one project path');
+      else {
+        path = arg;
+        hasPath = true;
+      }
+    }
+    return {
+      kind: 'fuzz',
+      flags: { path, functionName, leads, iterations, seed, wsl, compiler, out },
+    };
   }
   if (first === 'verify') {
     let path = '.';
