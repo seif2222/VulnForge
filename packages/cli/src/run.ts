@@ -1,6 +1,6 @@
-import { writeFileSync, renameSync, rmSync } from 'node:fs';
-import { homedir } from 'node:os';
-import { resolve } from 'node:path';
+import { mkdtempSync, readFileSync, writeFileSync, renameSync, rmSync } from 'node:fs';
+import { homedir, tmpdir } from 'node:os';
+import { join, resolve } from 'node:path';
 
 import {
   AnalyzeError,
@@ -22,7 +22,17 @@ import {
   type ForgeClient,
 } from '@vulnforge/forge';
 
-import { buildFunctionContext, buildProjectIndex, rankLeads } from '@vulnforge/scanner';
+import {
+  BUNDLED_SEMGREP_RULES,
+  buildFunctionContext,
+  buildProjectIndex,
+  parseSarif,
+  rankLeads,
+  runCodeql,
+  runSemgrep,
+  type ExternalFinding,
+  type ToolRun,
+} from '@vulnforge/scanner';
 
 import { EXIT_CODES } from './exit-codes.js';
 import { DashboardError, startDashboardServer } from './dashboard-server.js';
@@ -316,7 +326,35 @@ export async function runCli(
       const root = resolve(io.cwd, parsed.flags.path);
       try {
         const index = buildProjectIndex(root, { includeTests: parsed.flags.includeTests });
-        const leads = rankLeads(index);
+        const findings: ExternalFinding[] = [];
+        const runs: ToolRun[] = [];
+        for (const file of parsed.flags.sarif) {
+          try {
+            const got = parseSarif(readFileSync(resolve(io.cwd, file), 'utf8'), root);
+            findings.push(...got);
+            io.stderr(`map: imported ${got.length} result(s) from ${file}\n`);
+          } catch {
+            io.stderr(`map: could not read SARIF file ${file}; continuing without it\n`);
+          }
+        }
+        if (parsed.flags.semgrep && parsed.flags.functionName === null) {
+          io.stderr('map: running semgrep with the VulnForge rules...\n');
+          runs.push(await runSemgrep(root, { semgrepConfigs: [BUNDLED_SEMGREP_RULES] }));
+        }
+        if (parsed.flags.codeql && parsed.flags.functionName === null) {
+          io.stderr('map: running CodeQL (this can take several minutes)...\n');
+          const work = mkdtempSync(join(tmpdir(), 'vulnforge-codeql-'));
+          try {
+            runs.push(await runCodeql(root, work));
+          } finally {
+            rmSync(work, { recursive: true, force: true });
+          }
+        }
+        for (const r of runs) {
+          findings.push(...r.findings);
+          io.stderr(`map: ${r.tool} ${r.status} (${r.detail})\n`);
+        }
+        const leads = rankLeads(index, findings);
         if (parsed.flags.functionName !== null) {
           const wanted = parsed.flags.functionName;
           const hits = index.map.functions.filter((f) => f.name === wanted);
@@ -331,7 +369,11 @@ export async function runCli(
         }
         const out = resolve(io.cwd, parsed.flags.out);
         const temporary = `${out}.${process.pid}.tmp`;
-        const json = `${JSON.stringify({ ...index.map, leads }, null, 2)}\n`;
+        const json = `${JSON.stringify(
+          { ...index.map, tools: runs.map(({ findings: _f, ...rest }) => rest), leads },
+          null,
+          2,
+        )}\n`;
         writeFileSync(temporary, json, { encoding: 'utf8', flag: 'wx' });
         renameSync(temporary, out);
         const m = index.map;

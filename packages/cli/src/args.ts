@@ -32,6 +32,9 @@ export interface MapFlags {
   readonly top: number;
   readonly includeTests: boolean;
   readonly functionName: string | null;
+  readonly semgrep: boolean;
+  readonly codeql: boolean;
+  readonly sarif: readonly string[];
 }
 
 export type ParsedArgs =
@@ -103,19 +106,25 @@ export function parseArgs(argv: readonly string[]): ParsedArgs {
     let top = 15;
     let includeTests = false;
     let functionName: string | null = null;
+    let semgrep = false;
+    let codeql = false;
+    const sarif: string[] = [];
     for (let i = 0; i < rest.length; i++) {
       const arg = rest[i] as string;
-      if (arg === '--out' || arg === '--top' || arg === '--function') {
+      if (arg === '--out' || arg === '--top' || arg === '--function' || arg === '--sarif') {
         const value = rest[++i];
         if (value === undefined || value.trim() === '' || value.startsWith('--'))
           return usageError(`${arg} needs a value`);
         if (arg === '--out') out = value;
         else if (arg === '--function') functionName = value;
+        else if (arg === '--sarif') sarif.push(value);
         else {
           top = Number.parseInt(value, 10);
           if (!Number.isInteger(top) || top < 1) return usageError('--top needs a positive number');
         }
       } else if (arg === '--include-tests') includeTests = true;
+      else if (arg === '--semgrep') semgrep = true;
+      else if (arg === '--codeql') codeql = true;
       else if (arg.startsWith('-')) return usageError(`unknown map flag: ${arg}`);
       else if (hasPath) return usageError('map takes one project path');
       else {
@@ -123,7 +132,10 @@ export function parseArgs(argv: readonly string[]): ParsedArgs {
         hasPath = true;
       }
     }
-    return { kind: 'map', flags: { path, out, top, includeTests, functionName } };
+    return {
+      kind: 'map',
+      flags: { path, out, top, includeTests, functionName, semgrep, codeql, sarif },
+    };
   }
   if (first === 'source') {
     let path = '.';

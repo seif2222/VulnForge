@@ -19,7 +19,15 @@ describe('map command', () => {
         top: 3,
         includeTests: true,
         functionName: 'f',
+        semgrep: false,
+        codeql: false,
+        sarif: [],
       },
+    });
+    expect(
+      parseArgs(['map', '.', '--semgrep', '--codeql', '--sarif', 'a.sarif', '--sarif', 'b.sarif']),
+    ).toMatchObject({
+      flags: { semgrep: true, codeql: true, sarif: ['a.sarif', 'b.sarif'] },
     });
     expect(parseArgs(['map', '--top', '0']).kind).toBe('usage-error');
     expect(parseArgs(['map', '--nope']).kind).toBe('usage-error');
