@@ -1,4 +1,4 @@
-import { mkdtempSync, readFileSync, writeFileSync, renameSync, rmSync } from 'node:fs';
+import { existsSync, mkdtempSync, readFileSync, writeFileSync, renameSync, rmSync } from 'node:fs';
 import { homedir, tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 
@@ -26,10 +26,12 @@ import {
   BUNDLED_SEMGREP_RULES,
   buildFunctionContext,
   buildProjectIndex,
+  fuzzCustomHarness,
   fuzzFunction,
   parseSarif,
   projectProblem,
   rankLeads,
+  readSeedDir,
   renderAuditMarkdown,
   runAudit,
   runCodeql,
@@ -393,40 +395,66 @@ export async function runCli(
           io.stderr(`fuzz: ${problem}\n`);
           return EXIT_CODES.usage;
         }
-        let targets: { id: string; name: string }[];
-        if (parsed.flags.functionName !== null) {
-          const wanted = parsed.flags.functionName;
-          targets = index.map.functions
-            .filter((f) => f.name === wanted)
-            .map((f) => ({ id: f.id, name: f.name }));
-          if (targets.length === 0) {
-            io.stderr(`fuzz: no function named ${wanted} in ${root}\n`);
-            return EXIT_CODES.usage;
-          }
-        } else {
-          targets = rankLeads(index)
-            .slice(0, parsed.flags.leads)
-            .map((l) => ({ id: l.functionId, name: l.name }));
-        }
         const results: FuzzResult[] = [];
-        for (const t of targets) {
-          io.stderr(`fuzz: ${t.name} (${parsed.flags.iterations} inputs)...\n`);
-          const r = await fuzzFunction(root, index, t.id, {
-            iterations: parsed.flags.iterations,
-            seed: parsed.flags.seed,
-            wsl: parsed.flags.wsl,
-            ...(parsed.flags.compiler === null ? {} : { compiler: parsed.flags.compiler }),
-          });
-          results.push(r);
-          io.stdout(`  ${t.name}: ${r.status}. ${r.detail}\n`);
+        const show = (name: string, r: FuzzResult): void => {
+          io.stdout(`  ${name}: ${r.status}. ${r.detail}\n`);
           for (const c of r.crashes) {
             io.stdout(
               `    ${c.signature} x${c.count}, smallest input ${c.inputBytes} bytes: ${c.input}\n`,
             );
           }
-          if (r.status === 'tool-missing') {
-            io.stderr(`fuzz: ${r.status}: ${r.detail}\n`);
-            break;
+        };
+        const common = {
+          iterations: parsed.flags.iterations,
+          seed: parsed.flags.seed,
+          wsl: parsed.flags.wsl,
+          ...(parsed.flags.compiler === null ? {} : { compiler: parsed.flags.compiler }),
+        };
+        if (parsed.flags.harness !== null) {
+          let seedFiles: Buffer[] = [];
+          if (parsed.flags.seeds !== null) {
+            const dir = resolve(io.cwd, parsed.flags.seeds);
+            if (!existsSync(dir)) {
+              io.stderr(`fuzz: seeds folder not found: ${dir}\n`);
+              return EXIT_CODES.usage;
+            }
+            seedFiles = readSeedDir(dir);
+            io.stderr(`fuzz: ${seedFiles.length} seed file(s) from ${dir}\n`);
+          }
+          io.stderr(`fuzz: ${parsed.flags.harness} (${parsed.flags.iterations} inputs)...\n`);
+          const r = await fuzzCustomHarness(root, index, parsed.flags.harness, {
+            ...common,
+            seedFiles,
+            exclude: parsed.flags.exclude,
+          });
+          results.push(r);
+          show(r.functionId, r);
+          if (r.status === 'tool-missing') io.stderr(`fuzz: ${r.status}: ${r.detail}\n`);
+        } else {
+          let targets: { id: string; name: string }[];
+          if (parsed.flags.functionName !== null) {
+            const wanted = parsed.flags.functionName;
+            targets = index.map.functions
+              .filter((f) => f.name === wanted)
+              .map((f) => ({ id: f.id, name: f.name }));
+            if (targets.length === 0) {
+              io.stderr(`fuzz: no function named ${wanted} in ${root}\n`);
+              return EXIT_CODES.usage;
+            }
+          } else {
+            targets = rankLeads(index)
+              .slice(0, parsed.flags.leads)
+              .map((l) => ({ id: l.functionId, name: l.name }));
+          }
+          for (const t of targets) {
+            io.stderr(`fuzz: ${t.name} (${parsed.flags.iterations} inputs)...\n`);
+            const r = await fuzzFunction(root, index, t.id, common);
+            results.push(r);
+            show(t.name, r);
+            if (r.status === 'tool-missing') {
+              io.stderr(`fuzz: ${r.status}: ${r.detail}\n`);
+              break;
+            }
           }
         }
         const out = resolve(io.cwd, parsed.flags.out);

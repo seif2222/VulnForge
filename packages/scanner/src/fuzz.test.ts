@@ -5,7 +5,15 @@ import { spawnSync } from 'node:child_process';
 
 import { afterAll, describe, expect, it } from 'vitest';
 
-import { buildProjectIndex, fuzzFunction, generateHarness, mulberry32, mutate } from './index.js';
+import {
+  buildProjectIndex,
+  fuzzCustomHarness,
+  fuzzFunction,
+  generateHarness,
+  mulberry32,
+  mutate,
+  readSeedDir,
+} from './index.js';
 
 const dir = mkdtempSync(join(tmpdir(), 'vf-fuzz-'));
 afterAll(() => rmSync(dir, { recursive: true, force: true }));
@@ -101,5 +109,87 @@ describe.skipIf(!haveGcc)('fuzzFunction (real gcc)', () => {
     const r = await fuzzFunction(root, index, idOf('safe_len'), { iterations: 40 });
     expect(r.status).toBe('no-crash');
     expect(r.detail).toContain('proves nothing');
+  }, 120_000);
+});
+
+const harnessMain = `#include <stdio.h>
+#include <stdlib.h>
+void copy_name(const char *s);
+int main(int argc, char **argv) {
+  if (argc < 2) return 0;
+  FILE *f = fopen(argv[1], "rb");
+  if (f == NULL) return 0;
+  char buf[4096];
+  size_t n = fread(buf, 1, sizeof(buf) - 1, f);
+  fclose(f);
+  buf[n] = 0;
+  copy_name(buf);
+  return 0;
+}
+`;
+
+const cleanRoot = mkdtempSync(join(dir, 'custom-'));
+writeFileSync(
+  join(cleanRoot, 'lib.c'),
+  'void copy_name(const char *s) { char b[8]; strcpy(b, s); }\n',
+);
+writeFileSync(join(cleanRoot, 'harness.c'), harnessMain);
+const cleanIndex = buildProjectIndex(cleanRoot);
+
+const dirtyRoot = mkdtempSync(join(dir, 'dirty-'));
+writeFileSync(
+  join(dirtyRoot, 'lib.c'),
+  'void copy_name(const char *s) { char b[8]; strcpy(b, s); }\n',
+);
+writeFileSync(join(dirtyRoot, 'cli.c'), 'int run_it(const char *s) { return system(s); }\n');
+writeFileSync(join(dirtyRoot, 'harness.c'), harnessMain);
+const dirtyIndex = buildProjectIndex(dirtyRoot);
+
+describe('readSeedDir', () => {
+  it('reads the files in a folder as seed inputs', () => {
+    const seeds = mkdtempSync(join(dir, 'seeds-'));
+    writeFileSync(join(seeds, 'a.toml'), 'x = 1\n');
+    writeFileSync(join(seeds, 'b.toml'), 'y = "two"\n');
+    const got = readSeedDir(seeds).map((b) => b.toString('utf8'));
+    expect(got.sort()).toEqual(['x = 1\n', 'y = "two"\n']);
+  });
+});
+
+describe.skipIf(!haveGcc)('fuzzCustomHarness (real gcc)', () => {
+  it('runs a hand-written whole-input harness and finds the overflow it drives', async () => {
+    const r = await fuzzCustomHarness(cleanRoot, cleanIndex, 'harness.c', { iterations: 40 });
+    expect(r.status).toBe('crashes-found');
+    expect(r.functionId).toBe('harness:harness.c');
+    expect(r.crashes[0]?.report.kind).toMatch(/overflow/);
+    expect(r.crashes[0]?.signature).toContain('copy_name');
+  }, 120_000);
+  it('uses seed files alongside the built-in ones', async () => {
+    const r = await fuzzCustomHarness(cleanRoot, cleanIndex, 'harness.c', {
+      iterations: 10,
+      seedFiles: [Buffer.from('a very long seed value')],
+    });
+    expect(r.status).toBe('crashes-found');
+    expect(r.tried).toBeGreaterThan(10);
+  }, 120_000);
+  it('refuses a missing harness and a harness that calls system() itself', async () => {
+    const r = await fuzzCustomHarness(cleanRoot, cleanIndex, 'missing.c', { iterations: 5 });
+    expect(r.status).toBe('harness-unsupported');
+    expect(r.detail).toContain('harness file not found');
+    writeFileSync(join(cleanRoot, 'shells.c'), 'int main(void) { return system("echo hi"); }\n');
+    const bad = await fuzzCustomHarness(cleanRoot, cleanIndex, 'shells.c', { iterations: 5 });
+    expect(bad.status).toBe('harness-unsupported');
+    expect(bad.detail).toContain('the harness itself calls system()');
+    expect(bad.tried).toBe(0);
+  });
+  it('refuses a project whose code can shell out, and runs once that file is excluded', async () => {
+    const refused = await fuzzCustomHarness(dirtyRoot, dirtyIndex, 'harness.c', { iterations: 10 });
+    expect(refused.status).toBe('harness-unsupported');
+    expect(refused.detail).toContain('system()');
+    expect(refused.detail).toContain('--exclude');
+    const r = await fuzzCustomHarness(dirtyRoot, dirtyIndex, 'harness.c', {
+      iterations: 40,
+      exclude: ['cli.c'],
+    });
+    expect(r.status).toBe('crashes-found');
   }, 120_000);
 });

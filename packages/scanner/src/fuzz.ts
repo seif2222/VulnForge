@@ -1,8 +1,9 @@
-import { mkdirSync, writeFileSync } from 'node:fs';
-import { join, resolve } from 'node:path';
+import { existsSync, mkdirSync, readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs';
+import { basename, join, resolve } from 'node:path';
 
 import type { Exec } from './external.js';
 import { generateHarness } from './harness.js';
+import type { FunctionDef } from './extract.js';
 import type { ProjectIndex } from './project-map.js';
 import { verifyWithSanitizers, type InputResult, type VerifyResult } from './verify.js';
 
@@ -242,14 +243,60 @@ export async function fuzzFunction(
   const harnessPath = join(work, 'harness.c');
   writeFileSync(harnessPath, h.code);
 
-  const rand = mulberry32(randomSeed);
-  const seeds = [...defaultSeeds(), ...(options.seedFiles ?? [])];
+  return runCampaign(root, index, {
+    functionId,
+    harnessPath,
+    work,
+    excludeFiles: h.includesSource ? [def.file] : [],
+    randomSeed,
+    iterations,
+    seedFiles: options.seedFiles ?? [],
+    suspect: ownershipSuspect(def),
+    options,
+  });
+}
+
+function ownershipSuspect(def: FunctionDef): string | null {
+  const paramNames = def.params.map((p) => /(\w+)\s*$/.exec(p)?.[1] ?? '').filter((n) => n !== '');
+  const takesOwnership = def.calls.some(
+    (c) =>
+      (c.name === 'free' || c.name === 'realloc') &&
+      paramNames.some((n) => new RegExp(`\\b${n}\\b`).test(c.args)),
+  );
+  return takesOwnership
+    ? 'the function frees or reallocates a pointer parameter; the harness passes its own buffer, so this crash may be caused by the harness'
+    : null;
+}
+
+interface CampaignInput {
+  readonly functionId: string;
+  readonly harnessPath: string;
+  readonly work: string;
+  readonly excludeFiles: readonly string[];
+  readonly randomSeed: number;
+  readonly iterations: number;
+  readonly seedFiles: readonly Buffer[];
+  readonly suspect: string | null;
+  readonly options: FuzzOptions;
+}
+
+async function runCampaign(
+  root: string,
+  index: ProjectIndex,
+  c: CampaignInput,
+): Promise<FuzzResult> {
+  const { options, harnessPath, work } = c;
+  const base = { functionId: c.functionId, randomSeed: c.randomSeed };
+  const inDir = join(work, 'inputs');
+  mkdirSync(inDir, { recursive: true });
+  const rand = mulberry32(c.randomSeed);
+  const seeds = [...defaultSeeds(), ...c.seedFiles];
   const inputs: Buffer[] = [...seeds];
-  while (inputs.length < iterations + seeds.length) {
+  while (inputs.length < c.iterations + seeds.length) {
     inputs.push(mutate(seeds[Math.floor(rand() * seeds.length)] as Buffer, rand));
   }
   const paths = inputs.map((buf, i) => {
-    const p = join(inDir, `in-${String(i).padStart(4, '0')}.bin`);
+    const p = join(inDir, `in-${String(i).padStart(5, '0')}.bin`);
     writeFileSync(p, buf);
     return p;
   });
@@ -258,7 +305,7 @@ export async function fuzzFunction(
     harness: harnessPath,
     inputs: paths,
     workDir: work,
-    excludeFiles: h.includesSource ? [def.file] : [],
+    excludeFiles: c.excludeFiles,
     ...(options.exec === undefined ? {} : { exec: options.exec }),
     ...(options.compiler === undefined ? {} : { compiler: options.compiler }),
     ...(options.wsl === undefined ? {} : { wsl: options.wsl }),
@@ -293,22 +340,13 @@ export async function fuzzFunction(
       }
     }
   });
-  const paramNames = def.params.map((p) => /(\w+)\s*$/.exec(p)?.[1] ?? '').filter((n) => n !== '');
-  const takesOwnership = def.calls.some(
-    (c) =>
-      (c.name === 'free' || c.name === 'realloc') &&
-      paramNames.some((n) => new RegExp(`\\b${n}\\b`).test(c.args)),
-  );
-  const suspect = takesOwnership
-    ? 'the function frees or reallocates a pointer parameter; the harness passes its own buffer, so this crash may be caused by the harness'
-    : null;
   const crashes: FuzzCrash[] = [...groups.entries()].map(([signature, g]) => ({
     signature,
     count: g.count,
     input: g.best.input,
     inputBytes: g.size,
     report: g.best.report,
-    suspect,
+    suspect: c.suspect,
   }));
   return {
     ...base,
@@ -322,4 +360,97 @@ export async function fuzzFunction(
     crashes,
     verify,
   };
+}
+
+export interface CustomHarnessOptions extends FuzzOptions {
+  /** Project files or folders (relative, forward slashes, trailing / for folders) to leave out of the build. */
+  readonly exclude?: readonly string[];
+}
+
+/** Reads regular files (up to 64 KB, at most 500) from a folder as seed inputs. */
+export function readSeedDir(dir: string): Buffer[] {
+  const out: Buffer[] = [];
+  const walkDir = (d: string): void => {
+    for (const e of readdirSync(d, { withFileTypes: true })) {
+      if (out.length >= 500) return;
+      const p = join(d, e.name);
+      if (e.isDirectory()) walkDir(p);
+      else if (e.isFile() && statSync(p).size <= 65_536) out.push(readFileSync(p));
+    }
+  };
+  walkDir(dir);
+  return out;
+}
+
+/**
+ * Fuzzes a hand-written harness: a main() that reads the file in argv[1] and drives the project's
+ * public API with it. This is how struct-taking code is covered. The harness is compiled with every
+ * project source (minus `exclude`) under ASan+UBSan.
+ */
+export async function fuzzCustomHarness(
+  root: string,
+  index: ProjectIndex,
+  harness: string,
+  options: CustomHarnessOptions = {},
+): Promise<FuzzResult> {
+  const harnessPath = resolve(root, harness);
+  const label = `harness:${basename(harnessPath)}`;
+  const base = { functionId: label, randomSeed: options.seed ?? 1 };
+  if (!existsSync(harnessPath)) {
+    return {
+      ...base,
+      status: 'harness-unsupported',
+      detail: `harness file not found: ${harnessPath}`,
+      harnessPath: null,
+      tried: 0,
+      crashes: [],
+      verify: null,
+    };
+  }
+  const text = readFileSync(harnessPath, 'utf8');
+  const hit = [...DANGEROUS_CALLS].find((n) => new RegExp(`\\b${n}\\s*\\(`).test(text));
+  if (hit !== undefined) {
+    return {
+      ...base,
+      status: 'harness-unsupported',
+      detail: `refused: the harness itself calls ${hit}()`,
+      harnessPath: null,
+      tried: 0,
+      crashes: [],
+      verify: null,
+    };
+  }
+  const excluded = index.map.files.filter((f) =>
+    (options.exclude ?? []).some((x) => (x.endsWith('/') ? f.startsWith(x) : f === x)),
+  );
+  // Refuse when any project code that stays in the build can reach a dangerous call.
+  for (const fn of index.map.functions) {
+    if (excluded.includes(fn.file)) continue;
+    const d = fn.externalCalls.find((c) => DANGEROUS_CALLS.has(c));
+    if (d !== undefined) {
+      return {
+        ...base,
+        status: 'harness-unsupported',
+        detail: `refused: ${fn.name}() in ${fn.file} calls ${d}(); exclude that file with --exclude or fuzz a single function instead`,
+        harnessPath: null,
+        tried: 0,
+        crashes: [],
+        verify: null,
+      };
+    }
+  }
+  const work = resolve(
+    options.workDir ?? join(root, '.vulnforge-fuzz', label.replace(/[^\w.-]/g, '_')),
+  );
+  return runCampaign(root, index, {
+    functionId: label,
+    harnessPath,
+    work,
+    excludeFiles: excluded,
+    randomSeed: options.seed ?? 1,
+    iterations: options.iterations ?? 200,
+    seedFiles: options.seedFiles ?? [],
+    suspect: null,
+    options,
+  });
 }
