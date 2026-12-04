@@ -28,6 +28,7 @@ import {
   buildProjectIndex,
   fuzzCustomHarness,
   fuzzFunction,
+  parseForgeScoreFile,
   parseSarif,
   projectProblem,
   rankLeads,
@@ -39,6 +40,7 @@ import {
   scoreLeadsWithForge,
   verifyWithSanitizers,
   type ExternalFinding,
+  type ForgeScoreFile,
   type FuzzResult,
   type ToolRun,
 } from '@vulnforge/scanner';
@@ -340,6 +342,18 @@ export async function runCli(
         if (parsed.flags.forge && (endpoint === undefined || endpoint === '')) {
           io.stderr('audit: --forge needs VULNFORGE_SOURCE_ENDPOINT; continuing without Forge\n');
         }
+        let forgeScores: ForgeScoreFile | undefined;
+        if (parsed.flags.forgeScores !== null) {
+          const scoresPath = resolve(io.cwd, parsed.flags.forgeScores);
+          try {
+            forgeScores = parseForgeScoreFile(readFileSync(scoresPath, 'utf8'));
+          } catch (error) {
+            io.stderr(
+              `audit: cannot use ${parsed.flags.forgeScores}: ${error instanceof Error ? error.message : String(error)}\n`,
+            );
+            return EXIT_CODES.usage;
+          }
+        }
         const problem = projectProblem(
           root,
           buildProjectIndex(root, { includeTests: parsed.flags.includeTests }),
@@ -363,6 +377,7 @@ export async function runCli(
           ...(parsed.flags.forge && endpoint !== undefined && endpoint !== ''
             ? { forgeEndpoint: endpoint }
             : {}),
+          ...(forgeScores === undefined ? {} : { forgeScores }),
           osvCheck:
             parsed.flags.osv && !parsed.flags.offline
               ? (findings) =>

@@ -76,6 +76,8 @@ export interface AuditFlags {
   readonly codeql: boolean;
   readonly sarif: readonly string[];
   readonly forge: boolean;
+  /** A scores file written by a batch run, attached without a model endpoint. */
+  readonly forgeScores: string | null;
   readonly fuzz: number;
   readonly iterations: number;
   readonly seed: number;
@@ -164,6 +166,7 @@ export function parseArgs(argv: readonly string[]): ParsedArgs {
       codeql: false,
       sarif: [] as string[],
       forge: false,
+      forgeScores: null as string | null,
       fuzz: 0,
       iterations: 200,
       seed: 1,
@@ -186,6 +189,7 @@ export function parseArgs(argv: readonly string[]): ParsedArgs {
           '--seed',
           '--compiler',
           '--osv-package',
+          '--forge-scores',
         ].includes(arg)
       ) {
         const value = rest[++i];
@@ -195,6 +199,7 @@ export function parseArgs(argv: readonly string[]): ParsedArgs {
         else if (arg === '--sarif') flags.sarif.push(value);
         else if (arg === '--compiler') flags.compiler = value;
         else if (arg === '--osv-package') flags.osvNames.push(value);
+        else if (arg === '--forge-scores') flags.forgeScores = value;
         else {
           const n = Number.parseInt(value, 10);
           if (!Number.isInteger(n) || n < 0 || (arg !== '--seed' && arg !== '--fuzz' && n < 1))
@@ -217,6 +222,9 @@ export function parseArgs(argv: readonly string[]): ParsedArgs {
         flags.path = arg;
         hasPath = true;
       }
+    }
+    if (flags.forge && flags.forgeScores !== null) {
+      return usageError('--forge and --forge-scores cannot be combined');
     }
     return { kind: 'audit', flags };
   }

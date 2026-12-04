@@ -9,7 +9,13 @@ import {
   type ToolRun,
 } from './external.js';
 import { fuzzFunction, type FuzzResult } from './fuzz.js';
-import { scoreLeadsWithForge, type ForgeScoreResult, type ScoredLead } from './forge-score.js';
+import {
+  applyForgeScores,
+  scoreLeadsWithForge,
+  type ForgeScoreFile,
+  type ForgeScoreResult,
+  type ScoredLead,
+} from './forge-score.js';
 import { buildProjectIndex, type ProjectIndex } from './project-map.js';
 import { rankLeads, type Lead } from './rank.js';
 
@@ -111,7 +117,12 @@ export interface AuditReport {
     readonly status: string;
     readonly detail: string;
   }[];
-  readonly forge: { readonly status: string; readonly modelId: string | null } | null;
+  readonly forge: {
+    readonly status: string;
+    readonly modelId: string | null;
+    /** Where the scores came from: a live local endpoint, or a file a batch run wrote. */
+    readonly source: 'endpoint' | 'file';
+  } | null;
   /** null when the run never asked osv.dev. */
   readonly osv: AuditOsv | null;
   readonly findings: readonly AuditFinding[];
@@ -126,6 +137,8 @@ export interface AuditOptions {
   readonly sarifFiles?: readonly string[];
   readonly forgeEndpoint?: string;
   readonly forgeTop?: number;
+  /** Scores a batch run wrote, attached without a model or a network call. */
+  readonly forgeScores?: ForgeScoreFile;
   /** Fuzz this many top leads (0 = off). */
   readonly fuzz?: number;
   readonly fuzzIterations?: number;
@@ -210,7 +223,20 @@ export async function runAudit(
 
   let leads: readonly (Lead | ScoredLead)[] = rankLeads(index, findings);
   let forge: ForgeScoreResult | null = null;
-  if (options.forgeEndpoint !== undefined && options.forgeEndpoint !== '') {
+  let forgeSource: 'endpoint' | 'file' | null = null;
+  if (options.forgeScores !== undefined) {
+    say('attaching imported Forge scores');
+    const applied = applyForgeScores(leads, options.forgeScores);
+    leads = applied.leads;
+    forgeSource = 'file';
+    notes.push(
+      `Forge scores came from a file: ${applied.matched} of ${leads.length} leads scored${
+        applied.unused.length === 0
+          ? ''
+          : `, ${applied.unused.length} entries matched no lead (${applied.unused.slice(0, 3).join(', ')})`
+      }.`,
+    );
+  } else if (options.forgeEndpoint !== undefined && options.forgeEndpoint !== '') {
     say('asking local Forge to score leads');
     try {
       forge = await scoreLeadsWithForge(index, leads, {
@@ -218,6 +244,7 @@ export async function runAudit(
         top: options.forgeTop ?? 20,
       });
       leads = forge.leads;
+      forgeSource = 'endpoint';
     } catch {
       notes.push('Forge endpoint must be http://127.0.0.1:<port>/; Forge scoring skipped.');
     }
@@ -335,7 +362,12 @@ export async function runAudit(
         forgeOnly: labelled.filter((f) => f.osv.status === 'not-in-osv').length,
       },
       tools: runs.map((r) => ({ tool: r.tool, status: r.status, detail: r.detail })),
-      forge: forge === null ? null : { status: forge.status, modelId: forge.modelId },
+      forge:
+        forgeSource === 'file'
+          ? { status: 'completed', modelId: options.forgeScores?.modelId ?? null, source: 'file' }
+          : forge === null
+            ? null
+            : { status: forge.status, modelId: forge.modelId, source: 'endpoint' },
       osv,
       findings: labelled,
       notes,
@@ -356,7 +388,7 @@ export function renderAuditMarkdown(report: AuditReport): string {
   for (const t of report.tools) lines.push(`- ${t.tool}: ${t.status} (${t.detail})`);
   if (report.forge !== null)
     lines.push(
-      `- Forge: ${report.forge.status}${report.forge.modelId === null ? '' : ` (${report.forge.modelId})`}, score only nudges the order`,
+      `- Forge: ${report.forge.status}${report.forge.modelId === null ? '' : ` (${report.forge.modelId})`}, ${report.forge.source === 'file' ? 'scores imported from a file' : 'scores from the local endpoint'}, score only nudges the order`,
     );
   const queried = queriedText(report);
   if (report.osv !== null) {
@@ -434,7 +466,7 @@ function findingBlock(f: AuditFinding, queried: string): readonly string[] {
     lines.push(
       `- Forge: ${f.forge.candidate ? 'flags it' : 'does not flag it'}, model score ${f.forge.score.toFixed(2)} (logit margin, uncalibrated)`,
     );
-  else lines.push('- Forge: not scored (no local model endpoint was given)');
+  else lines.push('- Forge: not scored (no model score for this function)');
   if (f.caveat !== null) lines.push(`- Caveat: ${f.caveat}`);
   lines.push('- Evidence:');
   for (const e of f.evidence) lines.push(`  - ${e}`);

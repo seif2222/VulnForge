@@ -5,7 +5,7 @@ import { spawnSync } from 'node:child_process';
 
 import { afterAll, describe, expect, it } from 'vitest';
 
-import { renderAuditMarkdown, runAudit } from './index.js';
+import { parseForgeScoreFile, renderAuditMarkdown, runAudit } from './index.js';
 
 const dir = mkdtempSync(join(tmpdir(), 'vf-audit-'));
 afterAll(() => rmSync(dir, { recursive: true, force: true }));
@@ -147,5 +147,28 @@ describe('osv.dev check', () => {
     expect(report.osv).toBeNull();
     expect(report.notes.join(' ')).toContain('osv.dev was not asked');
     expect(renderAuditMarkdown(report)).not.toContain('Forge-only findings');
+  });
+});
+
+describe('imported Forge scores', () => {
+  it('attaches a score file without a model or a network call', async () => {
+    const forgeScores = parseForgeScoreFile(
+      JSON.stringify({
+        modelId: 'forge-file-model',
+        adapterSha256: 'c'.repeat(64),
+        scores: [{ function: 'parse', file: 'lib.c', score: 1.75 }],
+      }),
+    );
+    const { report } = await runAudit(root, { workDir: join(dir, 'w7'), forgeScores });
+    expect(report.forge).toMatchObject({
+      status: 'completed',
+      modelId: 'forge-file-model',
+      source: 'file',
+    });
+    const finding = report.findings.find((f) => f.function === 'parse');
+    expect(finding?.forge).toMatchObject({ score: 1.75, candidate: true });
+    expect(report.notes.join(' ')).toContain('Forge scores came from a file');
+    expect(renderAuditMarkdown(report)).toContain('model score 1.75');
+    expect(renderAuditMarkdown(report)).toContain('scores imported from a file');
   });
 });

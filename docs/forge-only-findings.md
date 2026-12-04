@@ -24,13 +24,14 @@ and `Already recorded in osv.dev`, and the JSON report carries the same split in
 Every finding carries a `score`, and a finding can also carry a Forge model
 score. They are not the same number:
 
-| Field         | What it is                                                                                                                                                                                       |
-| ------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `score`       | The deterministic ranker's score: sink weights, input reachability and any tool evidence. Always present. Higher is more suspicious. Not a probability.                                          |
-| `forge.score` | The fine-tuned model's `logit(yes) - logit(no)` for the function, plus `candidate` (score >= threshold). Only when `--forge` runs against a local endpoint. Uncalibrated: 0 is not "50% likely". |
+| Field         | What it is                                                                                                                                                                                                                                  |
+| ------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `score`       | The deterministic ranker's score: sink weights, input reachability and any tool evidence. Always present. Higher is more suspicious. Not a probability.                                                                                     |
+| `forge.score` | The fine-tuned model's `logit(yes) - logit(no)` for the function, plus `candidate` (score >= threshold). Present only when `--forge` runs against a local endpoint or `--forge-scores` imports a file. Uncalibrated: 0 is not "50% likely". |
 
-Without `--forge` the report says `Forge: not scored (no local model endpoint
-was given)` and only the ranker score is shown. It never invents a model score.
+Without `--forge` or `--forge-scores`, the report says `Forge: not scored (no
+model score for this function)` and only the ranker score is shown. It never
+invents a model score.
 
 ## Which advisories are asked for
 
@@ -70,12 +71,59 @@ a claim of novelty.
 
 ## Flags
 
-| Flag                   | Effect                                           |
-| ---------------------- | ------------------------------------------------ |
-| (default)              | Ask osv.dev and label every finding.             |
-| `--osv-package <name>` | Add a package name to ask about; repeatable.     |
-| `--no-osv`             | Skip the check; findings stay `unchecked`.       |
-| `--offline`            | Same as `--no-osv`: no network during the audit. |
+| Flag                    | Effect                                                                                                |
+| ----------------------- | ----------------------------------------------------------------------------------------------------- |
+| (default)               | Ask osv.dev and label every finding.                                                                  |
+| `--osv-package <name>`  | Add a package name to ask about; repeatable.                                                          |
+| `--no-osv`              | Skip the check; findings stay `unchecked`.                                                            |
+| `--offline`             | Same as `--no-osv`: no network during the audit.                                                      |
+| `--forge-scores <file>` | Attach scores a batch run wrote. No model, no GPU on this machine. Cannot be combined with `--forge`. |
+
+## Getting the Forge model score without loading the laptop
+
+The audit never runs the model itself. Scores arrive one of two ways: a local
+endpoint (`--forge` with `VULNFORGE_SOURCE_ENDPOINT`, which needs the adapter on
+that machine), or a scores file (`--forge-scores scores.json`) written by a batch
+run somewhere else, usually a free Colab T4.
+
+1. On the audit machine, build the function map. This is a local parse, no model:
+
+   ```
+   node packages/cli/dist/bin.js map /path/to/project --out project-map.json
+   ```
+
+2. In Colab, score the functions. Upload `project-map.json`, the project folder
+   and the adapter folder (or clone the project there):
+
+   ```
+   !git clone https://github.com/seif2222/VulnForge /content/VulnForge
+   %cd /content/VulnForge
+   !pip install -q "peft>=0.21.2" "transformers>=5" accelerate
+   !python scripts/forge_score_functions.py --project /content/tomlc99 --map /content/project-map.json --adapter /content/adapter --out /content/forge-scores.json --limit 40
+   ```
+
+   `--limit` scores the riskiest functions first (most sinks first), so a small
+   run still covers what the audit ranks highly. The script uses the same prompt,
+   the same yes/no token check and the same score as the local service, because
+   it imports them from `scripts/forge_source_server.py`.
+
+3. Download `forge-scores.json` and run the audit against it:
+
+   ```
+   node packages/cli/dist/bin.js audit /path/to/project --forge-scores forge-scores.json --out forge-audit
+   ```
+
+The file holds `modelId`, `adapterSha256`, `generatedAt`, `scored`, `skipped` and
+one entry per function (`functionId`, `file`, `function`, `score`). The audit
+matches a score to a lead by function id first, then file and name, then the name
+alone when the file holds exactly one entry for it. Leads with no entry stay
+unscored, and entries that match nothing are counted in the report notes, so a
+stale or wrong-project file shows up instead of quietly scoring the wrong code.
+
+Limits worth knowing: functions longer than 3,500 characters are skipped, not
+truncated, exactly as the local service refuses them. A score is the model's
+logit margin, not a probability, and importing a file does not mean the model ran
+on the machine doing the audit.
 
 ## Recorded runs (December 4, 2026)
 
