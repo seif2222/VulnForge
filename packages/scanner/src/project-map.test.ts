@@ -88,3 +88,40 @@ describe('format string leads', () => {
     expect(sinksFor('variable_fprintf')).toEqual(['CWE-134']);
   });
 });
+
+const sizeDir = mkdtempSync(join(tmpdir(), 'vf-size-'));
+afterAll(() => rmSync(sizeDir, { recursive: true, force: true }));
+writeFileSync(
+  join(sizeDir, 'sizes.c'),
+  [
+    '#include <string.h>',
+    'void copy_tied(char *dst, const char *src) { memcpy(dst, src, strlen(src)); }',
+    'void copy_param(char *dst, const char *src, unsigned long n) { memcpy(dst, src, n); }',
+    'void copy_const(char *dst, const char *src) { memcpy(dst, src, 8); }',
+    '',
+  ].join('\n'),
+);
+
+describe('size argument evidence', () => {
+  const index = buildProjectIndex(sizeDir);
+  const sinkFor = (name: string) =>
+    index.map.functions.find((f) => f.name === name)?.sinks.find((s) => s.sink === 'memcpy');
+
+  it('reads a size that is the source length as weak evidence', () => {
+    const sink = sinkFor('copy_tied');
+    expect(sink?.why).toContain("source buffer's own length");
+    expect(sink?.weight).toBe(2);
+  });
+
+  it('keeps a size from a parameter at full weight', () => {
+    const sink = sinkFor('copy_param');
+    expect(sink?.why).toContain('parameter n');
+    expect(sink?.weight).toBe(4);
+  });
+
+  it('drops a constant size to a weak signal', () => {
+    const sink = sinkFor('copy_const');
+    expect(sink?.why).toContain('constant');
+    expect(sink?.weight).toBe(1);
+  });
+});

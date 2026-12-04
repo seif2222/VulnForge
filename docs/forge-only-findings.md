@@ -153,6 +153,11 @@ run somewhere else, usually a free Colab T4.
    the same yes/no token check and the same score as the local service, because
    it imports them from `scripts/forge_source_server.py`.
 
+   `scripts/forge_score_colab.ipynb` is the same run as a ready notebook: open it
+   in Colab, pick a T4 runtime, set the project, map and v2 adapter paths, and it
+   checks the paths, scores the functions and prints the top scores before you
+   download the file.
+
 3. Download `forge-scores.json` and run the audit against it:
 
    ```

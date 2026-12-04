@@ -82,7 +82,7 @@ export function rankLeads(index: ProjectIndex, findings: readonly ExternalFindin
     const reasons: string[] = [];
     const seen = new Set<string>();
     for (const s of n.sinks) {
-      const w = SINK_BY_NAME.get(s.sink)?.weight ?? 1;
+      const w = s.weight ?? SINK_BY_NAME.get(s.sink)?.weight ?? 1;
       score += seen.has(s.sink) ? w * 0.25 : w;
       seen.add(s.sink);
       reasons.push(`${s.sink}() at line ${s.line}: ${s.why}`);

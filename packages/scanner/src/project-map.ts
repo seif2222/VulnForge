@@ -2,6 +2,7 @@ import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { join, relative, sep } from 'node:path';
 
 import { extractFunctions, type FunctionDef } from './extract.js';
+import { formatIsLiteral, readSize } from './sink-evidence.js';
 import { INPUT_SOURCES, SINK_BY_NAME } from './sinks.js';
 
 export const SOURCE_EXTENSIONS: ReadonlySet<string> = new Set([
@@ -49,64 +50,6 @@ const TEST_DIRS = new Set([
  */
 const TEST_FILE_RE =
   /^(?:tests?|test_.*|.*_tests?|.*\.test|example|demo|harness_.*|.*_harness|fuzz_.*|.*_fuzz|afl_.*|.*_afl)\.(?:c|cc|cpp|cxx|h|hpp)$/i;
-/**
- * Which argument of a format-string call holds the format. printf and syslog
- * take it first; fprintf has the stream first; snprintf has the buffer and size.
- */
-const FORMAT_ARG: ReadonlyMap<string, number> = new Map([
-  ['printf', 0],
-  ['fprintf', 1],
-  ['snprintf', 2],
-  ['syslog', 1],
-]);
-
-/** Split call arguments at top-level commas, keeping quoted text and nesting intact. */
-function splitArgs(args: string): string[] {
-  const out: string[] = [];
-  let depth = 0;
-  let cur = '';
-  let quote: string | null = null;
-  for (let i = 0; i < args.length; i += 1) {
-    const ch = args[i] ?? '';
-    if (quote !== null) {
-      cur += ch;
-      if (ch === '\\') {
-        cur += args[i + 1] ?? '';
-        i += 1;
-      } else if (ch === quote) {
-        quote = null;
-      }
-      continue;
-    }
-    if (ch === '"' || ch === "'") {
-      quote = ch;
-      cur += ch;
-      continue;
-    }
-    if (ch === '(' || ch === '[' || ch === '{') depth += 1;
-    if (ch === ')' || ch === ']' || ch === '}') depth -= 1;
-    if (ch === ',' && depth === 0) {
-      out.push(cur.trim());
-      cur = '';
-      continue;
-    }
-    cur += ch;
-  }
-  if (cur.trim() !== '') out.push(cur.trim());
-  return out;
-}
-
-/**
- * True when the format argument is a string literal, as in printf("done"). Such
- * a call cannot be a format-string bug on its own, so it is not a CWE-134 lead.
- */
-function formatIsLiteral(sink: string, args: string): boolean {
-  const index = FORMAT_ARG.get(sink);
-  if (index === undefined) return false;
-  const arg = splitArgs(args)[index];
-  return arg !== undefined && /^(?:u8|u|U|L)?"/.test(arg);
-}
-
 const MAX_FILE_BYTES = 2 * 1024 * 1024;
 const MAX_FILES = 5000;
 
@@ -115,6 +58,8 @@ export interface SinkHit {
   readonly cwe: string;
   readonly line: number;
   readonly why: string;
+  /** What this call is worth, from the sink's base weight and its arguments. */
+  readonly weight: number;
   /** Argument text of the call, trimmed to 120 chars. */
   readonly args: string;
 }
@@ -247,11 +192,14 @@ export function buildProjectIndex(root: string, options: IndexOptions = {}): Pro
       external.add(c.name);
       const rule = SINK_BY_NAME.get(c.name);
       if (rule !== undefined && !formatIsLiteral(rule.name, c.args)) {
+        const reading = readSize(rule.name, c.args, f.params);
         sinks.push({
           sink: rule.name,
           cwe: rule.cwe,
           line: c.line,
-          why: rule.why,
+          why: reading === null ? rule.why : reading.why,
+          weight:
+            reading === null ? rule.weight : Math.round(rule.weight * reading.weight * 100) / 100,
           args: c.args.replace(/\s+/g, ' ').slice(0, 120),
         });
       }

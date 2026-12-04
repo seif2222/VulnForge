@@ -16,18 +16,18 @@ export const SINKS: readonly SinkRule[] = [
   { name: 'scanf', cwe: 'CWE-120', weight: 5, why: 'unbounded %s style read' },
   { name: 'sscanf', cwe: 'CWE-120', weight: 4, why: 'unbounded %s style read' },
   { name: 'fscanf', cwe: 'CWE-120', weight: 4, why: 'unbounded %s style read' },
-  { name: 'memcpy', cwe: 'CWE-787', weight: 4, why: 'copy size may come from input' },
-  { name: 'memmove', cwe: 'CWE-787', weight: 4, why: 'copy size may come from input' },
+  { name: 'memcpy', cwe: 'CWE-787', weight: 4, why: 'size argument was not read' },
+  { name: 'memmove', cwe: 'CWE-787', weight: 4, why: 'size argument was not read' },
   { name: 'strncpy', cwe: 'CWE-170', weight: 3, why: 'may leave the buffer without a terminator' },
   { name: 'strncat', cwe: 'CWE-193', weight: 3, why: 'easy to get the size off by one' },
   { name: 'alloca', cwe: 'CWE-770', weight: 5, why: 'stack allocation sized by input' },
-  { name: 'malloc', cwe: 'CWE-190', weight: 2, why: 'size arithmetic can overflow' },
-  { name: 'calloc', cwe: 'CWE-190', weight: 2, why: 'size arithmetic can overflow' },
+  { name: 'malloc', cwe: 'CWE-190', weight: 2, why: 'allocation size was not read' },
+  { name: 'calloc', cwe: 'CWE-190', weight: 2, why: 'allocation size was not read' },
   {
     name: 'realloc',
     cwe: 'CWE-190',
     weight: 3,
-    why: 'size arithmetic can overflow, old pointer handling',
+    why: 'allocation size was not read, old pointer handling',
   },
   {
     name: 'free',
@@ -43,10 +43,10 @@ export const SINKS: readonly SinkRule[] = [
   { name: 'atoi', cwe: 'CWE-190', weight: 2, why: 'no error checking on conversion' },
   { name: 'atol', cwe: 'CWE-190', weight: 2, why: 'no error checking on conversion' },
   { name: 'strtol', cwe: 'CWE-190', weight: 1, why: 'result used without range check' },
-  { name: 'printf', cwe: 'CWE-134', weight: 1, why: 'format string may be attacker controlled' },
-  { name: 'fprintf', cwe: 'CWE-134', weight: 1, why: 'format string may be attacker controlled' },
-  { name: 'snprintf', cwe: 'CWE-134', weight: 1, why: 'format string may be attacker controlled' },
-  { name: 'syslog', cwe: 'CWE-134', weight: 3, why: 'format string may be attacker controlled' },
+  { name: 'printf', cwe: 'CWE-134', weight: 1, why: 'format argument is not a string literal' },
+  { name: 'fprintf', cwe: 'CWE-134', weight: 1, why: 'format argument is not a string literal' },
+  { name: 'snprintf', cwe: 'CWE-134', weight: 1, why: 'format argument is not a string literal' },
+  { name: 'syslog', cwe: 'CWE-134', weight: 3, why: 'format argument is not a string literal' },
 ];
 
 /** Calls that bring outside data in. */
