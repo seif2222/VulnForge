@@ -63,7 +63,13 @@ export {
   runAudit,
   renderAuditMarkdown,
   type AuditFinding,
+  type AuditFindingInput,
   type AuditOptions,
+  type AuditOsv,
+  type AuditOsvAdvisory,
+  type AuditOsvCheck,
+  type AuditOsvMatch,
+  type AuditOsvStatus,
   type AuditReport,
   type FindingStatus,
 } from './audit.js';

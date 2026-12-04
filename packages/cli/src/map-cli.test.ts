@@ -1,8 +1,11 @@
+import { createServer } from 'node:http';
 import { mkdtempSync, writeFileSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
 import { describe, expect, it } from 'vitest';
+
+import type { OsvHttp } from '@vulnforge/core';
 
 import { parseArgs } from './args.js';
 import { runCli } from './run.js';
@@ -243,14 +246,98 @@ describe('audit command', () => {
         'int go(const char *s) { char b[8]; strcpy(b, s); return 0; }\n',
       );
       const captured = captureIo();
-      expect(await runCli(['audit', cwd, '--out', join(cwd, 'rep')], captured.io)).toBe(0);
+      expect(await runCli(['audit', cwd, '--out', join(cwd, 'rep'), '--no-osv'], captured.io)).toBe(
+        0,
+      );
       expect(captured.stdout()).toContain('potential');
+      expect(captured.stdout()).toContain('osv.dev: not checked (--no-osv)');
       expect(readFileSync(join(cwd, 'rep.md'), 'utf8')).toContain('# VulnForge audit');
       const json = JSON.parse(readFileSync(join(cwd, 'rep.json'), 'utf8')) as {
-        findings: unknown[];
+        findings: { osv: { status: string } }[];
       };
       expect(json.findings).toHaveLength(1);
+      expect(json.findings[0]?.osv.status).toBe('unchecked');
     } finally {
+      rmSync(cwd, { recursive: true, force: true });
+    }
+  });
+
+  it('labels a finding Forge-only when osv.dev has no advisory for it', async () => {
+    const cwd = mkdtempSync(join(tmpdir(), 'vf-audit-cli-osv-'));
+    try {
+      writeFileSync(
+        join(cwd, 'a.c'),
+        'int go(const char *s) { char b[8]; strcpy(b, s); return 0; }\n',
+      );
+      const captured = captureIo();
+      const http: OsvHttp = {
+        queryBatch: () => Promise.resolve([]),
+        queryPackage: () => Promise.resolve([]),
+      };
+      expect(await runCli(['audit', cwd, '--out', join(cwd, 'rep')], captured.io, { http })).toBe(
+        0,
+      );
+      expect(captured.stdout()).toContain('FORGE-ONLY');
+      expect(captured.stdout()).toContain('osv.dev: 1 Forge-only, 0 already recorded');
+      const md = readFileSync(join(cwd, 'rep.md'), 'utf8');
+      expect(md).toContain('## Not in osv.dev: Forge-only findings (1)');
+      expect(md).toContain('no advisory names this function');
+    } finally {
+      rmSync(cwd, { recursive: true, force: true });
+    }
+  });
+
+  it('puts the Forge model score next to a Forge-only finding', async () => {
+    const cwd = mkdtempSync(join(tmpdir(), 'vf-audit-cli-forge-'));
+    const server = createServer((req, res) => {
+      let body = '';
+      req.on('data', (chunk: Buffer) => {
+        body += chunk.toString();
+      });
+      req.on('end', () => {
+        const data = JSON.parse(body) as { functionId: string };
+        res.writeHead(200, { 'content-type': 'application/json' });
+        res.end(
+          JSON.stringify({
+            contract: 'forge-source-v1',
+            functionId: data.functionId,
+            modelId: 'mock-not-real-forge',
+            adapterSha256: 'b'.repeat(64),
+            score: 1.5,
+            truncated: false,
+          }),
+        );
+      });
+    });
+    await new Promise<void>((resolve) => {
+      server.listen(0, '127.0.0.1', resolve);
+    });
+    try {
+      const address = server.address();
+      if (address === null || typeof address === 'string') throw new Error('no test server');
+      writeFileSync(
+        join(cwd, 'a.c'),
+        'int go(const char *s) { char b[8]; strcpy(b, s); return 0; }\n',
+      );
+      const captured = captureIo({ cwd });
+      const http: OsvHttp = {
+        queryBatch: () => Promise.resolve([]),
+        queryPackage: () => Promise.resolve([]),
+      };
+      const io = {
+        ...captured.io,
+        env: { VULNFORGE_SOURCE_ENDPOINT: `http://127.0.0.1:${address.port}/predict` },
+      };
+      expect(await runCli(['audit', '.', '--out', join(cwd, 'rep'), '--forge'], io, { http })).toBe(
+        0,
+      );
+      expect(captured.stdout()).toContain('forge 1.50');
+      expect(captured.stdout()).toContain('FORGE-ONLY');
+      const md = readFileSync(join(cwd, 'rep.md'), 'utf8');
+      expect(md).toContain('model score 1.50');
+      expect(md).toContain('Score:');
+    } finally {
+      server.close();
       rmSync(cwd, { recursive: true, force: true });
     }
   });

@@ -77,3 +77,7 @@ current dependency scanner.
 - Evaluate project-disjoint data and external real-code examples.
 - Compare against relevant baselines on the same task and inputs.
 - Keep any experimental source findings distinct from OSV advisory matches.
+  `vulnforge audit` does this by asking osv.dev whether each finding is already
+  recorded and labelling it `known`, `not-in-osv` or `unchecked`; see
+  [forge-only-findings.md](forge-only-findings.md). A `not-in-osv` label means
+  osv.dev has no matching advisory, not that the finding is new or real.

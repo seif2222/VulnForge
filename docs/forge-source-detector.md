@@ -19,6 +19,12 @@ macros, conditionals, cross-function context, Python and JavaScript are not
 supported by this first source classifier. npm/Python dependency scans remain
 separate and are not source-classifier benchmarks.
 
+Source findings from `vulnforge audit` are labelled against osv.dev: each one is
+`known`, `not-in-osv` (Forge-only) or `unchecked`, together with the advisories
+it was compared against. See [forge-only-findings.md](forge-only-findings.md).
+`not-in-osv` means osv.dev records no advisory naming that function; it is not
+evidence that the finding is new or real.
+
 ## Windows PowerShell
 
 Use Python 3.11 in a separate environment and install a suitable PyTorch build

@@ -1,0 +1,114 @@
+# Forge-only findings and the osv.dev check
+
+`vulnforge audit` reports source-level findings: functions the project's own code
+ranks as risky, optionally confirmed by a sanitizer. This document covers the
+step that decides whether osv.dev already knows about each of them, so the
+report can separate "already recorded upstream" from "Forge-only".
+
+## What the report does
+
+Every finding carries one of three labels:
+
+| Label        | Meaning                                                                   |
+| ------------ | ------------------------------------------------------------------------- |
+| `known`      | An osv.dev advisory for this project names the flagged function.          |
+| `not-in-osv` | osv.dev was asked and no advisory for this project names that function.   |
+| `unchecked`  | The check did not run or could not finish. Nothing is claimed either way. |
+
+The markdown report groups findings under `Not in osv.dev: Forge-only findings`
+and `Already recorded in osv.dev`, and the JSON report carries the same split in
+`summary.forgeOnly`, `summary.knownToOsv` and each finding's `osv` field.
+
+## Two numbers, two meanings
+
+Every finding carries a `score`, and a finding can also carry a Forge model
+score. They are not the same number:
+
+| Field         | What it is                                                                                                                                                                                       |
+| ------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `score`       | The deterministic ranker's score: sink weights, input reachability and any tool evidence. Always present. Higher is more suspicious. Not a probability.                                          |
+| `forge.score` | The fine-tuned model's `logit(yes) - logit(no)` for the function, plus `candidate` (score >= threshold). Only when `--forge` runs against a local endpoint. Uncalibrated: 0 is not "50% likely". |
+
+Without `--forge` the report says `Forge: not scored (no local model endpoint
+was given)` and only the ranker score is shown. It never invents a model score.
+
+## Which advisories are asked for
+
+`OSS-Fuzz` is the only osv.dev ecosystem that indexes a project's own source
+code: one package per fuzzed project, and each entry names the crashing function
+in its summary (`Stack-overflow in parse_array`) and its crash state.
+
+Package names come from three places, and nothing else:
+
+1. `--osv-package <name>`, repeatable.
+2. The scanned folder's own name.
+3. The git remote's repository name, when the folder is a checkout
+   (`https://github.com/cktan/tomlc99.git` → `tomlc99`).
+
+Each name is queried once, plus a lowercase variant when it differs. The query
+carries no version, so osv.dev answers with the project's whole advisory list.
+
+## How a finding is matched
+
+An advisory counts as evidence only if it names the flagged function:
+
+- The advisory **summary** names it (`... in parse_array`). Strongest evidence.
+- The advisory's **crash state or text** contains it as a whole word.
+- `main`, `fuzz` and `LLVMFuzzerTestOneInput` only count from the summary: a
+  crash-state stack frame named `main` says nothing about this bug, and nearly
+  every project has a `main`.
+
+A project having advisories is not evidence that a particular finding is known.
+An advisory about `json_tokener_parse_ex` does not make a finding in
+`printbuf_memappend` known, and advisories that never name a function (most CVE
+records) never match. Those stay visible in `osv.advisories` at the top level of
+the report.
+
+If osv.dev cannot be reached, every finding stays `unchecked`, the report says
+so, and no finding is called Forge-only. An unreachable database never becomes
+a claim of novelty.
+
+## Flags
+
+| Flag                   | Effect                                           |
+| ---------------------- | ------------------------------------------------ |
+| (default)              | Ask osv.dev and label every finding.             |
+| `--osv-package <name>` | Add a package name to ask about; repeatable.     |
+| `--no-osv`             | Skip the check; findings stay `unchecked`.       |
+| `--offline`            | Same as `--no-osv`: no network during the audit. |
+
+## Recorded runs (December 4, 2026)
+
+Real runs against `api.osv.dev`, not recordings:
+
+- `tomlc99` (`cktan/tomlc99`, 99 functions, 30 leads): the top 10 leads were all
+  Forge-only. osv.dev holds no OSS-Fuzz advisory for `tomlc99`.
+- `json-c` (203 functions, 44 leads, 20 reported): all 20 Forge-only. osv.dev
+  holds one advisory for `json-c` (`OSV-2020-252`, naming
+  `json_tokener_parse_ex`), which none of the reported leads matched.
+- A two-function probe project whose git remote is `json-c` and which defines
+  `json_tokener_parse_ex`: that finding came back `known` with
+  `https://osv.dev/vulnerability/OSV-2020-252`, and the neighbouring
+  `my_own_parser` stayed Forge-only. This exercises the match path on real data.
+
+## What this does not prove
+
+- **Not novelty.** osv.dev not recording a bug means osv.dev does not record it.
+  It does not mean the bug is new, unpublished, or real. OSS-Fuzz only covers
+  projects that were fuzzed there.
+- **Not identity of code.** The match is by function name within a project, not
+  by comparing code. Two projects with a same-named function, or a project that
+  renamed its folders, can be mislabelled in either direction.
+- **Not a severity.** No CVE is assigned, no score is computed, and the source
+  findings never enter the dependency scan's `--fail-on` gate.
+- **Not a confirmation.** A lead stays a lead until a sanitizer fires on a
+  reproducible input. `not-in-osv` plus `potential` is a review candidate, not a
+  vulnerability.
+
+## Cost
+
+The check is a handful of HTTPS requests to `api.osv.dev` and nothing else: no
+GPU, no local model, no build. A small project finishes in about a second. The
+expensive parts of an audit are `--codeql` and `--fuzz`, which compile and run
+code; on a laptop with 4 GB of VRAM leave both off unless you mean it, and
+neither uses the GPU.

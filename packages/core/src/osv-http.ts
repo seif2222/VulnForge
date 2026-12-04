@@ -4,6 +4,9 @@ export const OSV_BATCH_ENDPOINT = 'https://api.osv.dev/v1/querybatch';
 
 export const OSV_VULN_ENDPOINT = 'https://api.osv.dev/v1/vulns';
 
+/** One query, no version: every advisory osv.dev holds for a package name. */
+export const OSV_QUERY_ENDPOINT = 'https://api.osv.dev/v1/query';
+
 /** OSV accepts at most 1000 queries in one batch. */
 export const OSV_MAX_BATCH_SIZE = 1000;
 
@@ -48,10 +51,24 @@ export interface OsvHttp {
   queryBatch(queries: readonly OsvQuery[]): Promise<readonly OsvVulnerability[][]>;
   /** Hydrates one full advisory record. Absent on stub clients such as recordings. */
   getVuln?(id: string): Promise<OsvVulnerability>;
+  /**
+   * Every advisory osv.dev holds for one package name, with no version filter.
+   * Source-level checks ask it whether a project's own code is already recorded
+   * upstream. Absent on stub clients such as recordings.
+   */
+  queryPackage?(query: OsvPackageQuery): Promise<readonly OsvVulnerability[]>;
+}
+
+/** A package-only query. osv.dev answers with the package's whole advisory list. */
+export interface OsvPackageQuery {
+  readonly ecosystem: string;
+  readonly name: string;
 }
 
 export interface OsvHttpOptions {
   readonly endpoint?: string;
+  /** Single-query endpoint used by queryPackage; defaults to OSV_QUERY_ENDPOINT. */
+  readonly queryEndpoint?: string;
   readonly timeoutMs?: number;
   readonly retries?: number;
   readonly baseDelayMs?: number;
@@ -142,6 +159,21 @@ function parseBatchResponse(payload: unknown, expected: number): OsvVulnerabilit
   });
 }
 
+/** osv.dev omits `vulns` for a package with no advisories: empty means clean. */
+function parseSingleResponse(payload: unknown): readonly OsvVulnerability[] {
+  if (!isRecord(payload)) {
+    throw new OsvError('malformed-response', 'osv.dev returned a non-object package response', 1);
+  }
+  const vulns = payload['vulns'];
+  if (vulns === undefined) {
+    return [];
+  }
+  if (!Array.isArray(vulns)) {
+    throw new OsvError('malformed-response', 'osv.dev returned a non-array vulns field', 1);
+  }
+  return vulns as OsvVulnerability[];
+}
+
 /** The wire shape osv.dev expects; OsvQuery is the engine's flat internal form. */
 interface OsvWireQuery {
   readonly package: { readonly name: string; readonly ecosystem: string };
@@ -161,6 +193,7 @@ function toWireQuery(query: OsvQuery): OsvWireQuery {
  */
 export function createOsvHttp(options: OsvHttpOptions = {}): OsvHttp {
   const endpoint = options.endpoint ?? OSV_BATCH_ENDPOINT;
+  const queryEndpoint = options.queryEndpoint ?? OSV_QUERY_ENDPOINT;
   const timeoutMs = options.timeoutMs ?? DEFAULT_TIMEOUT_MS;
   const retries = options.retries ?? DEFAULT_RETRIES;
   const baseDelayMs = options.baseDelayMs ?? DEFAULT_BASE_DELAY_MS;
@@ -169,16 +202,13 @@ export function createOsvHttp(options: OsvHttpOptions = {}): OsvHttp {
     options.sleep ?? ((ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms)));
   const callerSignal = options.signal;
 
-  const post = async (
-    queries: readonly OsvQuery[],
-    attempt: number,
-  ): Promise<OsvVulnerability[][]> => {
+  const postJson = async (url: string, payload: unknown, attempt: number): Promise<unknown> => {
     let response: Response;
     try {
-      response = await doFetch(endpoint, {
+      response = await doFetch(url, {
         method: 'POST',
         headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ queries: queries.map(toWireQuery) }),
+        body: JSON.stringify(payload),
         signal: combinedSignal(timeoutMs, callerSignal),
       });
     } catch (error) {
@@ -186,7 +216,7 @@ export function createOsvHttp(options: OsvHttpOptions = {}): OsvHttp {
       const timedOut = error instanceof Error && error.name === 'TimeoutError';
       throw new OsvError(
         timedOut ? 'timeout' : 'network-unavailable',
-        `${endpoint} is unreachable: ${detail}`,
+        `${url} is unreachable: ${detail}`,
         attempt,
       );
     }
@@ -194,7 +224,7 @@ export function createOsvHttp(options: OsvHttpOptions = {}): OsvHttp {
     if (!response.ok) {
       const failure = new OsvError(
         'http-error',
-        `${endpoint} answered ${response.status} ${response.statusText}`,
+        `${url} answered ${response.status} ${response.statusText}`,
         attempt,
         response.status,
       );
@@ -202,22 +232,23 @@ export function createOsvHttp(options: OsvHttpOptions = {}): OsvHttp {
         throw failure;
       }
       await sleep(retryAfterMs(response) ?? baseDelayMs * 2 ** (attempt - 1));
-      return post(queries, attempt + 1);
+      return postJson(url, payload, attempt + 1);
     }
 
-    let body: unknown;
     try {
-      body = await response.json();
+      return await response.json();
     } catch (error) {
       const detail = error instanceof Error ? error.message : 'invalid JSON';
-      throw new OsvError(
-        'malformed-response',
-        `${endpoint} returned invalid JSON: ${detail}`,
-        attempt,
-      );
+      throw new OsvError('malformed-response', `${url} returned invalid JSON: ${detail}`, attempt);
     }
+  };
 
-    return parseBatchResponse(body, queries.length);
+  const post = async (
+    queries: readonly OsvQuery[],
+    attempt: number,
+  ): Promise<OsvVulnerability[][]> => {
+    const payload = await postJson(endpoint, { queries: queries.map(toWireQuery) }, attempt);
+    return parseBatchResponse(payload, queries.length);
   };
 
   const getVuln = async (id: string, attempt: number): Promise<OsvVulnerability> => {
@@ -262,6 +293,15 @@ export function createOsvHttp(options: OsvHttpOptions = {}): OsvHttp {
 
   return {
     getVuln: (id: string) => getVuln(id, 1),
+
+    async queryPackage(query: OsvPackageQuery): Promise<readonly OsvVulnerability[]> {
+      const payload = await postJson(
+        queryEndpoint,
+        { package: { name: query.name, ecosystem: query.ecosystem } },
+        1,
+      );
+      return parseSingleResponse(payload);
+    },
 
     async queryBatch(queries: readonly OsvQuery[]): Promise<readonly OsvVulnerability[][]> {
       if (queries.length === 0) {

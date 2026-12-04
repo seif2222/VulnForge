@@ -99,21 +99,22 @@ with `--ecosystem npm` or `--ecosystem pypi`.
 
 ## CLI reference
 
-| Command / option                         | Purpose                                                                 |
-| ---------------------------------------- | ----------------------------------------------------------------------- |
-| `analyze [path]` / `scan [path]`         | Scan a project, defaulting to the current directory.                    |
-| `ui [report]`                            | Open the interactive terminal UI.                                       |
-| `dashboard [report]`                     | Start the local dashboard, optionally loading a report.                 |
-| `--out <file>`                           | Write the report atomically; default `report.json`.                     |
-| `--format table\|json`                   | Choose stdout output format.                                            |
-| `--offline`                              | Use cached OSV answers only; missing answers are coverage gaps.         |
-| `--cache-dir <dir>`                      | Override the OSV cache directory.                                       |
-| `--fail-on <severity>`                   | Fail the gate at or above `critical`, `high`, `medium`, or `low`.       |
-| `--fail-on-unresolved`                   | Fail the gate when requirements remain unresolved.                      |
-| `--allow-incomplete`                     | Permit an incomplete-result exit status. Does not remove coverage gaps. |
-| `--ignore <id>` / `--ignore-file <file>` | Apply suppression rules; default file `.vulnforgeignore`.               |
-| `--explain` / `--suggest`                | Request optional Forge text / merge AI suggestions.                     |
-| `dashboard --port <n>`                   | Change the dashboard port; `0` selects a free port.                     |
+| Command / option                         | Purpose                                                                                                                                                                                             |
+| ---------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `analyze [path]` / `scan [path]`         | Scan a project, defaulting to the current directory.                                                                                                                                                |
+| `ui [report]`                            | Open the interactive terminal UI.                                                                                                                                                                   |
+| `dashboard [report]`                     | Start the local dashboard, optionally loading a report.                                                                                                                                             |
+| `audit [path]`                           | C/C++ source audit: ranked findings, optional sanitizer proof, each one checked against osv.dev and labelled `known` or Forge-only. See [docs/forge-only-findings.md](docs/forge-only-findings.md). |
+| `--out <file>`                           | Write the report atomically; default `report.json`.                                                                                                                                                 |
+| `--format table\|json`                   | Choose stdout output format.                                                                                                                                                                        |
+| `--offline`                              | Use cached OSV answers only; missing answers are coverage gaps.                                                                                                                                     |
+| `--cache-dir <dir>`                      | Override the OSV cache directory.                                                                                                                                                                   |
+| `--fail-on <severity>`                   | Fail the gate at or above `critical`, `high`, `medium`, or `low`.                                                                                                                                   |
+| `--fail-on-unresolved`                   | Fail the gate when requirements remain unresolved.                                                                                                                                                  |
+| `--allow-incomplete`                     | Permit an incomplete-result exit status. Does not remove coverage gaps.                                                                                                                             |
+| `--ignore <id>` / `--ignore-file <file>` | Apply suppression rules; default file `.vulnforgeignore`.                                                                                                                                           |
+| `--explain` / `--suggest`                | Request optional Forge text / merge AI suggestions.                                                                                                                                                 |
+| `dashboard --port <n>`                   | Change the dashboard port; `0` selects a free port.                                                                                                                                                 |
 
 Report output goes to stdout; progress, status, and errors go to stderr.
 `--explain` requires table output. Use `help` for the complete option list.
