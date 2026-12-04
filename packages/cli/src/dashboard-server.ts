@@ -21,6 +21,9 @@ import {
   type AnalyzeResult,
   type Report,
 } from '@vulnforge/core';
+import { detectProject, parseForgeScoreFile, runAudit, type AuditReport } from '@vulnforge/scanner';
+
+import { checkFindingsAgainstOsv, projectNames } from './osv-check.js';
 
 /**
  * The local-only, hardened dashboard server (G4). Every rule from the spec's section 4
@@ -75,6 +78,52 @@ export class DashboardError extends Error {
 }
 
 export type AnalyzeFn = (options: AnalyzeOptions, deps?: AnalyzeDeps) => Promise<AnalyzeResult>;
+
+/** Default number of leads an audit from the dashboard reports. */
+const DEFAULT_AUDIT_TOP = 20;
+
+/**
+ * The C/C++ source audit, injectable for tests. The real one maps the project,
+ * checks every lead against osv.dev and attaches Forge scores from a file when
+ * one is given; it never loads the model.
+ */
+export type AuditFn = (options: {
+  readonly root: string;
+  readonly top: number;
+  readonly signal: AbortSignal;
+  readonly forgeScoresPath: string | null;
+  readonly onProgress: (message: string) => void;
+}) => Promise<AuditReport>;
+
+async function runAuditForDashboard(options: {
+  readonly root: string;
+  readonly top: number;
+  readonly signal: AbortSignal;
+  readonly forgeScoresPath: string | null;
+  readonly onProgress: (message: string) => void;
+}): Promise<AuditReport> {
+  const workDir = mkdtempSync(join(tmpdir(), 'vulnforge-dash-audit-'));
+  try {
+    const forgeScores =
+      options.forgeScoresPath === null
+        ? undefined
+        : parseForgeScoreFile(readFileSync(options.forgeScoresPath, 'utf8'));
+    const { report } = await runAudit(options.root, {
+      workDir,
+      top: options.top,
+      ...(forgeScores === undefined ? {} : { forgeScores }),
+      osvCheck: (findings) =>
+        checkFindingsAgainstOsv(findings, {
+          names: projectNames(options.root),
+          signal: options.signal,
+        }),
+      onProgress: options.onProgress,
+    });
+    return report;
+  } finally {
+    rmSync(workDir, { recursive: true, force: true });
+  }
+}
 
 /** Forge suggestion pass: takes a scan report, returns it with suggestions attached. */
 export type SuggestFn = (report: Report) => Promise<Report>;
@@ -222,6 +271,8 @@ export interface DashboardServerOptions {
    * never fail a scan: the server swallows its errors and keeps the base report.
    */
   readonly suggest?: SuggestFn;
+  /** C/C++ audit runner; defaults to the real one. */
+  readonly audit?: AuditFn;
 }
 
 export interface RunningServer {
@@ -298,6 +349,7 @@ export async function startDashboardServer(
   }
 
   const analyze = options.analyze ?? analyzeProject;
+  const auditRun = options.audit ?? runAuditForDashboard;
   let activeScan: ActiveScan | null = null;
   let runSeq = 0;
   // The events channel is persistent: clients connect before launching a scan and see
@@ -393,6 +445,11 @@ export async function startDashboardServer(
       return;
     }
 
+    if (req.method === 'GET' && pathname === '/api/project') {
+      serveProject(rawUrl, res);
+      return;
+    }
+
     if (req.method === 'GET' && pathname === '/api/structure') {
       serveStructure(rawUrl, res);
       return;
@@ -458,6 +515,29 @@ export async function startDashboardServer(
     sendJson(res, 200, { root, entries, truncated });
   }
 
+  /**
+   * What kind of project a path is: the same probe the scan route uses, so the
+   * dashboard can say what it will run before anything runs.
+   */
+  function serveProject(rawUrl: string, res: ServerResponse): void {
+    const projectPath = new URL(rawUrl, 'http://127.0.0.1').searchParams.get('path');
+    if (projectPath === null || projectPath.trim() === '') {
+      sendJson(res, 400, { error: 'bad-project-path' });
+      return;
+    }
+    const root = resolve(projectPath);
+    try {
+      if (!statSync(root).isDirectory()) {
+        sendJson(res, 400, { error: 'not-a-directory' });
+        return;
+      }
+    } catch {
+      sendJson(res, 404, { error: 'path-not-found' });
+      return;
+    }
+    sendJson(res, 200, detectProject(root));
+  }
+
   async function serveScan(req: IncomingMessage, res: ServerResponse): Promise<void> {
     req.socket.setTimeout(0);
     if (activeScan !== null) {
@@ -480,18 +560,58 @@ export async function startDashboardServer(
       sendJson(res, 400, { error: 'bad-json' });
       return;
     }
-    const projectPath =
-      typeof body === 'object' && body !== null
-        ? (body as Record<string, unknown>)['projectPath']
-        : undefined;
+    const fields = (typeof body === 'object' && body !== null ? body : {}) as Record<
+      string,
+      unknown
+    >;
+    const projectPath = fields['projectPath'];
     if (typeof projectPath !== 'string' || projectPath.trim() === '') {
       sendJson(res, 400, { error: 'bad-project-path' });
       return;
     }
-    const aiExplanations =
-      typeof body === 'object' && body !== null
-        ? (body as Record<string, unknown>)['aiExplanations'] === true
-        : false;
+    const aiExplanations = fields['aiExplanations'] === true;
+    const requested = fields['mode'];
+    const mode = requested === 'deps' || requested === 'audit' ? requested : 'auto';
+    const rawTop = fields['top'];
+    const top =
+      typeof rawTop === 'number' && Number.isFinite(rawTop)
+        ? Math.min(Math.max(Math.trunc(rawTop), 1), 200)
+        : DEFAULT_AUDIT_TOP;
+    const rawScores = fields['forgeScoresPath'];
+    const forgeScoresPath =
+      typeof rawScores === 'string' && rawScores.trim() !== '' ? resolve(rawScores.trim()) : null;
+
+    const root = resolve(projectPath);
+    // A path that is not there is a real error with a real answer, unlike a path
+    // that simply holds nothing to analyze.
+    try {
+      if (!statSync(root).isDirectory()) {
+        sendJson(res, 400, { error: 'not-a-directory', message: `${root} is not a directory` });
+        return;
+      }
+    } catch {
+      sendJson(res, 404, { error: 'path-not-found', message: `no directory at ${root}` });
+      return;
+    }
+    // One probe decides what runs, so a C project is never handed to the dependency
+    // engine and an npm project is never handed to the C audit.
+    const detection = detectProject(root);
+    const wantsDeps =
+      mode === 'deps' ||
+      (mode === 'auto' && (detection.kind === 'dependency' || detection.kind === 'mixed'));
+    const wantsAudit =
+      mode === 'audit' ||
+      (mode === 'auto' && (detection.kind === 'c-source' || detection.kind === 'mixed'));
+    if (!wantsDeps && !wantsAudit) {
+      // Nothing to run is an answer, not a failure.
+      sendJson(res, 200, {
+        kind: 'none',
+        detection,
+        message:
+          'nothing to scan here: no package.json, package-lock.json or requirements.txt, and no C/C++ sources under this path',
+      });
+      return;
+    }
 
     const tempDir = mkdtempSync(join(tmpdir(), 'vulnforge-scan-'));
     const controller = new AbortController();
@@ -515,31 +635,44 @@ export async function startDashboardServer(
     emit('state', { state: 'scanning', runId: scan.runId });
     try {
       mkdirSync(tempDir, { recursive: true });
-      const result = await analyze(
-        {
-          projectDir: projectPath,
-          toolVersion: options.toolVersion,
-          outPath: join(tempDir, 'report.json'),
-          signal: controller.signal,
-          onProgress: (progress) => {
-            scan.lastProgress = {
-              done: progress.done,
-              total: progress.total,
-              pkg: progress.package,
-            };
-            emit('progress', scan.lastProgress);
+      let report: Report | null = null;
+      if (wantsDeps) {
+        const result = await analyze(
+          {
+            projectDir: projectPath,
+            toolVersion: options.toolVersion,
+            outPath: join(tempDir, 'report.json'),
+            signal: controller.signal,
+            onProgress: (progress) => {
+              scan.lastProgress = {
+                done: progress.done,
+                total: progress.total,
+                pkg: progress.package,
+              };
+              emit('progress', scan.lastProgress);
+            },
           },
-        },
-        options.analyzeDeps,
-      );
-      if (result.ok) {
+          options.analyzeDeps,
+        );
+        if (!result.ok) {
+          if (result.cancelled === true) {
+            emit('state', { state: 'cancelled', runId: scan.runId });
+            if (!res.writableEnded) {
+              sendJson(res, 499, { error: 'cancelled' });
+            }
+            return;
+          }
+          emit('state', { state: 'error', message: result.error.message });
+          sendJson(res, 500, { error: result.error.code, message: result.error.message });
+          return;
+        }
         const validation = validateReport(result.report);
         if (!validation.ok) {
           emit('state', { state: 'error', message: 'engine produced an invalid report' });
           sendJson(res, 500, { error: 'invalid-report' });
           return;
         }
-        let report = result.report;
+        report = result.report;
         if (aiExplanations && options.suggest !== undefined) {
           try {
             emit('state', { state: 'analyzing', runId: scan.runId });
@@ -555,19 +688,47 @@ export async function startDashboardServer(
           }
         }
         history.add(report);
-        emit('state', { state: 'completed', runId: scan.runId });
-        sendJson(res, 200, report);
-        return;
       }
-      if (result.cancelled === true) {
-        emit('state', { state: 'cancelled', runId: scan.runId });
-        if (!res.writableEnded) {
-          sendJson(res, 499, { error: 'cancelled' });
+
+      let audit: AuditReport | null = null;
+      if (wantsAudit) {
+        emit('state', {
+          state: 'analyzing',
+          runId: scan.runId,
+          message: 'auditing the C/C++ sources',
+        });
+        try {
+          audit = await auditRun({
+            root,
+            top,
+            signal: controller.signal,
+            forgeScoresPath,
+            onProgress: (message) => {
+              emit('audit', { message });
+            },
+          });
+        } catch (error) {
+          if (controller.signal.aborted) {
+            emit('state', { state: 'cancelled', runId: scan.runId });
+            if (!res.writableEnded) {
+              sendJson(res, 499, { error: 'cancelled' });
+            }
+            return;
+          }
+          const message = error instanceof Error ? error.message : 'the audit failed';
+          emit('state', { state: 'error', message });
+          sendJson(res, 500, { error: 'audit-failed', message });
+          return;
         }
-        return;
       }
-      emit('state', { state: 'error', message: result.error.message });
-      sendJson(res, 500, { error: result.error.code, message: result.error.message });
+
+      emit('state', { state: 'completed', runId: scan.runId });
+      sendJson(res, 200, {
+        kind: detection.kind,
+        detection,
+        ...(report === null ? {} : { report }),
+        ...(audit === null ? {} : { audit }),
+      });
     } finally {
       // The single-flight lease and the temp dir are always released, so the next
       // scan never sees a stale 409 and no scan artifacts linger. Event listeners stay

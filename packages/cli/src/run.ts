@@ -26,6 +26,7 @@ import {
   BUNDLED_SEMGREP_RULES,
   buildFunctionContext,
   buildProjectIndex,
+  detectProject,
   fuzzCustomHarness,
   fuzzFunction,
   parseForgeScoreFile,
@@ -184,6 +185,22 @@ async function runAnalyze(flags: AnalyzeFlags, io: CliIo, deps: CliDeps): Promis
     if (result.cancelled === true) {
       io.stderr('cancelled: no report written\n');
       return EXIT_CODES.cancelled;
+    }
+    // A directory with no dependency manifest but real C/C++ sources is not a
+    // crash: it is the wrong command. Point at the one that reads that code.
+    if (result.error.code === 'no-ecosystem') {
+      const detection = detectProject(projectDir);
+      if (detection.cFunctions > 0) {
+        io.stderr(
+          `no dependency manifest found; this is a C/C++ project (${String(detection.cFunctions)} functions in ${String(detection.cFiles)} files)\n`,
+        );
+        io.stderr(`source findings: vulnforge audit ${flags.path}\n`);
+        return EXIT_CODES.usage;
+      }
+      io.stderr(
+        'no dependency manifest found (package.json, package-lock.json or requirements.txt), and no C/C++ sources under this path either\n',
+      );
+      return EXIT_CODES.usage;
     }
     io.stderr(`error: ${result.error.message}\n`);
     return errorExitCode(result.error);

@@ -218,13 +218,24 @@ function lowestFixedVersion(
 
 const ADVISORY_URL_PRIORITY = ['ADVISORY', 'WEB'] as const;
 
+/**
+ * The report schema only accepts an https advisory URL. osv.dev records also
+ * carry plain-http references (old vendor advisories, mailing-list posts), and
+ * one of those used to reach the report and fail its own validation, which
+ * failed the whole scan. A reference that is not https is skipped, not rewritten.
+ */
+const HTTPS_URL = /^https:\/\/\S+$/u;
+
 function advisoryUrlFor(record: OsvVulnerability): string | null {
   for (const type of ADVISORY_URL_PRIORITY) {
-    const match = (record.references ?? []).find(
-      (reference) => reference.type === type && typeof reference.url === 'string',
-    );
-    if (match?.url !== undefined) {
-      return match.url;
+    for (const reference of record.references ?? []) {
+      if (reference.type !== type) {
+        continue;
+      }
+      const url = reference.url;
+      if (typeof url === 'string' && HTTPS_URL.test(url)) {
+        return url;
+      }
     }
   }
   return null;

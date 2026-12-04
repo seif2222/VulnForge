@@ -47,14 +47,16 @@ export function NewScanScreen(props: { readonly session: ScanSession }) {
             }
           }}>
           <label htmlFor="scan-target" className="muted mono">
-            project path (absolute or relative to the server&apos;s cwd)
+            project path (absolute or relative to the server&apos;s cwd). C/C++ projects get a
+            source audit, npm and Python projects get the dependency scan, and a project with both
+            gets both.
           </label>
           <input
             id="scan-target"
             className="text"
             value={target}
             onChange={(event) => setTarget(event.target.value)}
-            placeholder="/path/to/project"
+            placeholder="C:\targets\tomlc99"
             disabled={busy}
           />
           {aiAvailable && (
@@ -79,6 +81,10 @@ export function NewScanScreen(props: { readonly session: ScanSession }) {
             one scan at a time: {session.ui.target} is running. Cancel it from the Live Monitor.
           </p>
         )}
+        {busy && session.auditProgress !== null && (
+          <p className="muted mono">audit: {session.auditProgress}</p>
+        )}
+        {session.notice !== null && <p className="muted mono">{session.notice}</p>}
         {session.ui.state === 'error' && (
           <p className="warn-list">last scan failed: {session.ui.errorMessage}</p>
         )}

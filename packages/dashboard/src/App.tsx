@@ -125,8 +125,8 @@ const COMPLETE_HOLD_MS = 1500;
 export function App() {
   const [entered, setEntered] = useState(false);
   const [tab, setTab] = useState<TabId>('overview');
-  const session = useScan();
   const audit = useAudit();
+  const session = useScan(audit.apply);
   // `vulnforge dashboard --audit report.json` means "show me this report": skip the
   // intro and land on the audit view. Runs once, so a later tab click sticks.
   const auditOpened = useRef(false);
@@ -138,7 +138,12 @@ export function App() {
   }, [audit.phase]);
   useEffect(() => {
     if (session.ui.state === 'completed' && session.ui.target !== null) {
-      setTab('findings');
+      // A C audit opens its own screen; a dependency scan opens findings.
+      setTab(
+        session.lastRunKind === 'c-source' || session.lastRunKind === 'mixed'
+          ? 'audit'
+          : 'findings',
+      );
       return;
     }
     if (session.ui.state !== 'detected') return;
