@@ -61,7 +61,24 @@ export interface FuzzFlags {
   readonly out: string;
 }
 
+export interface AuditFlags {
+  readonly path: string;
+  readonly out: string;
+  readonly top: number;
+  readonly includeTests: boolean;
+  readonly semgrep: boolean;
+  readonly codeql: boolean;
+  readonly sarif: readonly string[];
+  readonly forge: boolean;
+  readonly fuzz: number;
+  readonly iterations: number;
+  readonly seed: number;
+  readonly wsl: boolean;
+  readonly compiler: string | null;
+}
+
 export type ParsedArgs =
+  | { readonly kind: 'audit'; readonly flags: AuditFlags }
   | { readonly kind: 'fuzz'; readonly flags: FuzzFlags }
   | { readonly kind: 'verify'; readonly flags: VerifyFlags }
   | { readonly kind: 'map'; readonly flags: MapFlags }
@@ -124,6 +141,59 @@ export function parseArgs(argv: readonly string[]): ParsedArgs {
   }
   if (first === '--version' || first === '-v' || first === 'version') {
     return { kind: 'version' };
+  }
+  if (first === 'audit') {
+    const flags = {
+      path: '.',
+      out: 'vulnforge-audit',
+      top: 10,
+      includeTests: false,
+      semgrep: false,
+      codeql: false,
+      sarif: [] as string[],
+      forge: false,
+      fuzz: 0,
+      iterations: 200,
+      seed: 1,
+      wsl: false,
+      compiler: null as string | null,
+    };
+    let hasPath = false;
+    for (let i = 0; i < rest.length; i++) {
+      const arg = rest[i] as string;
+      if (
+        ['--out', '--top', '--sarif', '--fuzz', '--iterations', '--seed', '--compiler'].includes(
+          arg,
+        )
+      ) {
+        const value = rest[++i];
+        if (value === undefined || value.trim() === '' || value.startsWith('--'))
+          return usageError(`${arg} needs a value`);
+        if (arg === '--out') flags.out = value;
+        else if (arg === '--sarif') flags.sarif.push(value);
+        else if (arg === '--compiler') flags.compiler = value;
+        else {
+          const n = Number.parseInt(value, 10);
+          if (!Number.isInteger(n) || n < 0 || (arg !== '--seed' && arg !== '--fuzz' && n < 1))
+            return usageError(`${arg} needs a whole number`);
+          if (arg === '--top') flags.top = n;
+          else if (arg === '--fuzz') flags.fuzz = n;
+          else if (arg === '--iterations') flags.iterations = Math.min(n, 5000);
+          else flags.seed = n;
+        }
+      } else if (arg === '--include-tests') flags.includeTests = true;
+      else if (arg === '--semgrep') flags.semgrep = true;
+      else if (arg === '--codeql') flags.codeql = true;
+      else if (arg === '--forge') flags.forge = true;
+      else if (arg === '--wsl') flags.wsl = true;
+      else if (arg.startsWith('-')) return usageError(`unknown audit flag: ${arg}`);
+      else if (hasPath) return usageError('audit takes one project path');
+      else {
+        flags.path = arg;
+        hasPath = true;
+      }
+    }
+    return { kind: 'audit', flags };
   }
   if (first === 'fuzz') {
     let path = '.';

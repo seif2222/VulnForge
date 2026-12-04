@@ -86,6 +86,74 @@ export function mutate(input: Buffer, rand: () => number): Buffer {
   return cur;
 }
 
+/** Calls that act on the machine. A fuzz harness must never run code that reaches them. */
+export const DANGEROUS_CALLS: ReadonlySet<string> = new Set([
+  'system',
+  'popen',
+  'execl',
+  'execle',
+  'execlp',
+  'execv',
+  'execve',
+  'execvp',
+  'execvpe',
+  'fork',
+  'vfork',
+  'kill',
+  'killpg',
+  'remove',
+  'unlink',
+  'unlinkat',
+  'rmdir',
+  'rename',
+  'chmod',
+  'chown',
+  'truncate',
+  'ftruncate',
+  'symlink',
+  'link',
+  'mkfifo',
+  'mount',
+  'umount',
+  'reboot',
+  'shutdown',
+  'setuid',
+  'setgid',
+  'chroot',
+  'socket',
+  'connect',
+  'sendto',
+  'send',
+  'ShellExecute',
+  'ShellExecuteA',
+  'ShellExecuteW',
+  'CreateProcess',
+  'CreateProcessA',
+  'CreateProcessW',
+  'WinExec',
+  'DeleteFile',
+  'DeleteFileA',
+  'DeleteFileW',
+]);
+
+/** Name of a dangerous call reachable from the function through project code, or null. */
+export function reachableDangerousCall(index: ProjectIndex, functionId: string): string | null {
+  const byId = new Map(index.map.functions.map((f) => [f.id, f]));
+  const seen = new Set<string>();
+  const stack = [functionId];
+  while (stack.length > 0) {
+    const id = stack.pop() as string;
+    if (seen.has(id)) continue;
+    seen.add(id);
+    const n = byId.get(id);
+    if (n === undefined) continue;
+    const hit = n.externalCalls.find((c) => DANGEROUS_CALLS.has(c));
+    if (hit !== undefined) return hit;
+    stack.push(...n.callees);
+  }
+  return null;
+}
+
 export interface FuzzCrash {
   /** kind + top project frame, used to group repeats. */
   readonly signature: string;
@@ -144,11 +212,12 @@ export async function fuzzFunction(
       verify: null,
     };
   }
-  if (index.map.functions.some((f) => f.name === 'main' && f.file === def.file)) {
+  const danger = reachableDangerousCall(index, functionId);
+  if (danger !== null) {
     return {
       ...base,
       status: 'harness-unsupported',
-      detail: 'function lives in a file that defines main(); the harness needs its own main',
+      detail: `refused: the function can reach ${danger}(), and fuzzing would run it on this machine`,
       harnessPath: null,
       tried: 0,
       crashes: [],

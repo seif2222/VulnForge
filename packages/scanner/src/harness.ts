@@ -89,7 +89,9 @@ export function generateHarness(def: FunctionDef, root: string): HarnessResult {
     .map((k, i) => (k.kind === 'string' || k.kind === 'bytes' ? `  free(a${i});` : ''))
     .filter((l) => l !== '')
     .join('\n');
-  const head = `#include "${resolve(root, def.file).replace(/\\/g, '/')}"`;
+  const head = `#define main vulnforge_original_main
+#include "${resolve(root, def.file).replace(/\\/g, '/')}"
+#undef main`;
   const code = `#include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
