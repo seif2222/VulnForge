@@ -30,6 +30,7 @@ import {
   rankLeads,
   runCodeql,
   runSemgrep,
+  verifyWithSanitizers,
   type ExternalFinding,
   type ToolRun,
 } from '@vulnforge/scanner';
@@ -322,6 +323,43 @@ export async function runCli(
   const parsed = parseArgs(argv);
 
   switch (parsed.kind) {
+    case 'verify': {
+      const root = resolve(io.cwd, parsed.flags.path);
+      try {
+        const index = buildProjectIndex(root);
+        const result = await verifyWithSanitizers(root, index, {
+          harness: parsed.flags.harness,
+          inputs: parsed.flags.inputs.map((i) => resolve(io.cwd, i)),
+          stdin: parsed.flags.stdin,
+          wsl: parsed.flags.wsl,
+          ...(parsed.flags.compiler === null ? {} : { compiler: parsed.flags.compiler }),
+        });
+        const out = resolve(io.cwd, parsed.flags.out);
+        const temporary = `${out}.${process.pid}.tmp`;
+        writeFileSync(temporary, `${JSON.stringify(result, null, 2)}\n`, {
+          encoding: 'utf8',
+          flag: 'wx',
+        });
+        renameSync(temporary, out);
+        io.stdout(`Verification: ${result.status}. ${result.detail}\n`);
+        for (const r of result.results) {
+          const top = r.report.frames[0];
+          io.stdout(
+            `  ${r.input}: ${r.report.sanitizer === 'none' ? 'no sanitizer error' : `${r.report.kind}${r.report.cwe === null ? '' : ` (${r.report.cwe})`}${top === undefined ? '' : ` at ${top.func} ${top.file}:${top.line}`}`}\n`,
+          );
+        }
+        io.stdout(`Wrote ${out}\n`);
+        if (result.status === 'tool-missing' || result.status === 'build-failed') {
+          io.stderr(`verify: ${result.status}: ${result.detail}\n`);
+          return EXIT_CODES.usage;
+        }
+        return EXIT_CODES.success;
+      } catch {
+        io.stderr('verify: could not read the project or write the report\n');
+        return EXIT_CODES.usage;
+      }
+    }
+
     case 'map': {
       const root = resolve(io.cwd, parsed.flags.path);
       try {

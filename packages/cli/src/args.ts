@@ -37,7 +37,18 @@ export interface MapFlags {
   readonly sarif: readonly string[];
 }
 
+export interface VerifyFlags {
+  readonly path: string;
+  readonly harness: string;
+  readonly inputs: readonly string[];
+  readonly stdin: boolean;
+  readonly wsl: boolean;
+  readonly compiler: string | null;
+  readonly out: string;
+}
+
 export type ParsedArgs =
+  | { readonly kind: 'verify'; readonly flags: VerifyFlags }
   | { readonly kind: 'map'; readonly flags: MapFlags }
   | { readonly kind: 'source'; readonly flags: SourceFlags }
   | { readonly kind: 'analyze'; readonly flags: AnalyzeFlags }
@@ -98,6 +109,41 @@ export function parseArgs(argv: readonly string[]): ParsedArgs {
   }
   if (first === '--version' || first === '-v' || first === 'version') {
     return { kind: 'version' };
+  }
+  if (first === 'verify') {
+    let path = '.';
+    let hasPath = false;
+    let harness: string | null = null;
+    const inputs: string[] = [];
+    let stdin = false;
+    let wsl = false;
+    let compiler: string | null = null;
+    let out = 'verify-report.json';
+    for (let i = 0; i < rest.length; i++) {
+      const arg = rest[i] as string;
+      if (['--harness', '--input', '--compiler', '--out'].includes(arg)) {
+        const value = rest[++i];
+        if (value === undefined || value.trim() === '' || value.startsWith('--'))
+          return usageError(`${arg} needs a value`);
+        if (arg === '--harness') harness = value;
+        else if (arg === '--input') inputs.push(value);
+        else if (arg === '--compiler') compiler = value;
+        else out = value;
+      } else if (arg === '--stdin') stdin = true;
+      else if (arg === '--wsl') wsl = true;
+      else if (arg.startsWith('-')) return usageError(`unknown verify flag: ${arg}`);
+      else if (hasPath) return usageError('verify takes one project path');
+      else {
+        path = arg;
+        hasPath = true;
+      }
+    }
+    if (harness === null)
+      return usageError(
+        'verify needs --harness <file.c> (a main() that feeds the input to the code under test)',
+      );
+    if (inputs.length === 0) return usageError('verify needs at least one --input <file>');
+    return { kind: 'verify', flags: { path, harness, inputs, stdin, wsl, compiler, out } };
   }
   if (first === 'map') {
     let path = '.';
