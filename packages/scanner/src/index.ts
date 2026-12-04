@@ -10,5 +10,27 @@ export {
   type SinkHit,
 } from './project-map.js';
 export { buildFunctionContext, type ContextOptions, type FunctionContext } from './context.js';
-export { rankLeads, type Lead } from './rank.js';
+export { rankLeads, attachFindings, type Lead } from './rank.js';
 export { SINKS, INPUT_SOURCES, type SinkRule } from './sinks.js';
+export {
+  parseSemgrepJson,
+  parseSarif,
+  runSemgrep,
+  runCodeql,
+  BUNDLED_SEMGREP_RULES,
+  defaultExec,
+  type ExternalFinding,
+  type Exec,
+  type ToolRun,
+  type RunOptions,
+} from './external.js';
+export {
+  verifyWithSanitizers,
+  parseSanitizerReport,
+  toWslPath,
+  type Frame,
+  type InputResult,
+  type SanitizerReport,
+  type VerifyOptions,
+  type VerifyResult,
+} from './verify.js';

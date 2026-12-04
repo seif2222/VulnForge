@@ -19,7 +19,15 @@ describe('map command', () => {
         top: 3,
         includeTests: true,
         functionName: 'f',
+        semgrep: false,
+        codeql: false,
+        sarif: [],
       },
+    });
+    expect(
+      parseArgs(['map', '.', '--semgrep', '--codeql', '--sarif', 'a.sarif', '--sarif', 'b.sarif']),
+    ).toMatchObject({
+      flags: { semgrep: true, codeql: true, sarif: ['a.sarif', 'b.sarif'] },
     });
     expect(parseArgs(['map', '--top', '0']).kind).toBe('usage-error');
     expect(parseArgs(['map', '--nope']).kind).toBe('usage-error');
@@ -47,6 +55,55 @@ describe('map command', () => {
       expect(ctx.stdout()).toContain('// CALLER a.c');
       const missing = captureIo();
       expect(await runCli(['map', cwd, '--function', 'zzz'], missing.io)).toBe(2);
+    } finally {
+      rmSync(cwd, { recursive: true, force: true });
+    }
+  });
+});
+
+describe('verify command', () => {
+  it('requires a harness and an input', () => {
+    expect(parseArgs(['verify', '.']).kind).toBe('usage-error');
+    expect(parseArgs(['verify', '.', '--harness', 'h.c']).kind).toBe('usage-error');
+    expect(
+      parseArgs(['verify', 'p', '--harness', 'h.c', '--input', 'a', '--input', 'b', '--wsl']),
+    ).toEqual({
+      kind: 'verify',
+      flags: {
+        path: 'p',
+        harness: 'h.c',
+        inputs: ['a', 'b'],
+        stdin: false,
+        wsl: true,
+        compiler: null,
+        out: 'verify-report.json',
+      },
+    });
+  });
+
+  it('reports a missing compiler without crashing', async () => {
+    const cwd = mkdtempSync(join(tmpdir(), 'vf-verify-cli-'));
+    try {
+      writeFileSync(join(cwd, 'h.c'), 'int main(void) { return 0; }\n');
+      writeFileSync(join(cwd, 'in.txt'), 'x');
+      const captured = captureIo();
+      const code = await runCli(
+        [
+          'verify',
+          cwd,
+          '--harness',
+          'h.c',
+          '--input',
+          join(cwd, 'in.txt'),
+          '--compiler',
+          'no-such-compiler-zz',
+          '--out',
+          join(cwd, 'r.json'),
+        ],
+        captured.io,
+      );
+      expect(code).toBe(2);
+      expect(captured.stderr()).toContain('tool-missing');
     } finally {
       rmSync(cwd, { recursive: true, force: true });
     }
