@@ -1,0 +1,218 @@
+import { mkdirSync } from 'node:fs';
+import { dirname, join, resolve } from 'node:path';
+
+import { defaultExec, type Exec } from './external.js';
+import type { ProjectIndex } from './project-map.js';
+
+export interface Frame {
+  readonly func: string;
+  readonly file: string;
+  readonly line: number;
+}
+
+export interface SanitizerReport {
+  readonly sanitizer: 'address' | 'undefined' | 'leak' | 'none';
+  /** For example heap-buffer-overflow, stack-buffer-overflow, signed-integer-overflow. */
+  readonly kind: string;
+  readonly cwe: string | null;
+  readonly frames: readonly Frame[];
+}
+
+const ASAN_CWE: Record<string, string> = {
+  'heap-buffer-overflow': 'CWE-122',
+  'stack-buffer-overflow': 'CWE-121',
+  'global-buffer-overflow': 'CWE-787',
+  'heap-use-after-free': 'CWE-416',
+  'stack-use-after-return': 'CWE-562',
+  'stack-use-after-scope': 'CWE-416',
+  'double-free': 'CWE-415',
+  'attempting double-free': 'CWE-415',
+  'alloc-dealloc-mismatch': 'CWE-762',
+  'negative-size-param': 'CWE-195',
+  SEGV: 'CWE-476',
+  'memcpy-param-overlap': 'CWE-119',
+};
+
+const UBSAN_CWE: Record<string, string> = {
+  'signed integer overflow': 'CWE-190',
+  'shift exponent': 'CWE-1335',
+  'division by zero': 'CWE-369',
+  'null pointer': 'CWE-476',
+  index: 'CWE-129',
+  'out of bounds': 'CWE-129',
+  'misaligned address': 'CWE-704',
+};
+
+function framesFrom(text: string): Frame[] {
+  const frames: Frame[] = [];
+  const re = /#\d+\s+0x[0-9a-f]+\s+in\s+(\S+)\s+(\S+?):(\d+)/g;
+  for (const m of text.matchAll(re)) {
+    frames.push({ func: m[1] as string, file: m[2] as string, line: Number(m[3]) });
+    if (frames.length >= 8) break;
+  }
+  return frames;
+}
+
+/** Reads AddressSanitizer / UndefinedBehaviorSanitizer / LeakSanitizer text from stderr. */
+export function parseSanitizerReport(stderr: string): SanitizerReport {
+  const asan = /ERROR: AddressSanitizer: (attempting double-free|[A-Za-z-]+)/.exec(stderr);
+  if (asan !== null) {
+    const kind = (asan[1] as string).trim();
+    const key = Object.keys(ASAN_CWE).find((k) => kind.startsWith(k));
+    return {
+      sanitizer: 'address',
+      kind,
+      cwe: key === undefined ? null : (ASAN_CWE[key] as string),
+      frames: framesFrom(stderr),
+    };
+  }
+  const ub = /runtime error: ([^\n]+)/.exec(stderr);
+  if (ub !== null) {
+    const msg = ub[1] as string;
+    const key = Object.keys(UBSAN_CWE).find((k) => msg.includes(k));
+    const loc = /([^\s:]+):(\d+):\d+: runtime error/.exec(stderr);
+    return {
+      sanitizer: 'undefined',
+      kind: msg.slice(0, 120),
+      cwe: key === undefined ? null : (UBSAN_CWE[key] as string),
+      frames: loc === null ? [] : [{ func: '?', file: loc[1] as string, line: Number(loc[2]) }],
+    };
+  }
+  if (/ERROR: LeakSanitizer/.test(stderr)) {
+    return { sanitizer: 'leak', kind: 'memory-leak', cwe: 'CWE-401', frames: framesFrom(stderr) };
+  }
+  return { sanitizer: 'none', kind: 'none', cwe: null, frames: [] };
+}
+
+export interface VerifyOptions {
+  readonly harness: string;
+  /** Input files; each is passed to the harness as argv[1] (or on stdin when `stdin` is true). */
+  readonly inputs: readonly string[];
+  readonly stdin?: boolean;
+  /** Where to build; default `<root>/.vulnforge-verify`. */
+  readonly workDir?: string;
+  readonly exec?: Exec;
+  /** Compiler command, default gcc (g++ when C++ files are present). */
+  readonly compiler?: string;
+  /** Run the compiler and binary through WSL (Windows). Paths are converted to /mnt/<drive>/. */
+  readonly wsl?: boolean;
+  readonly timeoutMs?: number;
+}
+
+export interface InputResult {
+  readonly input: string;
+  readonly exitCode: number | null;
+  readonly timedOut: boolean;
+  readonly report: SanitizerReport;
+}
+
+export interface VerifyResult {
+  readonly status: 'confirmed' | 'not-triggered' | 'build-failed' | 'tool-missing';
+  readonly detail: string;
+  readonly compiled: readonly string[];
+  readonly results: readonly InputResult[];
+  /** Function names from sanitizer frames that are defined in the project. */
+  readonly projectFramesFunctions: readonly string[];
+}
+
+export function toWslPath(p: string): string {
+  const m = /^([A-Za-z]):[\\/](.*)$/.exec(p);
+  return m === null
+    ? p.replace(/\\/g, '/')
+    : `/mnt/${(m[1] as string).toLowerCase()}/${(m[2] as string).replace(/\\/g, '/')}`;
+}
+
+/**
+ * Builds the project sources plus a harness with ASan+UBSan, runs each input, and reports what the
+ * sanitizers saw. A crash proves the bug is reachable with that input. No crash proves nothing.
+ */
+export async function verifyWithSanitizers(
+  root: string,
+  index: ProjectIndex,
+  options: VerifyOptions,
+): Promise<VerifyResult> {
+  const exec = options.exec ?? defaultExec;
+  const work = resolve(options.workDir ?? join(root, '.vulnforge-verify'));
+  mkdirSync(work, { recursive: true });
+  const harness = resolve(root, options.harness);
+  const mapPath = (p: string): string => (options.wsl === true ? toWslPath(p) : p);
+
+  const mainFiles = new Set(
+    index.map.functions.filter((f) => f.name === 'main').map((f) => f.file),
+  );
+  const sources = index.map.files.filter((f) => /\.(c|cc|cpp|cxx)$/i.test(f) && !mainFiles.has(f));
+  const cpp = [...sources, harness].some((f) => /\.(cc|cpp|cxx)$/i.test(f));
+  const compiler = options.compiler ?? (cpp ? 'g++' : 'gcc');
+  const dirs = new Set<string>([root]);
+  for (const f of index.map.files) dirs.add(dirname(resolve(root, f)));
+  const bin = join(work, 'verify-bin');
+  const args = [
+    '-fsanitize=address,undefined',
+    '-fno-omit-frame-pointer',
+    '-fno-sanitize-recover=undefined',
+    '-g',
+    '-O0',
+    ...[...dirs].map((d) => `-I${mapPath(d)}`),
+    ...sources.map((f) => mapPath(resolve(root, f))),
+    mapPath(harness),
+    '-o',
+    mapPath(bin),
+    '-lm',
+  ];
+  const timeoutMs = options.timeoutMs ?? 60_000;
+  const wrap = (cmd: string, a: readonly string[]): [string, readonly string[]] =>
+    options.wsl === true ? ['wsl', [cmd, ...a]] : [cmd, a];
+
+  const [bc, ba] = wrap(compiler, args);
+  const build = await exec(bc, ba, { cwd: root, timeoutMs: 300_000 });
+  if (build.missing) {
+    return {
+      status: 'tool-missing',
+      detail: `${compiler} not found${options.wsl === true ? ' in WSL' : ''}`,
+      compiled: sources,
+      results: [],
+      projectFramesFunctions: [],
+    };
+  }
+  if (build.code !== 0) {
+    return {
+      status: 'build-failed',
+      detail: build.stderr.slice(-600),
+      compiled: sources,
+      results: [],
+      projectFramesFunctions: [],
+    };
+  }
+
+  const results: InputResult[] = [];
+  for (const input of options.inputs) {
+    const abs = resolve(root, input);
+    const [rc, ra] =
+      options.stdin === true
+        ? wrap('sh', ['-c', `${mapPath(bin)} < ${mapPath(abs)}`])
+        : wrap(mapPath(bin), [mapPath(abs)]);
+    const r = await exec(rc, ra, { cwd: work, timeoutMs });
+    results.push({
+      input,
+      exitCode: r.code,
+      timedOut: r.stderr.includes('timed out'),
+      report: parseSanitizerReport(r.stderr),
+    });
+  }
+
+  const known = new Set(index.map.functions.map((f) => f.name));
+  const hit = results.filter((r) => r.report.sanitizer !== 'none' && r.report.sanitizer !== 'leak');
+  const names = [
+    ...new Set(hit.flatMap((r) => r.report.frames.map((f) => f.func)).filter((n) => known.has(n))),
+  ];
+  return {
+    status: hit.length > 0 ? 'confirmed' : 'not-triggered',
+    detail:
+      hit.length > 0
+        ? `${hit.length} of ${results.length} input(s) made a sanitizer fire`
+        : 'no sanitizer error on the given inputs (this does not prove the code is safe)',
+    compiled: sources,
+    results,
+    projectFramesFunctions: names,
+  };
+}

@@ -60,3 +60,52 @@ describe('map command', () => {
     }
   });
 });
+
+describe('verify command', () => {
+  it('requires a harness and an input', () => {
+    expect(parseArgs(['verify', '.']).kind).toBe('usage-error');
+    expect(parseArgs(['verify', '.', '--harness', 'h.c']).kind).toBe('usage-error');
+    expect(
+      parseArgs(['verify', 'p', '--harness', 'h.c', '--input', 'a', '--input', 'b', '--wsl']),
+    ).toEqual({
+      kind: 'verify',
+      flags: {
+        path: 'p',
+        harness: 'h.c',
+        inputs: ['a', 'b'],
+        stdin: false,
+        wsl: true,
+        compiler: null,
+        out: 'verify-report.json',
+      },
+    });
+  });
+
+  it('reports a missing compiler without crashing', async () => {
+    const cwd = mkdtempSync(join(tmpdir(), 'vf-verify-cli-'));
+    try {
+      writeFileSync(join(cwd, 'h.c'), 'int main(void) { return 0; }\n');
+      writeFileSync(join(cwd, 'in.txt'), 'x');
+      const captured = captureIo();
+      const code = await runCli(
+        [
+          'verify',
+          cwd,
+          '--harness',
+          'h.c',
+          '--input',
+          join(cwd, 'in.txt'),
+          '--compiler',
+          'no-such-compiler-zz',
+          '--out',
+          join(cwd, 'r.json'),
+        ],
+        captured.io,
+      );
+      expect(code).toBe(2);
+      expect(captured.stderr()).toContain('tool-missing');
+    } finally {
+      rmSync(cwd, { recursive: true, force: true });
+    }
+  });
+});

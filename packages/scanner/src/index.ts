@@ -24,3 +24,13 @@ export {
   type ToolRun,
   type RunOptions,
 } from './external.js';
+export {
+  verifyWithSanitizers,
+  parseSanitizerReport,
+  toWslPath,
+  type Frame,
+  type InputResult,
+  type SanitizerReport,
+  type VerifyOptions,
+  type VerifyResult,
+} from './verify.js';
