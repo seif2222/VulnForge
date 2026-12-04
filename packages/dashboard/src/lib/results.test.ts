@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import type { AnalysisPayload } from './api.js';
 import type { Report } from './core.js';
-import { dependencyRows, notAnalyzed } from './results.js';
+import { dependencyRows, notAnalyzed, truncationNote } from './results.js';
 
 const report = {
   vulnerabilities: [
@@ -79,5 +79,18 @@ describe('notAnalyzed', () => {
 
   it('is empty before a run', () => {
     expect(notAnalyzed(null)).toEqual([]);
+  });
+});
+
+describe('truncationNote', () => {
+  it('names the cap when the report holds fewer leads than the audit ranked', () => {
+    expect(truncationNote(29, 20)).toBe(
+      'this report lists the top 20 of 29 ranked leads; rerun the audit with --top 29 to include the rest',
+    );
+  });
+
+  it('says nothing when every ranked lead is listed', () => {
+    expect(truncationNote(20, 20)).toBeNull();
+    expect(truncationNote(0, 0)).toBeNull();
   });
 });

@@ -87,14 +87,33 @@ function is not code that ships: the folders `test`, `tests`, `testing`,
 and `benchmarks`, and the files `test_*.c`, `harness_*.c`, `*_harness.c`,
 `*_afl.c`, `fuzz_*.c`, `example.c` and `demo.c` (any C/C++ extension).
 `--include-tests` puts them back. `vulnforge audit` prints the file and function
-counts it mapped, so the difference is visible in the run itself.
+counts it mapped, so the difference is visible in the run itself. The folders
+`harness` and `harnesses` are skipped for the same reason.
+
+A printf-style call is a lead only when its format argument is not a string
+literal. `printf("done %d\n", n)` cannot be a format-string bug on its own, so
+it is not counted; `printf(fmt, n)` is. This applies to `printf`, `fprintf`,
+`snprintf` and `syslog`, each with the format in the argument position the C
+standard gives it.
 
 ## In the dashboard
 
-`vulnforge dashboard --audit <file>` renders an audit JSON as the first screen:
-the counts, then the Forge-only table and the known-to-osv.dev table, each row
-with its ranker score, its Forge score and its label. It reads the file only, so
-no scan runs, no model loads and nothing is sent anywhere.
+The Results tab shows both sides of a project in one place: the osv.dev
+advisories for its dependencies, and the source leads the audit ranked, split
+into Forge-only and known-to-osv.dev, each row with its ranker score, its Forge
+score and its label. Two chips above them say whether the dependency scan and
+the source audit each ran, and a not-analyzed panel names every analysis that
+was skipped with the reason the server gave, such as "no package.json,
+package-lock.json or requirements.txt found" or "no C/C++ sources under this
+path; the source audit reads C and C++ only". A project with one side analyzed
+never looks like the other side found nothing.
+
+The audit writes only its top N ranked leads into the report (`--top`, default
+20). When it ranked more than the report holds, the Results screen says how many
+are listed and how to get the rest.
+
+`vulnforge dashboard --audit <file>` opens an audit JSON as the first screen
+instead of waiting for a scan:
 
 ```
 vulnforge audit C:\targets\tomlc99 --top 10 --out audit
@@ -103,8 +122,8 @@ vulnforge dashboard --audit audit.json
 
 The two labels in the dashboard are the same coverage facts as in the CLI, not
 severities: `FORGE-ONLY` means osv.dev has no advisory naming that function,
-`OSV-KNOWN` means one does. Without `--audit`, the dashboard behaves as before
-and the Audit Report tab says how to produce a file.
+`OSV-KNOWN` means one does. Without `--audit`, the Results tab fills in as
+soon as a scan finishes.
 
 ## Getting the Forge model score without loading the laptop
 

@@ -58,3 +58,33 @@ describe('project map test and harness exclusion', () => {
     ]);
   });
 });
+
+const fmtDir = mkdtempSync(join(tmpdir(), 'vf-fmt-'));
+afterAll(() => rmSync(fmtDir, { recursive: true, force: true }));
+writeFileSync(
+  join(fmtDir, 'fmt.c'),
+  [
+    '#include <stdio.h>',
+    'void literal_format(void) { printf("done %d\\n", 1); }',
+    'void variable_format(const char *fmt) { printf(fmt, 1); }',
+    'void literal_fprintf(FILE *f) { fprintf(f, "done\\n"); }',
+    'void variable_fprintf(FILE *f, const char *fmt) { fprintf(f, fmt, 1); }',
+    '',
+  ].join('\n'),
+);
+
+describe('format string leads', () => {
+  const index = buildProjectIndex(fmtDir);
+  const sinksFor = (name: string): string[] =>
+    (index.map.functions.find((f) => f.name === name)?.sinks ?? []).map((s) => s.cwe);
+
+  it('drops a call whose format argument is a literal', () => {
+    expect(sinksFor('literal_format')).toEqual([]);
+    expect(sinksFor('literal_fprintf')).toEqual([]);
+  });
+
+  it('keeps a call whose format argument is not a literal', () => {
+    expect(sinksFor('variable_format')).toEqual(['CWE-134']);
+    expect(sinksFor('variable_fprintf')).toEqual(['CWE-134']);
+  });
+});

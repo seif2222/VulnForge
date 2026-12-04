@@ -201,7 +201,7 @@ export function parseAuditReport(value: unknown): AuditParse {
   };
 }
 
-export type AuditLabel = 'FORGE-ONLY' | 'OSV-KNOWN';
+export type AuditLabel = 'FORGE-ONLY' | 'OSV-KNOWN' | 'UNCHECKED';
 
 /**
  * The label Saif reads in the lead list: OSV-KNOWN means osv.dev has an advisory
@@ -209,18 +209,23 @@ export type AuditLabel = 'FORGE-ONLY' | 'OSV-KNOWN';
  * statement about osv.dev coverage, never a claim that the bug is new or real.
  */
 export function findingLabel(finding: AuditFinding): AuditLabel {
-  return finding.osv.status === 'known' ? 'OSV-KNOWN' : 'FORGE-ONLY';
+  if (finding.osv.status === 'known') return 'OSV-KNOWN';
+  if (finding.osv.status === 'not-in-osv') return 'FORGE-ONLY';
+  return 'UNCHECKED';
 }
 
 export interface AuditSplit {
   readonly osvKnown: readonly AuditFinding[];
   readonly forgeOnly: readonly AuditFinding[];
+  /** osv.dev was never asked about these, so they are not a Forge-only claim. */
+  readonly unchecked: readonly AuditFinding[];
 }
 
 export function splitFindings(findings: readonly AuditFinding[]): AuditSplit {
   return {
     osvKnown: findings.filter((finding) => findingLabel(finding) === 'OSV-KNOWN'),
     forgeOnly: findings.filter((finding) => findingLabel(finding) === 'FORGE-ONLY'),
+    unchecked: findings.filter((finding) => findingLabel(finding) === 'UNCHECKED'),
   };
 }
 

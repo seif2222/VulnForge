@@ -62,3 +62,14 @@ export function notAnalyzed(analysis: AnalysisPayload | null): readonly NotAnaly
   }
   return out;
 }
+
+/**
+ * The audit writes only the top N ranked leads into its report. Name the cap
+ * instead of letting the shorter table look like the whole result.
+ */
+export function truncationNote(ranked: number, listed: number): string | null {
+  if (listed >= ranked) {
+    return null;
+  }
+  return `this report lists the top ${String(listed)} of ${String(ranked)} ranked leads; rerun the audit with --top ${String(ranked)} to include the rest`;
+}

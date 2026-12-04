@@ -9,14 +9,14 @@ import {
 } from '../lib/audit.js';
 import type { AnalysisPayload } from '../lib/api.js';
 import type { Report } from '../lib/core.js';
-import { dependencyRows, notAnalyzed, type DependencyRow } from '../lib/results.js';
+import { dependencyRows, notAnalyzed, truncationNote, type DependencyRow } from '../lib/results.js';
 import type { AuditState } from '../lib/useAudit.js';
 
 function LabelBadge(props: { readonly finding: AuditFinding }): ReactElement {
   const label = findingLabel(props.finding);
-  return (
-    <span className={`badge ${label === 'OSV-KNOWN' ? 'osv-known' : 'forge-only'}`}>{label}</span>
-  );
+  const tone =
+    label === 'OSV-KNOWN' ? 'osv-known' : label === 'FORGE-ONLY' ? 'forge-only' : 'unchecked';
+  return <span className={`badge ${tone}`}>{label}</span>;
 }
 
 function SeverityBadge(props: { readonly severity: string }): ReactElement {
@@ -170,6 +170,8 @@ export function ResultsScreen(props: {
   const source = audit.report;
   const rows = dependencyRows(report);
   const skipped = notAnalyzed(analysis);
+  const truncation =
+    source === null ? null : truncationNote(source.summary.leads, source.findings.length);
 
   if (audit.phase === 'loading' && report === null) {
     return <div className="empty">loading results…</div>;
@@ -225,6 +227,7 @@ export function ResultsScreen(props: {
           </div>
         </div>
         {source === null ? null : <SourceHeader report={source} />}
+        {truncation === null ? null : <p className="muted mono">{truncation}</p>}
         {report === null ? null : (
           <p className="muted mono">
             dependency scan: {report.meta.projectName} · {report.meta.ecosystem} ·{' '}
@@ -266,6 +269,16 @@ export function ResultsScreen(props: {
           }
         />
       </section>
+
+      {split === null || split.unchecked.length === 0 ? null : (
+        <section className="panel">
+          <h2>source leads, osv.dev did not check ({split.unchecked.length})</h2>
+          <p className="muted mono">
+            osv.dev was not asked about these functions, so nothing here is a Forge-only claim.
+          </p>
+          <SourceTable findings={split.unchecked} empty="none" />
+        </section>
+      )}
 
       <section className="panel">
         <h2>not analyzed</h2>

@@ -113,14 +113,15 @@ describe('labels and split', () => {
   );
   const findings = parsed.ok ? parsed.report.findings : [];
 
-  it('labels known functions OSV-KNOWN and everything else FORGE-ONLY', () => {
-    expect(findings.map(findingLabel)).toEqual(['FORGE-ONLY', 'OSV-KNOWN', 'FORGE-ONLY']);
+  it('labels known functions OSV-KNOWN, answered ones FORGE-ONLY, the rest UNCHECKED', () => {
+    expect(findings.map(findingLabel)).toEqual(['FORGE-ONLY', 'OSV-KNOWN', 'UNCHECKED']);
   });
 
-  it('splits the lead list into the two sections', () => {
+  it('splits the lead list into the three sections', () => {
     const split = splitFindings(findings);
     expect(split.osvKnown.map((f) => f.function)).toEqual(['parse_ext']);
-    expect(split.forgeOnly.map((f) => f.function)).toEqual(['copy_into', 'unchecked_one']);
+    expect(split.forgeOnly.map((f) => f.function)).toEqual(['copy_into']);
+    expect(split.unchecked.map((f) => f.function)).toEqual(['unchecked_one']);
   });
 
   it('prints scores with two decimals', () => {
