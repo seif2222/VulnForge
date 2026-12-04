@@ -28,7 +28,8 @@
   },
   "dependencies": {
     "@vulnforge/core": "workspace:*",
-    "@vulnforge/forge": "workspace:*"
+    "@vulnforge/forge": "workspace:*",
+    "@vulnforge/scanner": "workspace:*"
   },
   "devDependencies": {
     "@types/node": "^26.6.4",
