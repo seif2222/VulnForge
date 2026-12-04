@@ -35,6 +35,9 @@ export interface MapFlags {
   readonly semgrep: boolean;
   readonly codeql: boolean;
   readonly sarif: readonly string[];
+  readonly forge: boolean;
+  readonly forgeTop: number;
+  readonly forgeContext: boolean;
 }
 
 export interface VerifyFlags {
@@ -155,21 +158,36 @@ export function parseArgs(argv: readonly string[]): ParsedArgs {
     let semgrep = false;
     let codeql = false;
     const sarif: string[] = [];
+    let forge = false;
+    let forgeTop = 20;
+    let forgeContext = false;
     for (let i = 0; i < rest.length; i++) {
       const arg = rest[i] as string;
-      if (arg === '--out' || arg === '--top' || arg === '--function' || arg === '--sarif') {
+      if (
+        arg === '--out' ||
+        arg === '--top' ||
+        arg === '--function' ||
+        arg === '--sarif' ||
+        arg === '--forge-top'
+      ) {
         const value = rest[++i];
         if (value === undefined || value.trim() === '' || value.startsWith('--'))
           return usageError(`${arg} needs a value`);
         if (arg === '--out') out = value;
         else if (arg === '--function') functionName = value;
         else if (arg === '--sarif') sarif.push(value);
-        else {
+        else if (arg === '--forge-top') {
+          forgeTop = Number.parseInt(value, 10);
+          if (!Number.isInteger(forgeTop) || forgeTop < 1)
+            return usageError('--forge-top needs a positive number');
+        } else {
           top = Number.parseInt(value, 10);
           if (!Number.isInteger(top) || top < 1) return usageError('--top needs a positive number');
         }
       } else if (arg === '--include-tests') includeTests = true;
       else if (arg === '--semgrep') semgrep = true;
+      else if (arg === '--forge') forge = true;
+      else if (arg === '--forge-context') forgeContext = true;
       else if (arg === '--codeql') codeql = true;
       else if (arg.startsWith('-')) return usageError(`unknown map flag: ${arg}`);
       else if (hasPath) return usageError('map takes one project path');
@@ -180,7 +198,19 @@ export function parseArgs(argv: readonly string[]): ParsedArgs {
     }
     return {
       kind: 'map',
-      flags: { path, out, top, includeTests, functionName, semgrep, codeql, sarif },
+      flags: {
+        path,
+        out,
+        top,
+        includeTests,
+        functionName,
+        semgrep,
+        codeql,
+        sarif,
+        forge,
+        forgeTop,
+        forgeContext,
+      },
     };
   }
   if (first === 'source') {

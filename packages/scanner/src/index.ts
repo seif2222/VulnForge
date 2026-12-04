@@ -34,3 +34,12 @@ export {
   type VerifyOptions,
   type VerifyResult,
 } from './verify.js';
+export {
+  scoreLeadsWithForge,
+  assertLoopbackEndpoint,
+  FORGE_CONTRACT,
+  type ForgeScore,
+  type ForgeScoreOptions,
+  type ForgeScoreResult,
+  type ScoredLead,
+} from './forge-score.js';
