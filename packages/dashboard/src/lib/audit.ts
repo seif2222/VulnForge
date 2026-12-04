@@ -1,0 +1,230 @@
+/**
+ * The audit report (`vulnforge.audit/2`) the scanner writes: the project map plus
+ * ranked leads, each carrying its osv.dev status and its Forge model score. The
+ * dashboard parses it defensively - it is a file on disk, not a response the
+ * server validated against a schema.
+ */
+
+export type AuditOsvState = 'known' | 'not-in-osv' | 'unchecked';
+
+export interface AuditOsvMatch {
+  readonly id: string;
+  readonly url: string;
+  readonly why: string;
+}
+
+export interface AuditOsvStatus {
+  readonly status: AuditOsvState;
+  readonly matches: readonly AuditOsvMatch[];
+}
+
+export interface AuditForgeScore {
+  readonly score: number;
+  readonly candidate: boolean;
+}
+
+export interface AuditFinding {
+  readonly rank: number;
+  readonly status: string;
+  readonly file: string;
+  readonly line: number;
+  readonly function: string;
+  /** Ranker score: static evidence only. */
+  readonly score: number;
+  readonly cwes: readonly string[];
+  readonly rootCause: string;
+  readonly evidence: readonly string[];
+  /** Model score, present only when a Forge pass ran (endpoint or scores file). */
+  readonly forge: AuditForgeScore | null;
+  readonly osv: AuditOsvStatus;
+}
+
+export interface AuditSummary {
+  readonly files: number;
+  readonly functions: number;
+  readonly callEdges: number;
+  readonly leads: number;
+  readonly fuzzed: number;
+  readonly confirmed: number;
+  readonly knownToOsv: number;
+  readonly forgeOnly: number;
+}
+
+export interface AuditTool {
+  readonly tool: string;
+  readonly status: string;
+  readonly detail: string;
+}
+
+export interface AuditForgeInfo {
+  readonly status: string;
+  readonly modelId: string | null;
+  readonly source: 'endpoint' | 'file';
+}
+
+export interface AuditOsvInfo {
+  readonly status: string;
+  readonly detail: string | null;
+  readonly advisories: number;
+}
+
+export interface AuditReport {
+  readonly schema: 'vulnforge.audit/2';
+  readonly root: string;
+  readonly summary: AuditSummary;
+  readonly tools: readonly AuditTool[];
+  readonly forge: AuditForgeInfo;
+  readonly osv: AuditOsvInfo | null;
+  readonly findings: readonly AuditFinding[];
+  readonly notes: readonly string[];
+}
+
+export type AuditParse =
+  | { readonly ok: true; readonly report: AuditReport }
+  | { readonly ok: false; readonly reason: string };
+
+export const AUDIT_SCHEMA = 'vulnforge.audit/2';
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+function num(value: unknown, fallback = 0): number {
+  return typeof value === 'number' && Number.isFinite(value) ? value : fallback;
+}
+
+function str(value: unknown, fallback = ''): string {
+  return typeof value === 'string' ? value : fallback;
+}
+
+function strList(value: unknown): readonly string[] {
+  return Array.isArray(value)
+    ? value.filter((item): item is string => typeof item === 'string')
+    : [];
+}
+
+function osvStatus(value: unknown): AuditOsvStatus {
+  if (!isRecord(value)) {
+    return { status: 'unchecked', matches: [] };
+  }
+  const status = value['status'];
+  const matches = Array.isArray(value['matches'])
+    ? value['matches'].filter(isRecord).map((match) => ({
+        id: str(match['id']),
+        url: str(match['url']),
+        why: str(match['why']),
+      }))
+    : [];
+  return {
+    status: status === 'known' || status === 'not-in-osv' ? status : 'unchecked',
+    matches,
+  };
+}
+
+function parseFinding(value: Record<string, unknown>): AuditFinding {
+  const forge = isRecord(value['forge'])
+    ? { score: num(value['forge']['score']), candidate: value['forge']['candidate'] === true }
+    : null;
+  return {
+    rank: num(value['rank']),
+    status: str(value['status'], 'lead'),
+    file: str(value['file']),
+    line: num(value['line']),
+    function: str(value['function']),
+    score: num(value['score']),
+    cwes: strList(value['cwes']),
+    rootCause: str(value['rootCause']),
+    evidence: strList(value['evidence']),
+    forge,
+    osv: osvStatus(value['osv']),
+  };
+}
+
+/** Parses a candidate audit report; a wrong schema is reported, never rendered. */
+export function parseAuditReport(value: unknown): AuditParse {
+  if (!isRecord(value)) {
+    return { ok: false, reason: 'the file is not a JSON object' };
+  }
+  const schema = value['schema'];
+  if (schema !== AUDIT_SCHEMA) {
+    const found = typeof schema === 'string' ? schema : 'none';
+    return { ok: false, reason: `expected schema ${AUDIT_SCHEMA}, found ${found}` };
+  }
+  const rawFindings = value['findings'];
+  if (!Array.isArray(rawFindings)) {
+    return { ok: false, reason: 'the report has no findings array' };
+  }
+  const summary = isRecord(value['summary']) ? value['summary'] : {};
+  const forge = isRecord(value['forge']) ? value['forge'] : {};
+  const osv = isRecord(value['osv'])
+    ? {
+        status: str(value['osv']['status'], 'skipped'),
+        detail: typeof value['osv']['detail'] === 'string' ? value['osv']['detail'] : null,
+        advisories: num(value['osv']['advisories']),
+      }
+    : null;
+  const findings = rawFindings
+    .filter(isRecord)
+    .map(parseFinding)
+    .sort((a, b) => a.rank - b.rank);
+  return {
+    ok: true,
+    report: {
+      schema: AUDIT_SCHEMA,
+      root: str(value['root']),
+      summary: {
+        files: num(summary['files']),
+        functions: num(summary['functions']),
+        callEdges: num(summary['callEdges']),
+        leads: num(summary['leads']),
+        fuzzed: num(summary['fuzzed']),
+        confirmed: num(summary['confirmed']),
+        knownToOsv: num(summary['knownToOsv']),
+        forgeOnly: num(summary['forgeOnly']),
+      },
+      tools: Array.isArray(value['tools'])
+        ? value['tools'].filter(isRecord).map((tool) => ({
+            tool: str(tool['tool']),
+            status: str(tool['status']),
+            detail: str(tool['detail']),
+          }))
+        : [],
+      forge: {
+        status: str(forge['status'], 'skipped'),
+        modelId: typeof forge['modelId'] === 'string' ? forge['modelId'] : null,
+        source: forge['source'] === 'file' ? 'file' : 'endpoint',
+      },
+      osv,
+      findings,
+      notes: strList(value['notes']),
+    },
+  };
+}
+
+export type AuditLabel = 'FORGE-ONLY' | 'OSV-KNOWN';
+
+/**
+ * The label Saif reads in the lead list: OSV-KNOWN means osv.dev has an advisory
+ * that names this function; FORGE-ONLY means it has none. Forge-only is a
+ * statement about osv.dev coverage, never a claim that the bug is new or real.
+ */
+export function findingLabel(finding: AuditFinding): AuditLabel {
+  return finding.osv.status === 'known' ? 'OSV-KNOWN' : 'FORGE-ONLY';
+}
+
+export interface AuditSplit {
+  readonly osvKnown: readonly AuditFinding[];
+  readonly forgeOnly: readonly AuditFinding[];
+}
+
+export function splitFindings(findings: readonly AuditFinding[]): AuditSplit {
+  return {
+    osvKnown: findings.filter((finding) => findingLabel(finding) === 'OSV-KNOWN'),
+    forgeOnly: findings.filter((finding) => findingLabel(finding) === 'FORGE-ONLY'),
+  };
+}
+
+/** Two decimals, the way the CLI prints scores. */
+export function formatScore(score: number): string {
+  return score.toFixed(2);
+}

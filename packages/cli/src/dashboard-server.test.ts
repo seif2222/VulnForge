@@ -264,6 +264,100 @@ describe('dashboard server: status and report routes', () => {
   });
 });
 
+describe('dashboard server: audit report route', () => {
+  const auditReport = {
+    schema: 'vulnforge.audit/2',
+    root: 'C:/targets/tomlc99',
+    summary: {
+      files: 7,
+      functions: 103,
+      callEdges: 240,
+      leads: 2,
+      fuzzed: 0,
+      confirmed: 0,
+      knownToOsv: 1,
+      forgeOnly: 1,
+    },
+    tools: [],
+    forge: { status: 'file', modelId: 'forge-v2', source: 'file' },
+    osv: { status: 'checked', detail: null, advisories: 0 },
+    findings: [
+      {
+        rank: 1,
+        status: 'lead',
+        file: 'src/toml.c',
+        line: 42,
+        function: 'toml_parse',
+        score: 9.1,
+        cwes: ['CWE-787'],
+        rootCause: 'copy into fixed buffer',
+        evidence: [],
+        forge: { score: 1.2, candidate: true },
+        osv: { status: 'not-in-osv', matches: [] },
+      },
+    ],
+    notes: [],
+  };
+
+  it('/audit.json serves the audit report given at startup, verbatim', async () => {
+    const auditPath = join(workDir, 'audit.json');
+    writeFileSync(auditPath, JSON.stringify(auditReport));
+    const withAudit = await startDashboardServer({
+      port: 0,
+      auditPath,
+      assetsRoot,
+      toolVersion: '0.1.0-test',
+      aiAvailable: false,
+    });
+    try {
+      const res = await fetch(`http://127.0.0.1:${withAudit.port}/audit.json`);
+      expect(res.status).toBe(200);
+      expect(await res.json()).toEqual(auditReport);
+      const status = (await (
+        await fetch(`http://127.0.0.1:${withAudit.port}/api/status`)
+      ).json()) as { capabilities: { audit: boolean } };
+      expect(status.capabilities.audit).toBe(true);
+    } finally {
+      await withAudit.close();
+    }
+  });
+
+  it('/audit.json 404s when no audit report was given', async () => {
+    const res = await fetch(`${base}/audit.json`);
+    expect(res.status).toBe(404);
+    const status = (await (await fetch(`${base}/api/status`)).json()) as {
+      capabilities: { audit: boolean };
+    };
+    expect(status.capabilities.audit).toBe(false);
+  });
+
+  it('refuses to boot when the file is not an audit report', async () => {
+    const notAudit = join(workDir, 'not-audit.json');
+    writeFileSync(notAudit, JSON.stringify(fixtureReport));
+    await expect(
+      startDashboardServer({
+        port: 0,
+        auditPath: notAudit,
+        assetsRoot,
+        toolVersion: '0.1.0-test',
+        aiAvailable: false,
+      }),
+    ).rejects.toMatchObject({ code: 'invalid-audit' });
+  });
+
+  it('refuses to boot when the audit file cannot be read', async () => {
+    await expect(
+      startDashboardServer({
+        port: 0,
+        auditPath: join(workDir, 'missing-audit.json'),
+        assetsRoot,
+        toolVersion: '0.1.0-test',
+        aiAvailable: false,
+      }),
+    ).rejects.toMatchObject({ code: 'audit-unreadable' });
+  });
+});
+
 describe('dashboard server: scan route', () => {
   it('caps the scan body at 64 KiB', async () => {
     const res = await fetch(`${base}/api/scan`, {

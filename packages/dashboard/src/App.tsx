@@ -1,12 +1,14 @@
-import { useEffect, useState, type ReactElement } from 'react';
+import { useEffect, useRef, useState, type ReactElement } from 'react';
 
 import { SakugaToast } from './components/Sakuga.js';
 import { ClickFX } from './components/ClickFX.js';
 import { ForgeDock } from './components/ForgeDock.js';
 import { Intro } from './components/Intro.js';
+import { useAudit } from './lib/useAudit.js';
 import { useScan } from './lib/useScan.js';
 import { AgentScreen } from './screens/AgentScreen.js';
 import { AnalyticsScreen } from './screens/AnalyticsScreen.js';
+import { AuditScreen } from './screens/AuditScreen.js';
 import { FindingsScreen } from './screens/FindingsScreen.js';
 import { HistoryScreen } from './screens/HistoryScreen.js';
 import { LiveMonitorScreen } from './screens/LiveMonitorScreen.js';
@@ -21,6 +23,7 @@ const TABS = [
   { id: 'analytics', label: 'Analytics' },
   { id: 'new-scan', label: 'Start New Scan' },
   { id: 'findings', label: 'Findings Explorer' },
+  { id: 'audit', label: 'Audit Report' },
   { id: 'tree', label: 'Dependency Tree' },
   { id: 'agent', label: 'AI Agent' },
   { id: 'history', label: 'Scan History' },
@@ -71,6 +74,13 @@ const ICONS: Record<TabId, ReactElement> = {
       <path d="M8 10.8v.2" />
     </svg>
   ),
+  audit: (
+    <svg {...ICON_PROPS}>
+      <circle cx="7.1" cy="7.1" r="4.6" />
+      <path d="M10.6 10.6 14 14" />
+      <path d="M7.1 5.2v2M7.1 9v.2" />
+    </svg>
+  ),
   tree: (
     <svg {...ICON_PROPS}>
       <circle cx="4" cy="4" r="1.9" />
@@ -116,6 +126,16 @@ export function App() {
   const [entered, setEntered] = useState(false);
   const [tab, setTab] = useState<TabId>('overview');
   const session = useScan();
+  const audit = useAudit();
+  // `vulnforge dashboard --audit report.json` means "show me this report": skip the
+  // intro and land on the audit view. Runs once, so a later tab click sticks.
+  const auditOpened = useRef(false);
+  useEffect(() => {
+    if (audit.phase !== 'ready' || auditOpened.current) return;
+    auditOpened.current = true;
+    setEntered(true);
+    setTab('audit');
+  }, [audit.phase]);
   useEffect(() => {
     if (session.ui.state === 'completed' && session.ui.target !== null) {
       setTab('findings');
@@ -191,6 +211,8 @@ export function App() {
           <NewScanScreen session={session} />
         ) : tab === 'findings' ? (
           <FindingsScreen session={session} />
+        ) : tab === 'audit' ? (
+          <AuditScreen audit={audit} />
         ) : tab === 'tree' ? (
           <TreeScreen session={session} />
         ) : tab === 'agent' ? (

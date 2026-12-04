@@ -162,3 +162,148 @@ export async function scoreLeadsWithForge(
     skipped,
   };
 }
+
+/** One score written by a batch run (Colab, or a CPU box) instead of a live endpoint. */
+export interface ForgeScoreEntry {
+  /** `<file>:<function>:<startLine>`, the id `vulnforge map` gives the function. */
+  readonly functionId: string | null;
+  readonly file: string;
+  readonly function: string;
+  /** logit(yes) - logit(no). Not a probability. */
+  readonly score: number;
+}
+
+/** A scores file: what a batch run produced, and which model produced it. */
+export interface ForgeScoreFile {
+  readonly modelId: string | null;
+  readonly adapterSha256: string | null;
+  readonly scores: readonly ForgeScoreEntry[];
+}
+
+/** A scores file that cannot be used as written. Names the entry, never guesses. */
+export class ForgeScoreFileError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = 'ForgeScoreFileError';
+  }
+}
+
+function normalisePath(value: string): string {
+  return value.replace(/\\/g, '/').replace(/^\.\//, '');
+}
+
+/**
+ * Reads a scores file. Only a function name and a finite score are required per
+ * entry; the id and file are optional, so a hand-written file still works.
+ */
+export function parseForgeScoreFile(text: string): ForgeScoreFile {
+  let payload: unknown;
+  try {
+    payload = JSON.parse(text);
+  } catch (error) {
+    throw new ForgeScoreFileError(
+      `not JSON: ${error instanceof Error ? error.message : 'parse failed'}`,
+    );
+  }
+  if (typeof payload !== 'object' || payload === null || Array.isArray(payload)) {
+    throw new ForgeScoreFileError('the file must be a JSON object');
+  }
+  const record = payload as Record<string, unknown>;
+  const rawScores = record['scores'];
+  if (!Array.isArray(rawScores) || rawScores.length === 0) {
+    throw new ForgeScoreFileError('"scores" must be a non-empty array');
+  }
+  const scores: ForgeScoreEntry[] = [];
+  rawScores.forEach((item, index) => {
+    if (typeof item !== 'object' || item === null || Array.isArray(item)) {
+      throw new ForgeScoreFileError(`scores[${index}] is not an object`);
+    }
+    const entry = item as Record<string, unknown>;
+    const name = entry['function'];
+    const score = entry['score'];
+    if (typeof name !== 'string' || name === '') {
+      throw new ForgeScoreFileError(`scores[${index}] has no function name`);
+    }
+    if (typeof score !== 'number' || !Number.isFinite(score)) {
+      throw new ForgeScoreFileError(`scores[${index}] has no finite score`);
+    }
+    scores.push({
+      functionId:
+        typeof entry['functionId'] === 'string' && entry['functionId'] !== ''
+          ? entry['functionId']
+          : null,
+      file: typeof entry['file'] === 'string' ? normalisePath(entry['file']) : '',
+      function: name,
+      score,
+    });
+  });
+  return {
+    modelId: typeof record['modelId'] === 'string' ? record['modelId'] : null,
+    adapterSha256: typeof record['adapterSha256'] === 'string' ? record['adapterSha256'] : null,
+    scores,
+  };
+}
+
+export interface AppliedForgeScores {
+  readonly leads: readonly ScoredLead[];
+  /** Leads that received a score. */
+  readonly matched: number;
+  /** Entries that matched no lead, as `file:function`: a stale or wrong-project file. */
+  readonly unused: readonly string[];
+}
+
+/**
+ * Attaches imported scores to leads: by function id first, then file and name,
+ * then the name alone when the file holds exactly one entry for it. A lead with
+ * no entry stays unscored rather than borrowing someone else's number.
+ */
+export function applyForgeScores(
+  leads: readonly Lead[],
+  file: ForgeScoreFile,
+  threshold = 0,
+): AppliedForgeScores {
+  const byId = new Map<string, ForgeScoreEntry>();
+  const byFileAndName = new Map<string, ForgeScoreEntry>();
+  const byName = new Map<string, ForgeScoreEntry[]>();
+  for (const entry of file.scores) {
+    if (entry.functionId !== null) byId.set(entry.functionId, entry);
+    if (entry.file !== '') byFileAndName.set(`${entry.file}|${entry.function}`, entry);
+    const list = byName.get(entry.function) ?? [];
+    list.push(entry);
+    byName.set(entry.function, list);
+  }
+
+  const used = new Set<ForgeScoreEntry>();
+  let matched = 0;
+  const scored: ScoredLead[] = leads.map((lead) => {
+    const named = byName.get(lead.name);
+    const entry =
+      byId.get(lead.functionId) ??
+      byFileAndName.get(`${normalisePath(lead.file)}|${lead.name}`) ??
+      (named !== undefined && named.length === 1 ? named[0] : undefined);
+    if (entry === undefined) {
+      return { ...lead, forge: null, finalScore: lead.score };
+    }
+    used.add(entry);
+    matched += 1;
+    const forge: ForgeScore = {
+      score: entry.score,
+      candidate: entry.score >= threshold,
+      modelId: file.modelId ?? 'imported-forge-scores',
+      adapterSha256: file.adapterSha256 ?? '',
+    };
+    return { ...lead, forge, finalScore: finalScoreOf(lead, forge) };
+  });
+
+  const unused = file.scores
+    .filter((entry) => !used.has(entry))
+    .map((entry) => `${entry.file === '' ? '?' : entry.file}:${entry.function}`);
+
+  return {
+    leads: scored.sort(
+      (a, b) => b.finalScore - a.finalScore || a.file.localeCompare(b.file) || a.line - b.line,
+    ),
+    matched,
+    unused,
+  };
+}

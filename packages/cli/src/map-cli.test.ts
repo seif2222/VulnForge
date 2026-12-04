@@ -341,6 +341,61 @@ describe('audit command', () => {
       rmSync(cwd, { recursive: true, force: true });
     }
   });
+
+  it('imports a scores file written by a batch run', async () => {
+    const cwd = mkdtempSync(join(tmpdir(), 'vf-audit-cli-scores-'));
+    try {
+      writeFileSync(
+        join(cwd, 'a.c'),
+        'int go(const char *s) { char b[8]; strcpy(b, s); return 0; }\n',
+      );
+      writeFileSync(
+        join(cwd, 'scores.json'),
+        JSON.stringify({
+          modelId: 'forge-file-model',
+          scores: [{ function: 'go', file: 'a.c', score: 2.25 }],
+        }),
+      );
+      const captured = captureIo({ cwd });
+      const http: OsvHttp = {
+        queryBatch: () => Promise.resolve([]),
+        queryPackage: () => Promise.resolve([]),
+      };
+      expect(
+        await runCli(
+          ['audit', '.', '--out', join(cwd, 'rep'), '--forge-scores', 'scores.json'],
+          captured.io,
+          { http },
+        ),
+      ).toBe(0);
+      expect(captured.stdout()).toContain('forge 2.25');
+      const json = JSON.parse(readFileSync(join(cwd, 'rep.json'), 'utf8')) as {
+        forge: { source: string };
+      };
+      expect(json.forge.source).toBe('file');
+    } finally {
+      rmSync(cwd, { recursive: true, force: true });
+    }
+  });
+
+  it('refuses a scores file it cannot use, and mixing it with --forge', async () => {
+    const cwd = mkdtempSync(join(tmpdir(), 'vf-audit-cli-badscores-'));
+    try {
+      writeFileSync(
+        join(cwd, 'a.c'),
+        'int go(const char *s) { char b[8]; strcpy(b, s); return 0; }\n',
+      );
+      writeFileSync(join(cwd, 'bad.json'), '{"scores":[{"function":"go"}]}');
+      const captured = captureIo({ cwd });
+      expect(await runCli(['audit', '.', '--forge-scores', 'bad.json'], captured.io)).toBe(2);
+      expect(captured.stderr()).toContain('cannot use bad.json');
+      expect(parseArgs(['audit', '.', '--forge', '--forge-scores', 'x.json']).kind).toBe(
+        'usage-error',
+      );
+    } finally {
+      rmSync(cwd, { recursive: true, force: true });
+    }
+  });
 });
 
 describe('empty or missing project path', () => {

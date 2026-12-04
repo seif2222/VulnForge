@@ -97,7 +97,21 @@ describe('parseArgs', () => {
     expect(parseArgs(['--version'])).toEqual({ kind: 'version' });
     expect(parseArgs(['dashboard'])).toEqual({
       kind: 'dashboard',
-      flags: { command: 'dashboard', reportPath: null, port: null, quiet: false },
+      flags: { command: 'dashboard', reportPath: null, auditPath: null, port: null, quiet: false },
+    });
+    expect(parseArgs(['dashboard', '--audit', 'audit.json', '--port', '5000'])).toEqual({
+      kind: 'dashboard',
+      flags: {
+        command: 'dashboard',
+        reportPath: null,
+        auditPath: 'audit.json',
+        port: 5000,
+        quiet: false,
+      },
+    });
+    expect(parseArgs(['dashboard', '--audit'])).toEqual({
+      kind: 'usage-error',
+      message: '--audit needs a path to an audit JSON file',
     });
     expect(parseArgs(['ui'])).toEqual({
       kind: 'ui',

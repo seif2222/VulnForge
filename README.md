@@ -115,6 +115,7 @@ with `--ecosystem npm` or `--ecosystem pypi`.
 | `--ignore <id>` / `--ignore-file <file>` | Apply suppression rules; default file `.vulnforgeignore`.                                                                                                                                           |
 | `--explain` / `--suggest`                | Request optional Forge text / merge AI suggestions.                                                                                                                                                 |
 | `dashboard --port <n>`                   | Change the dashboard port; `0` selects a free port.                                                                                                                                                 |
+| `dashboard --audit <file>`               | Open an audit JSON (from `vulnforge audit --out <base>`) as the first screen: Forge-only and OSV-known leads with both scores.                                                                      |
 
 Report output goes to stdout; progress, status, and errors go to stderr.
 `--explain` requires table output. Use `help` for the complete option list.

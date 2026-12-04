@@ -24,13 +24,14 @@ and `Already recorded in osv.dev`, and the JSON report carries the same split in
 Every finding carries a `score`, and a finding can also carry a Forge model
 score. They are not the same number:
 
-| Field         | What it is                                                                                                                                                                                       |
-| ------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `score`       | The deterministic ranker's score: sink weights, input reachability and any tool evidence. Always present. Higher is more suspicious. Not a probability.                                          |
-| `forge.score` | The fine-tuned model's `logit(yes) - logit(no)` for the function, plus `candidate` (score >= threshold). Only when `--forge` runs against a local endpoint. Uncalibrated: 0 is not "50% likely". |
+| Field         | What it is                                                                                                                                                                                                                                  |
+| ------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `score`       | The deterministic ranker's score: sink weights, input reachability and any tool evidence. Always present. Higher is more suspicious. Not a probability.                                                                                     |
+| `forge.score` | The fine-tuned model's `logit(yes) - logit(no)` for the function, plus `candidate` (score >= threshold). Present only when `--forge` runs against a local endpoint or `--forge-scores` imports a file. Uncalibrated: 0 is not "50% likely". |
 
-Without `--forge` the report says `Forge: not scored (no local model endpoint
-was given)` and only the ranker score is shown. It never invents a model score.
+Without `--forge` or `--forge-scores`, the report says `Forge: not scored (no
+model score for this function)` and only the ranker score is shown. It never
+invents a model score.
 
 ## Which advisories are asked for
 
@@ -70,19 +71,99 @@ a claim of novelty.
 
 ## Flags
 
-| Flag                   | Effect                                           |
-| ---------------------- | ------------------------------------------------ |
-| (default)              | Ask osv.dev and label every finding.             |
-| `--osv-package <name>` | Add a package name to ask about; repeatable.     |
-| `--no-osv`             | Skip the check; findings stay `unchecked`.       |
-| `--offline`            | Same as `--no-osv`: no network during the audit. |
+| Flag                    | Effect                                                                                                |
+| ----------------------- | ----------------------------------------------------------------------------------------------------- |
+| (default)               | Ask osv.dev and label every finding.                                                                  |
+| `--osv-package <name>`  | Add a package name to ask about; repeatable.                                                          |
+| `--no-osv`              | Skip the check; findings stay `unchecked`.                                                            |
+| `--offline`             | Same as `--no-osv`: no network during the audit.                                                      |
+| `--forge-scores <file>` | Attach scores a batch run wrote. No model, no GPU on this machine. Cannot be combined with `--forge`. |
+
+### What counts as a lead
+
+Test and harness code is skipped by default, because a file written to feed a
+function is not code that ships: the folders `test`, `tests`, `testing`,
+`unittest`, `unittests`, `testsuite`, `testdata`, `examples`, `fuzz`, `bench`
+and `benchmarks`, and the files `test_*.c`, `harness_*.c`, `*_harness.c`,
+`*_afl.c`, `fuzz_*.c`, `example.c` and `demo.c` (any C/C++ extension).
+`--include-tests` puts them back. `vulnforge audit` prints the file and function
+counts it mapped, so the difference is visible in the run itself.
+
+## In the dashboard
+
+`vulnforge dashboard --audit <file>` renders an audit JSON as the first screen:
+the counts, then the Forge-only table and the known-to-osv.dev table, each row
+with its ranker score, its Forge score and its label. It reads the file only, so
+no scan runs, no model loads and nothing is sent anywhere.
+
+```
+vulnforge audit C:\targets\tomlc99 --top 10 --out audit
+vulnforge dashboard --audit audit.json
+```
+
+The two labels in the dashboard are the same coverage facts as in the CLI, not
+severities: `FORGE-ONLY` means osv.dev has no advisory naming that function,
+`OSV-KNOWN` means one does. Without `--audit`, the dashboard behaves as before
+and the Audit Report tab says how to produce a file.
+
+## Getting the Forge model score without loading the laptop
+
+The audit never runs the model itself. Scores arrive one of two ways: a local
+endpoint (`--forge` with `VULNFORGE_SOURCE_ENDPOINT`, which needs the adapter on
+that machine), or a scores file (`--forge-scores scores.json`) written by a batch
+run somewhere else, usually a free Colab T4.
+
+1. On the audit machine, build the function map. This is a local parse, no model:
+
+   ```
+   node packages/cli/dist/bin.js map /path/to/project --out project-map.json
+   ```
+
+2. In Colab, score the functions. Upload `project-map.json`, the project folder
+   and the adapter folder (or clone the project there):
+
+   ```
+   !git clone https://github.com/seif2222/VulnForge /content/VulnForge
+   %cd /content/VulnForge
+   !pip install -q "peft>=0.21.2" "transformers>=5" accelerate
+   !python scripts/forge_score_functions.py --project /content/tomlc99 --map /content/project-map.json --adapter /content/adapter --out /content/forge-scores.json --limit 40
+   ```
+
+   `--limit` scores the riskiest functions first (most sinks first), so a small
+   run still covers what the audit ranks highly. The script uses the same prompt,
+   the same yes/no token check and the same score as the local service, because
+   it imports them from `scripts/forge_source_server.py`.
+
+3. Download `forge-scores.json` and run the audit against it:
+
+   ```
+   node packages/cli/dist/bin.js audit /path/to/project --forge-scores forge-scores.json --out forge-audit
+   ```
+
+The file holds `modelId`, `adapterSha256`, `generatedAt`, `scored`, `skipped` and
+one entry per function (`functionId`, `file`, `function`, `score`). The audit
+matches a score to a lead by function id first, then file and name, then the name
+alone when the file holds exactly one entry for it. Leads with no entry stay
+unscored, and entries that match nothing are counted in the report notes, so a
+stale or wrong-project file shows up instead of quietly scoring the wrong code.
+
+Limits worth knowing: functions longer than 3,500 characters are skipped, not
+truncated, exactly as the local service refuses them. A score is the model's
+logit margin, not a probability, and importing a file does not mean the model ran
+on the machine doing the audit.
 
 ## Recorded runs (December 4, 2026)
 
 Real runs against `api.osv.dev`, not recordings:
 
-- `tomlc99` (`cktan/tomlc99`, 99 functions, 30 leads): the top 10 leads were all
-  Forge-only. osv.dev holds no OSS-Fuzz advisory for `tomlc99`.
+- `tomlc99` (`cktan/tomlc99`, 98 functions in 5 files, 29 leads): the top 10
+  leads were all Forge-only. osv.dev holds no OSS-Fuzz advisory for `tomlc99`.
+  The same checkout with `--include-tests` maps 99 functions in 6 files, and its
+  top lead is `unittest/t1.c:7 main` (score 20.8): the test file outranks every
+  real function, which is why it is skipped by default.
+- The same run through the dashboard (`dashboard --audit audit.json`): the
+  Forge-only table lists all 10 shown leads with ranker and Forge scores, and
+  the known-to-osv.dev table is empty, as the CLI says.
 - `json-c` (203 functions, 44 leads, 20 reported): all 20 Forge-only. osv.dev
   holds one advisory for `json-c` (`OSV-2020-252`, naming
   `json_tokener_parse_ex`), which none of the reported leads matched.

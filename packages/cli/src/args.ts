@@ -76,6 +76,8 @@ export interface AuditFlags {
   readonly codeql: boolean;
   readonly sarif: readonly string[];
   readonly forge: boolean;
+  /** A scores file written by a batch run, attached without a model endpoint. */
+  readonly forgeScores: string | null;
   readonly fuzz: number;
   readonly iterations: number;
   readonly seed: number;
@@ -107,6 +109,8 @@ export interface DashboardFlags {
   readonly command: 'dashboard';
   /** Optional report file served at startup; validated once when the server boots. */
   readonly reportPath: string | null;
+  /** Optional audit report (`vulnforge.audit/2`) the dashboard renders at startup. */
+  readonly auditPath: string | null;
   readonly port: number | null;
   readonly quiet: boolean;
 }
@@ -164,6 +168,7 @@ export function parseArgs(argv: readonly string[]): ParsedArgs {
       codeql: false,
       sarif: [] as string[],
       forge: false,
+      forgeScores: null as string | null,
       fuzz: 0,
       iterations: 200,
       seed: 1,
@@ -186,6 +191,7 @@ export function parseArgs(argv: readonly string[]): ParsedArgs {
           '--seed',
           '--compiler',
           '--osv-package',
+          '--forge-scores',
         ].includes(arg)
       ) {
         const value = rest[++i];
@@ -195,6 +201,7 @@ export function parseArgs(argv: readonly string[]): ParsedArgs {
         else if (arg === '--sarif') flags.sarif.push(value);
         else if (arg === '--compiler') flags.compiler = value;
         else if (arg === '--osv-package') flags.osvNames.push(value);
+        else if (arg === '--forge-scores') flags.forgeScores = value;
         else {
           const n = Number.parseInt(value, 10);
           if (!Number.isInteger(n) || n < 0 || (arg !== '--seed' && arg !== '--fuzz' && n < 1))
@@ -217,6 +224,9 @@ export function parseArgs(argv: readonly string[]): ParsedArgs {
         flags.path = arg;
         hasPath = true;
       }
+    }
+    if (flags.forge && flags.forgeScores !== null) {
+      return usageError('--forge and --forge-scores cannot be combined');
     }
     return { kind: 'audit', flags };
   }
@@ -433,12 +443,22 @@ export function parseArgs(argv: readonly string[]): ParsedArgs {
   }
   if (first === 'dashboard') {
     let reportPath: string | null = null;
+    let auditPath: string | null = null;
     let port: number | null = null;
     let quiet = false;
     for (let i = 0; i < rest.length; i++) {
       const arg = rest[i];
       if (arg === '--quiet') {
         quiet = true;
+      } else if (arg === '--audit') {
+        const value = rest[++i];
+        if (value === undefined || value.startsWith('-')) {
+          return usageError('--audit needs a path to an audit JSON file');
+        }
+        if (auditPath !== null) {
+          return usageError('--audit takes one file');
+        }
+        auditPath = value;
       } else if (arg === '--port') {
         const value = rest[++i];
         const parsed = value === undefined ? Number.NaN : Number.parseInt(value, 10);
@@ -456,7 +476,7 @@ export function parseArgs(argv: readonly string[]): ParsedArgs {
     }
     return {
       kind: 'dashboard',
-      flags: { command: 'dashboard', reportPath, port, quiet },
+      flags: { command: 'dashboard', reportPath, auditPath, port, quiet },
     };
   }
   if (first !== 'analyze' && first !== 'scan') {

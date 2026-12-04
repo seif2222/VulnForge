@@ -7,8 +7,10 @@ import type { AddressInfo } from 'node:net';
 import { afterAll, describe, expect, it } from 'vitest';
 
 import {
+  applyForgeScores,
   assertLoopbackEndpoint,
   buildProjectIndex,
+  parseForgeScoreFile,
   rankLeads,
   scoreLeadsWithForge,
 } from './index.js';
@@ -101,5 +103,59 @@ describe('scoreLeadsWithForge', () => {
     } finally {
       wrong.server.close();
     }
+  });
+});
+
+describe('imported Forge scores', () => {
+  const [first, second] = leads;
+
+  it('attaches a score by function id and by file and name', () => {
+    const file = parseForgeScoreFile(
+      JSON.stringify({
+        modelId: 'forge-file-model',
+        adapterSha256: 'a'.repeat(64),
+        scores: [
+          { functionId: first?.functionId, function: first?.name, file: first?.file, score: 1.25 },
+          { function: second?.name, file: second?.file, score: -2 },
+        ],
+      }),
+    );
+    const applied = applyForgeScores(leads, file);
+    expect(applied.matched).toBe(2);
+    expect(applied.unused).toEqual([]);
+    const scored = applied.leads.find((lead) => lead.name === first?.name);
+    expect(scored?.forge).toMatchObject({
+      score: 1.25,
+      candidate: true,
+      modelId: 'forge-file-model',
+    });
+    const negative = applied.leads.find((lead) => lead.name === second?.name);
+    expect(negative?.forge?.candidate).toBe(false);
+  });
+
+  it('leaves a lead unscored when the file holds nothing for it', () => {
+    const file = parseForgeScoreFile(
+      JSON.stringify({ scores: [{ function: 'not_in_this_project', file: 'x.c', score: 1 }] }),
+    );
+    const applied = applyForgeScores(leads, file);
+    expect(applied.matched).toBe(0);
+    expect(applied.leads.every((lead) => lead.forge === null)).toBe(true);
+    expect(applied.unused).toHaveLength(1);
+  });
+
+  it('uses the name alone when the file has exactly one entry for it', () => {
+    const file = parseForgeScoreFile(
+      JSON.stringify({ scores: [{ function: second?.name, score: 0.5 }] }),
+    );
+    const applied = applyForgeScores(leads, file);
+    expect(applied.leads.find((lead) => lead.name === second?.name)?.forge?.score).toBe(0.5);
+  });
+
+  it('refuses a file with no scores or a score that is not a finite number', () => {
+    expect(() => parseForgeScoreFile('{"scores":[]}')).toThrow(/"scores" must be a non-empty/);
+    expect(() => parseForgeScoreFile('{"scores":[{"function":"f","score":"high"}]}')).toThrow(
+      /finite score/,
+    );
+    expect(() => parseForgeScoreFile('not json')).toThrow(/not JSON/);
   });
 });

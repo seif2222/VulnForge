@@ -1,0 +1,130 @@
+import { describe, expect, it } from 'vitest';
+
+import {
+  AUDIT_SCHEMA,
+  findingLabel,
+  formatScore,
+  parseAuditReport,
+  splitFindings,
+} from './audit.js';
+
+function finding(overrides: Record<string, unknown> = {}): Record<string, unknown> {
+  return {
+    rank: 1,
+    status: 'lead',
+    file: 'src/toml.c',
+    line: 42,
+    function: 'toml_parse',
+    score: 9.1,
+    cwes: ['CWE-787'],
+    rootCause: 'copy into fixed buffer',
+    evidence: ['strcpy at 42'],
+    forge: { score: 1.2, candidate: true },
+    osv: { status: 'not-in-osv', matches: [] },
+    ...overrides,
+  };
+}
+
+function report(findings: unknown[], extra: Record<string, unknown> = {}): unknown {
+  return {
+    schema: AUDIT_SCHEMA,
+    root: 'C:/targets/tomlc99',
+    summary: {
+      files: 7,
+      functions: 103,
+      callEdges: 240,
+      leads: 34,
+      fuzzed: 0,
+      confirmed: 0,
+      knownToOsv: 1,
+      forgeOnly: 33,
+    },
+    tools: [{ tool: 'osv', status: 'checked', detail: '2 advisories' }],
+    forge: { status: 'file', modelId: 'forge-v2', source: 'file' },
+    osv: { status: 'checked', detail: null, advisories: 2 },
+    findings,
+    notes: ['scores imported from forge-scores.json'],
+    ...extra,
+  };
+}
+
+describe('parseAuditReport', () => {
+  it('reads a real audit report', () => {
+    const parsed = parseAuditReport(
+      report([
+        finding({ rank: 2, function: 'toml_free', osv: { status: 'known', matches: [] } }),
+        finding(),
+      ]),
+    );
+    expect(parsed.ok).toBe(true);
+    if (!parsed.ok) return;
+    expect(parsed.report.root).toBe('C:/targets/tomlc99');
+    expect(parsed.report.summary.leads).toBe(34);
+    expect(parsed.report.forge).toEqual({
+      status: 'file',
+      modelId: 'forge-v2',
+      source: 'file',
+    });
+    expect(parsed.report.findings.map((f) => f.function)).toEqual(['toml_parse', 'toml_free']);
+    expect(parsed.report.findings[0]?.forge?.score).toBe(1.2);
+    expect(parsed.report.notes).toHaveLength(1);
+  });
+
+  it('rejects a dependency-scan report with the schema it found', () => {
+    const parsed = parseAuditReport({ schemaVersion: 6, packages: [] });
+    expect(parsed.ok).toBe(false);
+    if (parsed.ok) return;
+    expect(parsed.reason).toContain(AUDIT_SCHEMA);
+    expect(parsed.reason).toContain('none');
+  });
+
+  it('rejects a report without findings', () => {
+    const parsed = parseAuditReport({ schema: AUDIT_SCHEMA, root: '.' });
+    expect(parsed.ok).toBe(false);
+  });
+
+  it('rejects anything that is not an object', () => {
+    expect(parseAuditReport('audit').ok).toBe(false);
+    expect(parseAuditReport(null).ok).toBe(false);
+    expect(parseAuditReport([]).ok).toBe(false);
+  });
+
+  it('survives a finding with missing and wrong-typed fields', () => {
+    const parsed = parseAuditReport(
+      report([{ rank: 'first', function: 7, forge: 'none', osv: { status: 'weird' } }]),
+    );
+    expect(parsed.ok).toBe(true);
+    if (!parsed.ok) return;
+    const [only] = parsed.report.findings;
+    expect(only?.rank).toBe(0);
+    expect(only?.function).toBe('');
+    expect(only?.forge).toBeNull();
+    expect(only?.osv.status).toBe('unchecked');
+  });
+});
+
+describe('labels and split', () => {
+  const parsed = parseAuditReport(
+    report([
+      finding({ rank: 1, function: 'copy_into', osv: { status: 'not-in-osv', matches: [] } }),
+      finding({ rank: 2, function: 'parse_ext', osv: { status: 'known', matches: [] } }),
+      finding({ rank: 3, function: 'unchecked_one', osv: { status: 'unchecked', matches: [] } }),
+    ]),
+  );
+  const findings = parsed.ok ? parsed.report.findings : [];
+
+  it('labels known functions OSV-KNOWN and everything else FORGE-ONLY', () => {
+    expect(findings.map(findingLabel)).toEqual(['FORGE-ONLY', 'OSV-KNOWN', 'FORGE-ONLY']);
+  });
+
+  it('splits the lead list into the two sections', () => {
+    const split = splitFindings(findings);
+    expect(split.osvKnown.map((f) => f.function)).toEqual(['parse_ext']);
+    expect(split.forgeOnly.map((f) => f.function)).toEqual(['copy_into', 'unchecked_one']);
+  });
+
+  it('prints scores with two decimals', () => {
+    expect(formatScore(9.1)).toBe('9.10');
+    expect(formatScore(1.234)).toBe('1.23');
+  });
+});

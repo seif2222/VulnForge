@@ -28,6 +28,11 @@ const TEST_DIRS = new Set([
   'test',
   'tests',
   'testing',
+  'unittest',
+  'unittests',
+  'testsuite',
+  'testdata',
+  'test-data',
   'examples',
   'example',
   'fuzzing',
@@ -35,9 +40,13 @@ const TEST_DIRS = new Set([
   'bench',
   'benchmarks',
 ]);
-/** File names that hold tests or demos rather than the library itself. */
+/**
+ * File names that hold tests, demos or fuzzing harnesses rather than the
+ * library itself. Harnesses are code written to feed a function, not code that
+ * ships, so they stay out of the default lead list.
+ */
 const TEST_FILE_RE =
-  /^(?:tests?|test_.*|.*_tests?|.*\.test|example|demo)\.(?:c|cc|cpp|cxx|h|hpp)$/i;
+  /^(?:tests?|test_.*|.*_tests?|.*\.test|example|demo|harness_.*|.*_harness|fuzz_.*|.*_fuzz|afl_.*|.*_afl)\.(?:c|cc|cpp|cxx|h|hpp)$/i;
 const MAX_FILE_BYTES = 2 * 1024 * 1024;
 const MAX_FILES = 5000;
 

@@ -56,6 +56,8 @@ const CONTENT_TYPES: Readonly<Record<string, string>> = {
 export const DASHBOARD_ERROR_CODES = [
   'invalid-report',
   'report-unreadable',
+  'invalid-audit',
+  'audit-unreadable',
   'assets-missing',
   'listen-failed',
 ] as const;
@@ -199,6 +201,11 @@ export interface DashboardServerOptions {
   readonly port?: number;
   /** Report shown at startup; validated once, here. */
   readonly reportPath?: string;
+  /**
+   * Audit report (`vulnforge.audit/2`) shown at startup, served at /audit.json.
+   * Only its schema tag is checked here; the dashboard parses the rest.
+   */
+  readonly auditPath?: string;
   readonly historyPath?: string;
   /** Static bundle root; realpath containment is enforced against it. */
   readonly assetsRoot: string;
@@ -266,6 +273,30 @@ export async function startDashboardServer(
     startupReport = validation.report;
   }
 
+  let startupAudit: unknown = null;
+  if (options.auditPath !== undefined) {
+    let parsedAudit: unknown;
+    try {
+      parsedAudit = JSON.parse(readFileSync(options.auditPath, 'utf8')) as unknown;
+    } catch {
+      throw new DashboardError(
+        'audit-unreadable',
+        `cannot read audit report at ${options.auditPath}`,
+      );
+    }
+    const schema =
+      typeof parsedAudit === 'object' && parsedAudit !== null
+        ? (parsedAudit as { schema?: unknown }).schema
+        : undefined;
+    if (schema !== 'vulnforge.audit/2') {
+      throw new DashboardError(
+        'invalid-audit',
+        `audit report at ${options.auditPath} is not a vulnforge.audit/2 document`,
+      );
+    }
+    startupAudit = parsedAudit;
+  }
+
   const analyze = options.analyze ?? analyzeProject;
   let activeScan: ActiveScan | null = null;
   let runSeq = 0;
@@ -328,7 +359,7 @@ export async function startDashboardServer(
     if (req.method === 'GET' && pathname === '/api/status') {
       sendJson(res, 200, {
         ok: true,
-        capabilities: { ai: options.aiAvailable, scan: true },
+        capabilities: { ai: options.aiAvailable, scan: true, audit: startupAudit !== null },
         toolVersion: options.toolVersion,
       });
       return;
@@ -340,6 +371,15 @@ export async function startDashboardServer(
         return;
       }
       sendJson(res, 200, startupReport);
+      return;
+    }
+
+    if (req.method === 'GET' && pathname === '/audit.json') {
+      if (startupAudit === null) {
+        sendJson(res, 404, { error: 'no-audit' });
+        return;
+      }
+      sendJson(res, 200, startupAudit);
       return;
     }
 
