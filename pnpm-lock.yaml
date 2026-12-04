@@ -44,6 +44,9 @@ importers:
       '@vulnforge/forge':
         specifier: workspace:*
         version: link:../forge
+      '@vulnforge/scanner':
+        specifier: workspace:*
+        version: link:../scanner
     devDependencies:
       '@types/node':
         specifier: ^26.6.4
@@ -121,6 +124,21 @@ importers:
       '@vulnforge/core':
         specifier: workspace:*
         version: link:../core
+    devDependencies:
+      '@types/node':
+        specifier: ^26.6.4
+        version: 26.6.6
+      rimraf:
+        specifier: ^6.1.3
+        version: 6.1.4
+      typescript:
+        specifier: ^5.9.3
+        version: 5.9.3
+      vitest:
+        specifier: ^5.0.3
+        version: 5.1.1(@types/node@26.6.6)(vite@8.3.8(@types/node@26.6.6))
+
+  packages/scanner:
     devDependencies:
       '@types/node':
         specifier: ^26.6.4

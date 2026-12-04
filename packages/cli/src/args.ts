@@ -26,7 +26,16 @@ export interface SourceFlags {
   readonly threshold: number;
 }
 
+export interface MapFlags {
+  readonly path: string;
+  readonly out: string;
+  readonly top: number;
+  readonly includeTests: boolean;
+  readonly functionName: string | null;
+}
+
 export type ParsedArgs =
+  | { readonly kind: 'map'; readonly flags: MapFlags }
   | { readonly kind: 'source'; readonly flags: SourceFlags }
   | { readonly kind: 'analyze'; readonly flags: AnalyzeFlags }
   | { readonly kind: 'dashboard'; readonly flags: DashboardFlags }
@@ -86,6 +95,35 @@ export function parseArgs(argv: readonly string[]): ParsedArgs {
   }
   if (first === '--version' || first === '-v' || first === 'version') {
     return { kind: 'version' };
+  }
+  if (first === 'map') {
+    let path = '.';
+    let hasPath = false;
+    let out = 'project-map.json';
+    let top = 15;
+    let includeTests = false;
+    let functionName: string | null = null;
+    for (let i = 0; i < rest.length; i++) {
+      const arg = rest[i] as string;
+      if (arg === '--out' || arg === '--top' || arg === '--function') {
+        const value = rest[++i];
+        if (value === undefined || value.trim() === '' || value.startsWith('--'))
+          return usageError(`${arg} needs a value`);
+        if (arg === '--out') out = value;
+        else if (arg === '--function') functionName = value;
+        else {
+          top = Number.parseInt(value, 10);
+          if (!Number.isInteger(top) || top < 1) return usageError('--top needs a positive number');
+        }
+      } else if (arg === '--include-tests') includeTests = true;
+      else if (arg.startsWith('-')) return usageError(`unknown map flag: ${arg}`);
+      else if (hasPath) return usageError('map takes one project path');
+      else {
+        path = arg;
+        hasPath = true;
+      }
+    }
+    return { kind: 'map', flags: { path, out, top, includeTests, functionName } };
   }
   if (first === 'source') {
     let path = '.';

@@ -22,6 +22,8 @@ import {
   type ForgeClient,
 } from '@vulnforge/forge';
 
+import { buildFunctionContext, buildProjectIndex, rankLeads } from '@vulnforge/scanner';
+
 import { EXIT_CODES } from './exit-codes.js';
 import { DashboardError, startDashboardServer } from './dashboard-server.js';
 import { runTui } from './tui/app.js';
@@ -310,6 +312,49 @@ export async function runCli(
   const parsed = parseArgs(argv);
 
   switch (parsed.kind) {
+    case 'map': {
+      const root = resolve(io.cwd, parsed.flags.path);
+      try {
+        const index = buildProjectIndex(root, { includeTests: parsed.flags.includeTests });
+        const leads = rankLeads(index);
+        if (parsed.flags.functionName !== null) {
+          const wanted = parsed.flags.functionName;
+          const hits = index.map.functions.filter((f) => f.name === wanted);
+          if (hits.length === 0) {
+            io.stderr(`map: no function named ${wanted} in ${root}\n`);
+            return EXIT_CODES.usage;
+          }
+          for (const h of hits) {
+            io.stdout(`${buildFunctionContext(index, h.id)?.text ?? ''}\n\n`);
+          }
+          return EXIT_CODES.success;
+        }
+        const out = resolve(io.cwd, parsed.flags.out);
+        const temporary = `${out}.${process.pid}.tmp`;
+        const json = `${JSON.stringify({ ...index.map, leads }, null, 2)}\n`;
+        writeFileSync(temporary, json, { encoding: 'utf8', flag: 'wx' });
+        renameSync(temporary, out);
+        const m = index.map;
+        const edges = m.functions.reduce((a, f) => a + f.callees.length, 0);
+        io.stdout(
+          `Project map: ${m.files.length} files, ${m.functions.length} functions, ${edges} call edges, ${leads.length} leads\n`,
+        );
+        for (const l of leads.slice(0, parsed.flags.top)) {
+          const chain = l.inputPath.length > 1 ? `  via ${l.inputPath.join(' -> ')}` : '';
+          io.stdout(
+            `  ${l.score.toFixed(1).padStart(5)}  ${l.file}:${l.line} ${l.name}  [${l.cwes.join(', ')}]${chain}\n`,
+          );
+        }
+        if (m.skipped.length > 0)
+          io.stdout(`Skipped ${m.skipped.length} item(s): see "skipped" in ${out}\n`);
+        io.stdout(`Leads are suspects to verify, not confirmed vulnerabilities. Wrote ${out}\n`);
+        return EXIT_CODES.success;
+      } catch {
+        io.stderr('map: could not read the project or write the map\n');
+        return EXIT_CODES.usage;
+      }
+    }
+
     case 'source': {
       const endpoint = io.env.VULNFORGE_SOURCE_ENDPOINT;
       if (endpoint === undefined || endpoint === '') {
