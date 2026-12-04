@@ -116,6 +116,7 @@ with `--ecosystem npm` or `--ecosystem pypi`.
 | `--explain` / `--suggest`                | Request optional Forge text / merge AI suggestions.                                                                                                                                                 |
 | `dashboard --port <n>`                   | Change the dashboard port; `0` selects a free port.                                                                                                                                                 |
 | `dashboard --audit <file>`               | Open an audit JSON (from `vulnforge audit --out <base>`) as the first screen: Forge-only and OSV-known leads with both scores.                                                                      |
+| `dashboard --forge-scores <file>`        | Load a scores file from a batch run so scans show the Forge score without running the model locally. See [docs/forge-only-findings.md](docs/forge-only-findings.md).                                |
 
 Report output goes to stdout; progress, status, and errors go to stderr.
 `--explain` requires table output. Use `help` for the complete option list.

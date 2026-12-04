@@ -1,0 +1,297 @@
+import { Fragment, type ReactElement } from 'react';
+
+import {
+  findingLabel,
+  formatScore,
+  splitFindings,
+  type AuditFinding,
+  type AuditReport,
+} from '../lib/audit.js';
+import type { AnalysisPayload } from '../lib/api.js';
+import type { Report } from '../lib/core.js';
+import { dependencyRows, notAnalyzed, type DependencyRow } from '../lib/results.js';
+import type { AuditState } from '../lib/useAudit.js';
+
+function LabelBadge(props: { readonly finding: AuditFinding }): ReactElement {
+  const label = findingLabel(props.finding);
+  return (
+    <span className={`badge ${label === 'OSV-KNOWN' ? 'osv-known' : 'forge-only'}`}>{label}</span>
+  );
+}
+
+function SeverityBadge(props: { readonly severity: string }): ReactElement {
+  const known = ['critical', 'high', 'medium', 'low'].includes(props.severity);
+  return <span className={`badge ${known ? props.severity : ''}`}>{props.severity}</span>;
+}
+
+function SourceTable(props: {
+  readonly findings: readonly AuditFinding[];
+  readonly empty: string;
+}): ReactElement {
+  if (props.findings.length === 0) {
+    return <p className="muted mono">{props.empty}</p>;
+  }
+  return (
+    <table className="table">
+      <thead>
+        <tr>
+          <th>#</th>
+          <th>label</th>
+          <th>function</th>
+          <th>location</th>
+          <th>ranker</th>
+          <th>forge</th>
+          <th>cwe</th>
+          <th>why</th>
+        </tr>
+      </thead>
+      <tbody>
+        {props.findings.map((finding) => (
+          <tr key={`${finding.rank}-${finding.file}-${finding.line}-${finding.function}`}>
+            <td className="mono">{finding.rank}</td>
+            <td>
+              <LabelBadge finding={finding} />
+            </td>
+            <td className="mono">{finding.function}</td>
+            <td className="mono">
+              {finding.file}:{finding.line}
+            </td>
+            <td className="mono">{formatScore(finding.score)}</td>
+            <td className="mono">
+              {finding.forge === null ? 'n/a' : formatScore(finding.forge.score)}
+            </td>
+            <td className="mono">{finding.cwes.join(', ')}</td>
+            <td className="audit-why">{finding.rootCause}</td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  );
+}
+
+function DependencyTable(props: { readonly rows: readonly DependencyRow[] }): ReactElement {
+  if (props.rows.length === 0) {
+    return <p className="muted mono">no dependency advisories for this project</p>;
+  }
+  return (
+    <table className="table">
+      <thead>
+        <tr>
+          <th>advisory</th>
+          <th>package</th>
+          <th>installed</th>
+          <th>severity</th>
+          <th>cvss</th>
+          <th>fixed</th>
+          <th>summary</th>
+        </tr>
+      </thead>
+      <tbody>
+        {props.rows.map((row) => (
+          <tr key={row.key}>
+            <td className="mono">
+              {row.url === null ? (
+                row.id
+              ) : (
+                <a href={row.url} target="_blank" rel="noreferrer noopener">
+                  {row.id}
+                </a>
+              )}
+            </td>
+            <td className="mono">{row.package}</td>
+            <td className="mono">{row.installedVersion}</td>
+            <td>
+              <SeverityBadge severity={row.severity} />
+            </td>
+            <td className="mono">{row.score === null ? 'n/a' : formatScore(row.score)}</td>
+            <td className="mono">{row.fixedVersion ?? 'none'}</td>
+            <td className="audit-why">{row.summary}</td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  );
+}
+
+function RunChip(props: { readonly label: string; readonly ran: boolean }): ReactElement {
+  return (
+    <span className={`badge ${props.ran ? 'osv-known' : ''}`}>
+      {props.label}: {props.ran ? 'ran' : 'not run'}
+    </span>
+  );
+}
+
+function SourceHeader(props: { readonly report: AuditReport }): ReactElement {
+  const { report } = props;
+  const osvLine =
+    report.osv === null
+      ? 'not run'
+      : `${report.osv.status}${report.osv.detail === null ? '' : ` · ${report.osv.detail}`}`;
+  return (
+    <dl className="details-grid mono">
+      <dt>source</dt>
+      <dd>
+        {report.summary.files} files · {report.summary.functions} functions ·{' '}
+        {report.summary.callEdges} call edges
+      </dd>
+      <dt>forge</dt>
+      <dd>
+        {report.forge.status}
+        {report.forge.modelId === null ? '' : ` · ${report.forge.modelId}`}
+        {report.forge.status === 'skipped' ? '' : ` · scores from ${report.forge.source}`}
+      </dd>
+      <dt>osv.dev</dt>
+      <dd>{osvLine}</dd>
+      {report.tools.map((tool) => (
+        <Fragment key={tool.tool}>
+          <dt>{tool.tool}</dt>
+          <dd>
+            {tool.status}
+            {tool.detail === '' ? '' : ` · ${tool.detail}`}
+          </dd>
+        </Fragment>
+      ))}
+    </dl>
+  );
+}
+
+/**
+ * One project's result, both sides in one place: the dependency advisories
+ * osv.dev knows for its packages, and the source leads the audit ranked, split
+ * into OSV-known and Forge-only with both scores. Whatever did not run is named
+ * with its reason, so a Python project never looks like a C project with no bugs.
+ */
+export function ResultsScreen(props: {
+  readonly audit: AuditState;
+  readonly report: Report | null;
+  readonly analysis: AnalysisPayload | null;
+}): ReactElement {
+  const { audit, report, analysis } = props;
+  const source = audit.report;
+  const rows = dependencyRows(report);
+  const skipped = notAnalyzed(analysis);
+
+  if (audit.phase === 'loading' && report === null) {
+    return <div className="empty">loading results…</div>;
+  }
+  if (source === null && report === null) {
+    if (audit.phase === 'unusable') {
+      return (
+        <div className="empty">
+          the audit report could not be read
+          <br />
+          {audit.message}
+        </div>
+      );
+    }
+    return (
+      <div className="empty">
+        no results loaded
+        <br />
+        start a scan on a project path: C/C++ projects get the source audit, npm and Python projects
+        get the dependency scan
+      </div>
+    );
+  }
+
+  const split = source === null ? null : splitFindings(source.findings);
+  const root = source?.root ?? report?.meta.manifestPath ?? '';
+
+  return (
+    <div className="audit-view">
+      <section className="panel">
+        <h2>results</h2>
+        <p className="mono posture-line">{root}</p>
+        <p className="run-chips">
+          <RunChip label="dependency scan" ran={analysis?.dependency.ran ?? report !== null} />
+          <RunChip label="source audit" ran={analysis?.audit.ran ?? source !== null} />
+        </p>
+        <div className="grid-cards">
+          <div className="stat-card">
+            <div className="value">{rows.length}</div>
+            <div className="label">OSV advisories</div>
+          </div>
+          <div className="stat-card">
+            <div className="value">{split === null ? 0 : split.forgeOnly.length}</div>
+            <div className="label">Forge-only leads</div>
+          </div>
+          <div className="stat-card">
+            <div className="value">{split === null ? 0 : split.osvKnown.length}</div>
+            <div className="label">Leads osv.dev names</div>
+          </div>
+          <div className="stat-card">
+            <div className="value">{source?.summary.leads ?? 0}</div>
+            <div className="label">Leads ranked</div>
+          </div>
+        </div>
+        {source === null ? null : <SourceHeader report={source} />}
+        {report === null ? null : (
+          <p className="muted mono">
+            dependency scan: {report.meta.projectName} · {report.meta.ecosystem} ·{' '}
+            {report.stats.totalVulnerabilities} findings · {report.stats.unresolvedCount}{' '}
+            requirement(s) unchecked
+          </p>
+        )}
+      </section>
+
+      <section className="panel">
+        <h2>osv.dev advisories for dependencies ({rows.length})</h2>
+        <p className="muted mono">
+          An advisory that names a package and version this project installs. Severity and CVSS come
+          from the advisory, not from the model.
+        </p>
+        <DependencyTable rows={rows} />
+      </section>
+
+      <section className="panel">
+        <h2>source leads, forge-only ({split === null ? 0 : split.forgeOnly.length})</h2>
+        <SourceTable
+          findings={split === null ? [] : split.forgeOnly}
+          empty={
+            source === null
+              ? 'source audit did not run, so there are no source leads'
+              : 'osv.dev names every source lead the audit ranked'
+          }
+        />
+      </section>
+
+      <section className="panel">
+        <h2>source leads, known to osv.dev ({split === null ? 0 : split.osvKnown.length})</h2>
+        <SourceTable
+          findings={split === null ? [] : split.osvKnown}
+          empty={
+            source === null
+              ? 'source audit did not run, so there are no source leads'
+              : 'osv.dev names none of the source leads the audit ranked'
+          }
+        />
+      </section>
+
+      <section className="panel">
+        <h2>not analyzed</h2>
+        {skipped.length === 0 ? (
+          <p className="muted mono">every analysis this path supports ran</p>
+        ) : (
+          <ul className="muted mono">
+            {skipped.map((entry) => (
+              <li key={entry.analysis}>
+                {entry.analysis}: {entry.reason}
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
+
+      {source === null || source.notes.length === 0 ? null : (
+        <section className="panel">
+          <h2>notes</h2>
+          <ul className="muted mono">
+            {source.notes.map((note, index) => (
+              <li key={`${index}-${note}`}>{note}</li>
+            ))}
+          </ul>
+        </section>
+      )}
+    </div>
+  );
+}

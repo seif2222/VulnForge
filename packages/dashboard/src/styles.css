@@ -453,6 +453,14 @@ body {
   gap: var(--vf-space-lg);
 }
 
+/* The two analysis states sit side by side: ran, or not run with its reason below. */
+.run-chips {
+  display: flex;
+  gap: var(--vf-space-sm);
+  flex-wrap: wrap;
+  margin: var(--vf-space-sm) 0;
+}
+
 .audit-why {
   max-width: 46ch;
   color: var(--vf-text-secondary);

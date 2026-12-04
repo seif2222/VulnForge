@@ -32,6 +32,16 @@ export function useAudit(): AuditState {
   });
 
   const apply = useCallback((value: unknown) => {
+    if (value === null) {
+      // The run produced no source audit, so an earlier audit is not this project's result.
+      setState((current) => ({
+        phase: 'none',
+        report: null,
+        message: null,
+        revision: current.revision + 1,
+      }));
+      return;
+    }
     const parsed = parseAuditReport(value);
     setState((current) => ({
       phase: parsed.ok ? 'ready' : 'unusable',

@@ -8,7 +8,7 @@ import { useAudit } from './lib/useAudit.js';
 import { useScan } from './lib/useScan.js';
 import { AgentScreen } from './screens/AgentScreen.js';
 import { AnalyticsScreen } from './screens/AnalyticsScreen.js';
-import { AuditScreen } from './screens/AuditScreen.js';
+import { ResultsScreen } from './screens/ResultsScreen.js';
 import { FindingsScreen } from './screens/FindingsScreen.js';
 import { HistoryScreen } from './screens/HistoryScreen.js';
 import { LiveMonitorScreen } from './screens/LiveMonitorScreen.js';
@@ -23,7 +23,7 @@ const TABS = [
   { id: 'analytics', label: 'Analytics' },
   { id: 'new-scan', label: 'Start New Scan' },
   { id: 'findings', label: 'Findings Explorer' },
-  { id: 'audit', label: 'Audit Report' },
+  { id: 'audit', label: 'Results' },
   { id: 'tree', label: 'Dependency Tree' },
   { id: 'agent', label: 'AI Agent' },
   { id: 'history', label: 'Scan History' },
@@ -217,7 +217,7 @@ export function App() {
         ) : tab === 'findings' ? (
           <FindingsScreen session={session} />
         ) : tab === 'audit' ? (
-          <AuditScreen audit={audit} />
+          <ResultsScreen audit={audit} report={session.report} analysis={session.analysis} />
         ) : tab === 'tree' ? (
           <TreeScreen session={session} />
         ) : tab === 'agent' ? (

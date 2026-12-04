@@ -58,11 +58,23 @@ export interface ProjectDetectionPayload {
  * `audit`, a mixed project returns both, and a path with neither returns
  * `kind: 'none'` with a plain message instead of an error.
  */
+export interface AnalysisRun {
+  readonly ran: boolean;
+  /** Why this analysis did not run; null when it ran. */
+  readonly reason: string | null;
+}
+
+export interface AnalysisPayload {
+  readonly dependency: AnalysisRun;
+  readonly audit: AnalysisRun;
+}
+
 export interface ScanResponse {
   readonly kind: ProjectKind;
   readonly detection?: ProjectDetectionPayload;
   readonly report?: Report;
   readonly audit?: unknown;
+  readonly analysis?: AnalysisPayload;
   readonly message?: string;
 }
 

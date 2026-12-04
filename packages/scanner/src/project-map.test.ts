@@ -18,10 +18,12 @@ mkdirSync(join(dir, 'src'), { recursive: true });
 mkdirSync(join(dir, 'unittest'), { recursive: true });
 mkdirSync(join(dir, 'tests'), { recursive: true });
 mkdirSync(join(dir, 'fuzz'), { recursive: true });
+mkdirSync(join(dir, 'harnesses'), { recursive: true });
 writeFileSync(join(dir, 'src', 'lib.c'), lib('real_function'));
 writeFileSync(join(dir, 'unittest', 't1.c'), lib('unittest_main'));
 writeFileSync(join(dir, 'tests', 'unit.c'), lib('tests_main'));
 writeFileSync(join(dir, 'fuzz', 'target.c'), lib('fuzz_dir_main'));
+writeFileSync(join(dir, 'harnesses', 'h.c'), lib('harness_dir_main'));
 writeFileSync(join(dir, 'harness_afl.c'), lib('harness_afl_main'));
 writeFileSync(join(dir, 'afl_harness.c'), lib('afl_harness_main'));
 writeFileSync(join(dir, 'fuzz_target.c'), lib('fuzz_target_main'));
@@ -49,6 +51,7 @@ describe('project map test and harness exclusion', () => {
       'fuzz_dir_main',
       'fuzz_target_main',
       'harness_afl_main',
+      'harness_dir_main',
       'real_function',
       'tests_main',
       'unittest_main',

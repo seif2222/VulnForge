@@ -39,6 +39,8 @@ const TEST_DIRS = new Set([
   'fuzz',
   'bench',
   'benchmarks',
+  'harness',
+  'harnesses',
 ]);
 /**
  * File names that hold tests, demos or fuzzing harnesses rather than the

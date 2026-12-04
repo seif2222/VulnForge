@@ -2,7 +2,14 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 
 import type { Report, ScanHistoryEntry, UiScanState } from './core.js';
 import { INITIAL_UI_STATE, historyEntryFromReport, transition } from './core.js';
-import type { ProjectKind, RunMode, ScanProgress, ScanResponse, StructurePayload } from './api.js';
+import type {
+  AnalysisPayload,
+  ProjectKind,
+  RunMode,
+  ScanProgress,
+  ScanResponse,
+  StructurePayload,
+} from './api.js';
 import {
   fetchHistory,
   fetchStartupReport,
@@ -30,6 +37,8 @@ export interface ScanSession {
   readonly auditProgress: string | null;
   /** What the last run actually did, so the UI can open the right screen. */
   readonly lastRunKind: ProjectKind | null;
+  /** Which analyses ran, and the reason for each one that did not. */
+  readonly analysis: AnalysisPayload | null;
   readonly launch: (projectPath: string, aiExplanations: boolean, mode?: RunMode) => void;
   readonly cancel: () => void;
   readonly acknowledge: () => void;
@@ -85,6 +94,7 @@ export function useScan(onAudit?: (report: unknown) => void): ScanSession {
   const [notice, setNotice] = useState<string | null>(null);
   const [auditProgress, setAuditProgress] = useState<string | null>(null);
   const [lastRunKind, setLastRunKind] = useState<ProjectKind | null>(null);
+  const [analysis, setAnalysis] = useState<AnalysisPayload | null>(null);
   const onAuditRef = useRef(onAudit);
   onAuditRef.current = onAudit;
   const structureSeq = useRef(0);
@@ -176,6 +186,7 @@ export function useScan(onAudit?: (report: unknown) => void): ScanSession {
       setNotice(null);
       setAuditProgress(null);
       setLastRunKind(null);
+      setAnalysis(null);
       setScannedPackages([]);
       setStructure(null);
       setStructureUnavailable(false);
@@ -209,9 +220,10 @@ export function useScan(onAudit?: (report: unknown) => void): ScanSession {
           runFinishedRef.current = true;
           cancelRef.current = null;
           setLastRunKind(payload.kind);
-          if (payload.audit !== undefined) {
-            onAuditRef.current?.(payload.audit);
-          }
+          setAnalysis(payload.analysis ?? null);
+          // A run without an audit clears the previous one, so the results screen
+          // never mixes two projects.
+          onAuditRef.current?.(payload.audit === undefined ? null : payload.audit);
           if (payload.kind === 'none') {
             // Nothing to scan is an answer. Say what was looked for and stop.
             setNotice(payload.message ?? 'nothing to scan in this path');
@@ -220,7 +232,10 @@ export function useScan(onAudit?: (report: unknown) => void): ScanSession {
           }
           const finished = payload.report;
           if (finished === undefined) {
-            // An audit-only run has no dependency report; the audit view owns the result.
+            // An audit-only run has no dependency report. Clear any earlier one so the
+            // results screen describes this project, not the previous scan.
+            setReport(null);
+            setReportLoad('empty');
             setUi((current) => transition(current, { type: 'scan-completed' }).next);
             return;
           }
@@ -288,6 +303,7 @@ export function useScan(onAudit?: (report: unknown) => void): ScanSession {
     notice,
     auditProgress,
     lastRunKind,
+    analysis,
     launch,
     cancel,
     acknowledge,

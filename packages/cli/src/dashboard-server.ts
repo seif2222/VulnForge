@@ -610,11 +610,29 @@ export async function startDashboardServer(
     const wantsAudit =
       mode === 'audit' ||
       (mode === 'auto' && (detection.kind === 'c-source' || detection.kind === 'mixed'));
+    // What ran, and for anything that did not, the reason in plain words. A
+    // project whose source is Python gets a dependency report and a line saying
+    // the source audit does not read Python, never a silent half-answer.
+    const dependencySkipped =
+      detection.manifests.length === 0
+        ? 'no package.json, package-lock.json or requirements.txt found'
+        : 'only requested for the dependency scan';
+    const auditSkipped =
+      detection.cFunctions === 0
+        ? 'no C/C++ sources under this path; the source audit reads C and C++ only'
+        : 'only requested for the source audit';
+    const analysis = {
+      dependency: wantsDeps
+        ? { ran: true, reason: null }
+        : { ran: false, reason: dependencySkipped },
+      audit: wantsAudit ? { ran: true, reason: null } : { ran: false, reason: auditSkipped },
+    };
     if (!wantsDeps && !wantsAudit) {
       // Nothing to run is an answer, not a failure.
       sendJson(res, 200, {
         kind: 'none',
         detection,
+        analysis,
         message:
           'nothing to scan here: no package.json, package-lock.json or requirements.txt, and no C/C++ sources under this path',
       });
@@ -734,6 +752,7 @@ export async function startDashboardServer(
       sendJson(res, 200, {
         kind: detection.kind,
         detection,
+        analysis,
         ...(report === null ? {} : { report }),
         ...(audit === null ? {} : { audit }),
       });
