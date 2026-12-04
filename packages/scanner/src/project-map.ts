@@ -1,4 +1,4 @@
-import { readdirSync, readFileSync, statSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { join, relative, sep } from 'node:path';
 
 import { extractFunctions, type FunctionDef } from './extract.js';
@@ -220,4 +220,23 @@ export function buildProjectIndex(root: string, options: IndexOptions = {}): Pro
     defs,
     sources,
   };
+}
+
+/**
+ * Returns a plain-language reason when the path cannot be scanned (missing, not a folder,
+ * no C/C++ files, no functions), or null when there is something to work with.
+ */
+export function projectProblem(root: string, index: ProjectIndex): string | null {
+  if (!existsSync(root)) return `the path does not exist: ${root}`;
+  if (!statSync(root).isDirectory()) return `the path is a file, not a project folder: ${root}`;
+  const unreadable = index.map.skipped.find((s) => s.reason === 'cannot read directory');
+  if (index.map.files.length === 0) {
+    return unreadable === undefined
+      ? `no C/C++ files (.c .h .cc .cpp .cxx .hpp) found under ${root}. Test and example folders are skipped; add --include-tests to read them.`
+      : `could not read the folder ${root}`;
+  }
+  if (index.map.functions.length === 0) {
+    return `found ${index.map.files.length} C/C++ file(s) under ${root} but no function definitions in them`;
+  }
+  return null;
 }

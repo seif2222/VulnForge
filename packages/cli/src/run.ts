@@ -28,6 +28,7 @@ import {
   buildProjectIndex,
   fuzzFunction,
   parseSarif,
+  projectProblem,
   rankLeads,
   renderAuditMarkdown,
   runAudit,
@@ -336,6 +337,14 @@ export async function runCli(
         if (parsed.flags.forge && (endpoint === undefined || endpoint === '')) {
           io.stderr('audit: --forge needs VULNFORGE_SOURCE_ENDPOINT; continuing without Forge\n');
         }
+        const problem = projectProblem(
+          root,
+          buildProjectIndex(root, { includeTests: parsed.flags.includeTests }),
+        );
+        if (problem !== null) {
+          io.stderr(`audit: ${problem}\n`);
+          return EXIT_CODES.usage;
+        }
         const { report } = await runAudit(root, {
           workDir: work,
           top: parsed.flags.top,
@@ -379,6 +388,11 @@ export async function runCli(
       const root = resolve(io.cwd, parsed.flags.path);
       try {
         const index = buildProjectIndex(root);
+        const problem = projectProblem(root, index);
+        if (problem !== null) {
+          io.stderr(`fuzz: ${problem}\n`);
+          return EXIT_CODES.usage;
+        }
         let targets: { id: string; name: string }[];
         if (parsed.flags.functionName !== null) {
           const wanted = parsed.flags.functionName;
@@ -441,6 +455,11 @@ export async function runCli(
       const root = resolve(io.cwd, parsed.flags.path);
       try {
         const index = buildProjectIndex(root);
+        const problem = projectProblem(root, index);
+        if (problem !== null) {
+          io.stderr(`verify: ${problem}\n`);
+          return EXIT_CODES.usage;
+        }
         const result = await verifyWithSanitizers(root, index, {
           harness: parsed.flags.harness,
           inputs: parsed.flags.inputs.map((i) => resolve(io.cwd, i)),
@@ -478,6 +497,11 @@ export async function runCli(
       const root = resolve(io.cwd, parsed.flags.path);
       try {
         const index = buildProjectIndex(root, { includeTests: parsed.flags.includeTests });
+        const problem = projectProblem(root, index);
+        if (problem !== null) {
+          io.stderr(`map: ${problem}\n`);
+          return EXIT_CODES.usage;
+        }
         const findings: ExternalFinding[] = [];
         const runs: ToolRun[] = [];
         for (const file of parsed.flags.sarif) {
