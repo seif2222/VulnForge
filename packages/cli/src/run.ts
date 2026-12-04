@@ -29,6 +29,8 @@ import {
   fuzzFunction,
   parseSarif,
   rankLeads,
+  renderAuditMarkdown,
+  runAudit,
   runCodeql,
   runSemgrep,
   scoreLeadsWithForge,
@@ -326,6 +328,53 @@ export async function runCli(
   const parsed = parseArgs(argv);
 
   switch (parsed.kind) {
+    case 'audit': {
+      const root = resolve(io.cwd, parsed.flags.path);
+      const work = mkdtempSync(join(tmpdir(), 'vulnforge-audit-'));
+      try {
+        const endpoint = io.env.VULNFORGE_SOURCE_ENDPOINT;
+        if (parsed.flags.forge && (endpoint === undefined || endpoint === '')) {
+          io.stderr('audit: --forge needs VULNFORGE_SOURCE_ENDPOINT; continuing without Forge\n');
+        }
+        const { report } = await runAudit(root, {
+          workDir: work,
+          top: parsed.flags.top,
+          includeTests: parsed.flags.includeTests,
+          semgrep: parsed.flags.semgrep,
+          codeql: parsed.flags.codeql,
+          sarifFiles: parsed.flags.sarif.map((f) => resolve(io.cwd, f)),
+          fuzz: parsed.flags.fuzz,
+          fuzzIterations: parsed.flags.iterations,
+          seed: parsed.flags.seed,
+          wsl: parsed.flags.wsl,
+          ...(parsed.flags.compiler === null ? {} : { compiler: parsed.flags.compiler }),
+          ...(parsed.flags.forge && endpoint !== undefined && endpoint !== ''
+            ? { forgeEndpoint: endpoint }
+            : {}),
+          onProgress: (m) => io.stderr(`audit: ${m}\n`),
+        });
+        const base = resolve(io.cwd, parsed.flags.out);
+        writeFileSync(`${base}.json`, `${JSON.stringify(report, null, 2)}\n`, 'utf8');
+        writeFileSync(`${base}.md`, renderAuditMarkdown(report), 'utf8');
+        const s = report.summary;
+        io.stdout(
+          `Audit: ${s.functions} functions, ${s.leads} leads, ${s.fuzzed} fuzzed, ${s.confirmed} confirmed by a sanitizer\n`,
+        );
+        for (const f of report.findings) {
+          io.stdout(
+            `  ${String(f.rank).padStart(2)}. ${f.status === 'confirmed' ? 'CONFIRMED' : 'potential'}  ${f.file}:${f.line} ${f.function}  [${f.cwes.join(', ')}]\n`,
+          );
+        }
+        io.stdout(`Wrote ${base}.md and ${base}.json\n`);
+        return EXIT_CODES.success;
+      } catch {
+        io.stderr('audit: could not read the project or write the report\n');
+        return EXIT_CODES.usage;
+      } finally {
+        rmSync(work, { recursive: true, force: true });
+      }
+    }
+
     case 'fuzz': {
       const root = resolve(io.cwd, parsed.flags.path);
       try {

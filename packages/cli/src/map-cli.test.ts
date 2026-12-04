@@ -163,3 +163,35 @@ describe('fuzz command', () => {
     }
   });
 });
+
+describe('audit command', () => {
+  it('parses flags', () => {
+    expect(
+      parseArgs(['audit', 'p', '--fuzz', '3', '--semgrep', '--forge', '--out', 'r']),
+    ).toMatchObject({
+      kind: 'audit',
+      flags: { path: 'p', fuzz: 3, semgrep: true, forge: true, out: 'r', top: 10 },
+    });
+    expect(parseArgs(['audit', '--top', '0']).kind).toBe('usage-error');
+    expect(parseArgs(['audit', '--x']).kind).toBe('usage-error');
+  });
+  it('writes a markdown and json report', async () => {
+    const cwd = mkdtempSync(join(tmpdir(), 'vf-audit-cli-'));
+    try {
+      writeFileSync(
+        join(cwd, 'a.c'),
+        'int go(const char *s) { char b[8]; strcpy(b, s); return 0; }\n',
+      );
+      const captured = captureIo();
+      expect(await runCli(['audit', cwd, '--out', join(cwd, 'rep')], captured.io)).toBe(0);
+      expect(captured.stdout()).toContain('potential');
+      expect(readFileSync(join(cwd, 'rep.md'), 'utf8')).toContain('# VulnForge audit');
+      const json = JSON.parse(readFileSync(join(cwd, 'rep.json'), 'utf8')) as {
+        findings: unknown[];
+      };
+      expect(json.findings).toHaveLength(1);
+    } finally {
+      rmSync(cwd, { recursive: true, force: true });
+    }
+  });
+});

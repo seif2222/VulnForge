@@ -46,6 +46,8 @@ export {
 export { generateHarness, type ArgKind, type HarnessPlan, type HarnessResult } from './harness.js';
 export {
   fuzzFunction,
+  reachableDangerousCall,
+  DANGEROUS_CALLS,
   mutate,
   mulberry32,
   defaultSeeds,
@@ -53,3 +55,11 @@ export {
   type FuzzOptions,
   type FuzzResult,
 } from './fuzz.js';
+export {
+  runAudit,
+  renderAuditMarkdown,
+  type AuditFinding,
+  type AuditOptions,
+  type AuditReport,
+  type FindingStatus,
+} from './audit.js';

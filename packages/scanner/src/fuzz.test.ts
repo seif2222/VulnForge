@@ -27,6 +27,8 @@ static int sum_bytes(const unsigned char *p, size_t len) {
 }
 int takes_struct(struct foo *f) { return f != 0; }
 void own(char *p, size_t n) { if (n > 4) free(p); free(p); }
+int runs_cmd(const char *s) { char c[64]; snprintf(c, 64, "echo %s", s); return system(c); }
+int calls_runner(const char *s) { return runs_cmd(s); }
 int safe_len(const char *s) { return (int)strlen(s); }
 `,
 );
@@ -87,6 +89,14 @@ describe.skipIf(!haveGcc)('fuzzFunction (real gcc)', () => {
     const real = await fuzzFunction(root, index, idOf('copy_name'), { iterations: 20 });
     expect(real.crashes.every((c) => c.suspect === null)).toBe(true);
   }, 120_000);
+  it('refuses to fuzz anything that can reach system(), directly or through a callee', async () => {
+    for (const name of ['runs_cmd', 'calls_runner']) {
+      const r = await fuzzFunction(root, index, idOf(name), { iterations: 10 });
+      expect(r.status).toBe('harness-unsupported');
+      expect(r.detail).toContain('system()');
+      expect(r.tried).toBe(0);
+    }
+  });
   it('finds nothing in a safe function and says that proves nothing', async () => {
     const r = await fuzzFunction(root, index, idOf('safe_len'), { iterations: 40 });
     expect(r.status).toBe('no-crash');
