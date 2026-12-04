@@ -308,7 +308,17 @@ describe('runCli command handling', () => {
   it('an empty directory is a usage error (no ecosystem), exit 2', async () => {
     const { code, stderr } = await run(['analyze', tempDir()], tempDir());
     expect(code).toBe(EXIT_CODES.usage);
-    expect(stderr).toContain('error:');
+    expect(stderr).toContain('no dependency manifest found');
+    expect(stderr).toContain('no C/C++ sources under this path');
+  });
+
+  it('points a C project at the audit command instead of failing on a missing manifest', async () => {
+    const root = tempDir();
+    writeFileSync(join(root, 'lib.c'), 'int read_it(char *p) { return strlen(p); }\n');
+    const { code, stderr } = await run(['analyze', root], root);
+    expect(code).toBe(EXIT_CODES.usage);
+    expect(stderr).toContain('this is a C/C++ project');
+    expect(stderr).toContain('vulnforge audit');
   });
 
   it('version prints the CLI version', async () => {

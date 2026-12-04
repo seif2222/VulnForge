@@ -108,6 +108,27 @@ describe('matchVulnerabilities record shape', () => {
     expect(finding?.cvss?.score).toBe(7.2);
   });
 
+  it('skips a plain-http reference instead of failing report validation', async () => {
+    const record = {
+      ...advisory(),
+      references: [
+        { type: 'ADVISORY', url: 'http://www.openwall.com/lists/oss-security/2021/x' },
+        { type: 'WEB', url: 'https://example.test/advisory' },
+      ],
+    } as unknown as Parameters<typeof match>[0][number];
+    const [finding] = await match([record]);
+    expect(finding?.advisoryUrl).toBe('https://example.test/advisory');
+  });
+
+  it('reports no advisory URL when every reference is plain http', async () => {
+    const record = {
+      ...advisory(),
+      references: [{ type: 'ADVISORY', url: 'http://insecure.test/a' }],
+    } as unknown as Parameters<typeof match>[0][number];
+    const [finding] = await match([record]);
+    expect(finding?.advisoryUrl).toBeNull();
+  });
+
   it('never puts the canonical id in its own aliases', async () => {
     const [finding] = await match([advisory()]);
 

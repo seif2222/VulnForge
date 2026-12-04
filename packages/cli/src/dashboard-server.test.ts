@@ -32,6 +32,9 @@ const fixtureReport = JSON.parse(
 let workDir: string;
 let assetsRoot: string;
 let reportPath: string;
+let npmProject: string;
+let cProject: string;
+let emptyProject: string;
 let server: RunningServer;
 let base: string;
 
@@ -57,6 +60,15 @@ beforeAll(async () => {
   writeFileSync(join(assetsRoot, 'app.js'), 'console.log("vf")');
   reportPath = join(workDir, 'report.json');
   writeFileSync(reportPath, JSON.stringify(fixtureReport));
+  // Auto-detection reads the real path, so the scan tests need real projects.
+  npmProject = join(workDir, 'npm-project');
+  mkdirSync(npmProject, { recursive: true });
+  writeFileSync(join(npmProject, 'package.json'), '{"name":"demo","version":"1.0.0"}');
+  cProject = join(workDir, 'c-project');
+  mkdirSync(cProject, { recursive: true });
+  writeFileSync(join(cProject, 'lib.c'), 'int read_it(char *p) { return strlen(p); }\n');
+  emptyProject = join(workDir, 'empty-project');
+  mkdirSync(emptyProject, { recursive: true });
 
   server = await startDashboardServer({
     port: 0,
@@ -381,11 +393,61 @@ describe('dashboard server: scan route', () => {
     const res = await fetch(`${base}/api/scan`, {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({ projectPath: '/repo/demo' }),
+      body: JSON.stringify({ projectPath: npmProject }),
     });
     expect(res.status).toBe(200);
-    const body = (await res.json()) as { schemaVersion: number };
-    expect(body.schemaVersion).toBe(6);
+    const body = (await res.json()) as {
+      kind: string;
+      report?: { schemaVersion: number };
+    };
+    expect(body.kind).toBe('dependency');
+    expect(body.report?.schemaVersion).toBe(6);
+  });
+
+  it('answers a path with nothing to scan without an error', async () => {
+    const res = await fetch(`${base}/api/scan`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ projectPath: emptyProject }),
+    });
+    expect(res.status).toBe(200);
+    const body = (await res.json()) as { kind: string; message?: string };
+    expect(body.kind).toBe('none');
+    expect(body.message).toContain('nothing to scan');
+  });
+
+  it('sends a C project to the audit runner, not the dependency engine', async () => {
+    const calls: string[] = [];
+    const auditOnly = await startDashboardServer({
+      port: 0,
+      assetsRoot,
+      toolVersion: '0.1.0-test',
+      aiAvailable: false,
+      analyze: () => {
+        calls.push('analyze');
+        return Promise.resolve({ ok: true, report: fixtureReport as never, reportPath: null });
+      },
+      audit: (options) => {
+        calls.push(`audit:${String(options.top)}`);
+        options.onProgress('mapped 1 function in 1 file');
+        return Promise.resolve({ schema: 'vulnforge.audit/2', findings: [] } as never);
+      },
+    });
+    try {
+      const res = await fetch(`http://127.0.0.1:${auditOnly.port}/api/scan`, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ projectPath: cProject, top: 7 }),
+      });
+      expect(res.status).toBe(200);
+      const body = (await res.json()) as { kind: string; report?: unknown; audit?: unknown };
+      expect(body.kind).toBe('c-source');
+      expect(body.report).toBeUndefined();
+      expect(body.audit).toBeDefined();
+      expect(calls).toEqual(['audit:7']);
+    } finally {
+      await auditOnly.close();
+    }
   });
 
   it('409s a second concurrent scan and releases single-flight in a finally', async () => {
@@ -407,13 +469,13 @@ describe('dashboard server: scan route', () => {
       const first = fetch(`http://127.0.0.1:${slow.port}/api/scan`, {
         method: 'POST',
         headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ projectPath: '/repo/demo' }),
+        body: JSON.stringify({ projectPath: npmProject }),
       });
       await new Promise((resolvePromise) => setTimeout(resolvePromise, 50));
       const second = await fetch(`http://127.0.0.1:${slow.port}/api/scan`, {
         method: 'POST',
         headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ projectPath: '/repo/other' }),
+        body: JSON.stringify({ projectPath: npmProject }),
       });
       expect(second.status).toBe(409);
       release();
@@ -423,7 +485,7 @@ describe('dashboard server: scan route', () => {
       const third = await fetch(`http://127.0.0.1:${slow.port}/api/scan`, {
         method: 'POST',
         headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ projectPath: '/repo/third' }),
+        body: JSON.stringify({ projectPath: npmProject }),
       });
       expect(third.status).toBe(200);
     } finally {
@@ -456,7 +518,7 @@ describe('dashboard server: scan route', () => {
       const pending = fetch(`http://127.0.0.1:${blocking.port}/api/scan`, {
         method: 'POST',
         headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ projectPath: '/repo/demo' }),
+        body: JSON.stringify({ projectPath: npmProject }),
         signal: controller.signal,
       });
       pending.catch(() => undefined);
@@ -494,7 +556,7 @@ describe('dashboard server: scan route', () => {
           await fetch(`http://127.0.0.1:${sse.port}/api/scan`, {
             method: 'POST',
             headers: { 'content-type': 'application/json' },
-            body: JSON.stringify({ projectPath: '/repo/demo' }),
+            body: JSON.stringify({ projectPath: npmProject }),
           });
         },
       );
@@ -540,10 +602,12 @@ describe('dashboard server: scan route aiExplanations', () => {
     const res = await fetch(`http://127.0.0.1:${port}/api/scan`, {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({ projectPath: '/repo/demo', aiExplanations }),
+      body: JSON.stringify({ projectPath: npmProject, aiExplanations }),
     });
     expect(res.status).toBe(200);
-    return res.json();
+    // The route answers {kind, report, audit}; these tests are about the report.
+    const body = (await res.json()) as { report?: unknown };
+    return body.report;
   }
 
   it('attaches Forge suggestions when the client asks and a provider is wired', async () => {

@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 
 import type { Report, ScanHistoryEntry, UiScanState } from './core.js';
 import { INITIAL_UI_STATE, historyEntryFromReport, transition } from './core.js';
-import type { ScanProgress, StructurePayload } from './api.js';
+import type { ProjectKind, RunMode, ScanProgress, ScanResponse, StructurePayload } from './api.js';
 import {
   fetchHistory,
   fetchStartupReport,
@@ -24,7 +24,13 @@ export interface ScanSession {
   readonly structure: StructurePayload | null;
   /** True when the structure could not be listed for the target (said plainly in the UI). */
   readonly structureUnavailable: boolean;
-  readonly launch: (projectPath: string, aiExplanations: boolean) => void;
+  /** Plain answer when a path holds nothing to scan; never an error. */
+  readonly notice: string | null;
+  /** Latest line from a running C audit. */
+  readonly auditProgress: string | null;
+  /** What the last run actually did, so the UI can open the right screen. */
+  readonly lastRunKind: ProjectKind | null;
+  readonly launch: (projectPath: string, aiExplanations: boolean, mode?: RunMode) => void;
   readonly cancel: () => void;
   readonly acknowledge: () => void;
   readonly reset: () => void;
@@ -45,7 +51,7 @@ function worstSeverity(report: Report): 'critical' | 'high' | 'medium' | 'low' |
  * Cancel is real: aborting the fetch disconnects the client and the server
  * aborts the engine.
  */
-export function useScan(): ScanSession {
+export function useScan(onAudit?: (report: unknown) => void): ScanSession {
   const [ui, setUi] = useState<UiScanState>(INITIAL_UI_STATE);
   const [report, setReport] = useState<Report | null>(null);
   const [reportLoad, setReportLoad] = useState<'loading' | 'ready' | 'empty' | 'error'>('loading');
@@ -76,6 +82,11 @@ export function useScan(): ScanSession {
   const runFinishedRef = useRef(false);
   const [structure, setStructure] = useState<StructurePayload | null>(null);
   const [structureUnavailable, setStructureUnavailable] = useState(false);
+  const [notice, setNotice] = useState<string | null>(null);
+  const [auditProgress, setAuditProgress] = useState<string | null>(null);
+  const [lastRunKind, setLastRunKind] = useState<ProjectKind | null>(null);
+  const onAuditRef = useRef(onAudit);
+  onAuditRef.current = onAudit;
   const structureSeq = useRef(0);
   const cancelRef = useRef<(() => void) | null>(null);
 
@@ -150,13 +161,21 @@ export function useScan(): ScanSession {
             }).next,
         );
       },
+      (message: string) => {
+        if (!runFinishedRef.current) {
+          setAuditProgress(message);
+        }
+      },
     );
     return unsubscribe;
   }, []);
 
   const launch = useCallback(
-    (projectPath: string, aiExplanations: boolean) => {
+    (projectPath: string, aiExplanations: boolean, mode: RunMode = 'auto') => {
       const startedAt = new Date().toTimeString().slice(0, 8);
+      setNotice(null);
+      setAuditProgress(null);
+      setLastRunKind(null);
       setScannedPackages([]);
       setStructure(null);
       setStructureUnavailable(false);
@@ -182,13 +201,29 @@ export function useScan(): ScanSession {
           transition(current, { type: 'scan-started', target: projectPath, startedAt }).next,
       );
       runFinishedRef.current = false;
-      const scan = launchScan(projectPath, aiExplanations);
+      const scan = launchScan(projectPath, aiExplanations, mode);
       cancelRef.current = scan.cancel;
       scan.response
         .then((result) => {
-          const finished = result as Report;
+          const payload = result as ScanResponse;
           runFinishedRef.current = true;
           cancelRef.current = null;
+          setLastRunKind(payload.kind);
+          if (payload.audit !== undefined) {
+            onAuditRef.current?.(payload.audit);
+          }
+          if (payload.kind === 'none') {
+            // Nothing to scan is an answer. Say what was looked for and stop.
+            setNotice(payload.message ?? 'nothing to scan in this path');
+            setUi((current) => transition(current, { type: 'reset' }).next);
+            return;
+          }
+          const finished = payload.report;
+          if (finished === undefined) {
+            // An audit-only run has no dependency report; the audit view owns the result.
+            setUi((current) => transition(current, { type: 'scan-completed' }).next);
+            return;
+          }
           setReport(finished);
           setReportLoad('ready');
           void refreshHistory();
@@ -250,6 +285,9 @@ export function useScan(): ScanSession {
     scannedPackages,
     structure,
     structureUnavailable,
+    notice,
+    auditProgress,
+    lastRunKind,
     launch,
     cancel,
     acknowledge,

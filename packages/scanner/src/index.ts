@@ -10,6 +10,12 @@ export {
   type ProjectMap,
   type SinkHit,
 } from './project-map.js';
+export {
+  detectProject,
+  DEPENDENCY_MANIFESTS,
+  type ProjectDetection,
+  type ProjectKind,
+} from './detect.js';
 export { buildFunctionContext, type ContextOptions, type FunctionContext } from './context.js';
 export { rankLeads, attachFindings, type Lead } from './rank.js';
 export { SINKS, INPUT_SOURCES, type SinkRule } from './sinks.js';

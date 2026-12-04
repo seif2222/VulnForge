@@ -42,18 +42,48 @@ export async function fetchStartupReport(signal?: AbortSignal): Promise<unknown>
   return (await res.json()) as unknown;
 }
 
+export type ProjectKind = 'dependency' | 'c-source' | 'mixed' | 'none';
+
+/** What the server found at a path, so the dashboard can say what it will run. */
+export interface ProjectDetectionPayload {
+  readonly kind: ProjectKind;
+  readonly root: string;
+  readonly manifests: readonly string[];
+  readonly cFiles: number;
+  readonly cFunctions: number;
+}
+
+/**
+ * One run's answer. A dependency scan returns `report`, a C audit returns
+ * `audit`, a mixed project returns both, and a path with neither returns
+ * `kind: 'none'` with a plain message instead of an error.
+ */
+export interface ScanResponse {
+  readonly kind: ProjectKind;
+  readonly detection?: ProjectDetectionPayload;
+  readonly report?: Report;
+  readonly audit?: unknown;
+  readonly message?: string;
+}
+
+export type RunMode = 'auto' | 'deps' | 'audit';
+
 export interface ScanLaunch {
   readonly response: Promise<unknown>;
   /** Aborting cancels the engine for real: the server aborts on client disconnect. */
   readonly cancel: () => void;
 }
 
-export function launchScan(projectPath: string, aiExplanations: boolean): ScanLaunch {
+export function launchScan(
+  projectPath: string,
+  aiExplanations: boolean,
+  mode: RunMode = 'auto',
+): ScanLaunch {
   const controller = new AbortController();
   const response = fetch('/api/scan', {
     method: 'POST',
     headers: { 'content-type': 'application/json' },
-    body: JSON.stringify({ projectPath, aiExplanations }),
+    body: JSON.stringify({ projectPath, aiExplanations, mode }),
     signal: controller.signal,
   }).then(async (res) => {
     if (!res.ok) {
@@ -71,6 +101,7 @@ export function launchScan(projectPath: string, aiExplanations: boolean): ScanLa
 export function subscribeScanEvents(
   onState: (event: ScanStateEvent) => void,
   onProgress: (progress: ScanProgress) => void,
+  onAudit?: (message: string) => void,
 ): () => void {
   const source = new EventSource('/api/scan/events');
   source.addEventListener('state', (event) => {
@@ -79,7 +110,29 @@ export function subscribeScanEvents(
   source.addEventListener('progress', (event) => {
     onProgress(JSON.parse(event.data as string) as ScanProgress);
   });
+  // The audit stream is its own event: the dependency progress counters do not
+  // describe a source audit, and pretending they do would invent numbers.
+  source.addEventListener('audit', (event) => {
+    const payload = JSON.parse(event.data as string) as { message?: unknown };
+    if (typeof payload.message === 'string') {
+      onAudit?.(payload.message);
+    }
+  });
   return () => source.close();
+}
+
+/** What the server would run for this path: dependency scan, C audit, both, or nothing. */
+export async function fetchProjectKind(
+  projectPath: string,
+  signal?: AbortSignal,
+): Promise<ProjectDetectionPayload | null> {
+  const res = await fetch(`/api/project?path=${encodeURIComponent(projectPath)}`, {
+    signal: signal ?? null,
+  });
+  if (!res.ok) {
+    return null;
+  }
+  return (await res.json()) as ProjectDetectionPayload;
 }
 
 export interface StructureEntryPayload {
