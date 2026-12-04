@@ -1,0 +1,51 @@
+rules:
+  - id: vulnforge.c.unbounded-copy
+    languages: [c, cpp]
+    severity: WARNING
+    message: Copy into a buffer with no length limit; check the destination size.
+    metadata:
+      cwe: ['CWE-120: Buffer Copy without Checking Size of Input']
+    pattern-either:
+      - pattern: strcpy(...)
+      - pattern: strcat(...)
+      - pattern: sprintf(...)
+      - pattern: vsprintf(...)
+  - id: vulnforge.c.gets
+    languages: [c, cpp]
+    severity: ERROR
+    message: gets() cannot be used safely; it reads without a size limit.
+    metadata:
+      cwe: ['CWE-242: Use of Inherently Dangerous Function']
+    pattern: gets(...)
+  - id: vulnforge.c.os-command
+    languages: [c, cpp]
+    severity: ERROR
+    message: Runs a shell command; check whether any part comes from outside.
+    metadata:
+      cwe: ['CWE-78: OS Command Injection']
+    pattern-either:
+      - pattern: system(...)
+      - pattern: popen(...)
+  - id: vulnforge.c.format-string
+    languages: [c, cpp]
+    severity: WARNING
+    message: Format string is not a literal; if it comes from outside this is a format string bug.
+    metadata:
+      cwe: ['CWE-134: Use of Externally-Controlled Format String']
+    patterns:
+      - pattern-either:
+          - pattern: printf($FMT, ...)
+          - pattern: fprintf($F, $FMT, ...)
+          - pattern: syslog($P, $FMT, ...)
+      - metavariable-regex:
+          metavariable: $FMT
+          regex: ^[A-Za-z_]\w*$
+  - id: vulnforge.c.alloc-size-multiply
+    languages: [c, cpp]
+    severity: WARNING
+    message: Allocation size is a multiplication; check for integer overflow.
+    metadata:
+      cwe: ['CWE-190: Integer Overflow or Wraparound']
+    pattern-either:
+      - pattern: malloc($A * $B)
+      - pattern: realloc($P, $A * $B)

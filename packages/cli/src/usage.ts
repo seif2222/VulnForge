@@ -42,7 +42,7 @@ export function usage(version: string): string {
     '  --quiet                 No progress or status output on stderr',
     '  --no-color              Disable colored output',
     '',
-    'map options: --out <file> (default project-map.json), --top <n> (default 15), --function <name> (print its caller/callee context), --include-tests',
+    'map options: --out <file> (default project-map.json), --top <n> (default 15), --function <name> (print its caller/callee context), --include-tests, --semgrep, --codeql, --sarif <file> (repeatable)',
     'source options: --out <file> (default forge-source-report.json), --threshold <logit margin> (default 0)',
     '  Requires VULNFORGE_SOURCE_ENDPOINT=http://127.0.0.1:8765/predict. Loopback only.',
     '  C functions only. Unconfirmed predictions, no CVEs or severity. Exit 5 on coverage gaps.',
