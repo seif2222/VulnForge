@@ -20,8 +20,15 @@ export type HarnessResult =
 const INT_RE =
   /^(?:const\s+)?(?:unsigned\s+|signed\s+)?(?:int|long|short|char|size_t|ssize_t|uint\d+_t|int\d+_t|unsigned|long\s+long)\s*\w*$/;
 const STRING_RE = /^(?:const\s+)?(?:signed\s+)?char\s*\*\s*(?:const\s+)?\w*$/;
-const BYTES_RE =
-  /^(?:const\s+)?(?:uint8_t|unsigned\s+char|u_char|void|byte)\s*\*\s*(?:const\s+)?\w*$/;
+const BYTES_RE = /^(?:const\s+)?(?:uint8_t|unsigned\s+char|u_char|byte)\s*\*\s*(?:const\s+)?\w*$/;
+/*
+ * `void *` is deliberately not a byte buffer. In practice it is an opaque
+ * context or an out-parameter (mjson_print_dynamic_buf() reads it as a
+ * `char **`), and feeding it raw input bytes makes the generated harness
+ * dereference a buffer that was never a pointer. That produced a heap
+ * overflow labelled confirmed on mjson, so an unbuildable parameter is the
+ * honest answer here: a skipped target is better than a fabricated crash.
+ */
 
 function classify(param: string): ArgKind | null {
   const p = param.replace(/\s+/g, ' ').trim();
