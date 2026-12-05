@@ -223,7 +223,7 @@ export function App() {
         ) : tab === 'agent' ? (
           <AgentScreen session={session} />
         ) : tab === 'history' ? (
-          <HistoryScreen session={session} onOpen={() => setTab('findings')} />
+          <HistoryScreen session={session} onOpen={(next) => setTab(next)} />
         ) : tab === 'reports' ? (
           <ReportsScreen session={session} />
         ) : (

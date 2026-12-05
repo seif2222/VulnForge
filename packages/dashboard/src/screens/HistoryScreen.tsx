@@ -1,60 +1,62 @@
 import type { ScanSession } from '../lib/useScan.js';
+import { openTab, scanWhen, tally } from '../lib/scan-rows.js';
 
 /**
- * Scan History: session runs this dashboard process performed, plus the report
- * file loaded at startup. Real tallies only; no KPIs the engine does not keep.
+ * Scan History: every scan stored on this computer, newest first. Reopening a row
+ * reads the stored record and renders it; nothing is scanned again.
  */
 export function HistoryScreen(props: {
   readonly session: ScanSession;
-  readonly onOpen: () => void;
+  readonly onOpen: (tab: 'findings' | 'audit') => void;
 }) {
-  const { history } = props.session;
+  const { scans } = props.session;
 
   return (
     <section className="panel">
       <h2>scan history</h2>
       <p className="muted mono">
-        Latest 50 reports saved on this computer. Reopen any report below.
+        Every scan stored on this computer, newest first. A row is the record on disk: reopening it
+        reads that record, it does not scan again. A dash means that leg did not run for that scan.
       </p>
-      {props.session.historyWarning && (
+      {props.session.scanOpenError !== null && (
         <p role="alert" className="warn-list">
-          {props.session.historyWarning}
+          {props.session.scanOpenError}
         </p>
       )}
-      {history.length === 0 ? (
-        <p className="muted mono">no saved scans yet</p>
+      {scans.length === 0 ? (
+        <p className="muted mono">no stored scans yet</p>
       ) : (
         <table className="table">
           <thead>
             <tr>
-              <th>project</th>
-              <th>generated</th>
-              <th>source</th>
-              <th>total</th>
-              <th>critical</th>
-              <th>high</th>
-              <th>medium</th>
-              <th>low</th>
-              <th>report</th>
+              <th>target</th>
+              <th>when</th>
+              <th>commit</th>
+              <th>status</th>
+              <th>packages</th>
+              <th>advisories</th>
+              <th>functions</th>
+              <th>leads</th>
+              <th>record</th>
             </tr>
           </thead>
           <tbody>
-            {history.map((entry, index) => (
-              <tr key={`${entry.generatedAt}-${index}`}>
-                <td>{entry.projectName}</td>
-                <td>{entry.generatedAt}</td>
-                <td>{entry.source === 'session' ? 'session' : (entry.path ?? 'file')}</td>
-                <td>{entry.totalVulnerabilities}</td>
-                <td>{entry.bySeverity.critical}</td>
-                <td>{entry.bySeverity.high}</td>
-                <td>{entry.bySeverity.medium}</td>
-                <td>{entry.bySeverity.low}</td>
+            {scans.map((scan) => (
+              <tr key={scan.id}>
+                <td>{scan.projectName ?? scan.target}</td>
+                <td className="mono">{scanWhen(scan.startedAt)}</td>
+                <td className="mono">{scan.commit === null ? '—' : scan.commit.slice(0, 7)}</td>
+                <td>{scan.status}</td>
+                <td>{tally(scan.packages)}</td>
+                <td>{tally(scan.advisories)}</td>
+                <td>{tally(scan.functions)}</td>
+                <td>{tally(scan.leads)}</td>
                 <td>
                   <button
                     type="button"
                     onClick={() => {
-                      props.session.openHistory(index);
-                      props.onOpen();
+                      void props.session.openScan(scan.id);
+                      props.onOpen(openTab(scan));
                     }}>
                     open
                   </button>

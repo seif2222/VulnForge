@@ -12,7 +12,7 @@ import {
   statSync,
 } from 'node:fs';
 import { execFileSync } from 'node:child_process';
-import { homedir, tmpdir } from 'node:os';
+import { tmpdir } from 'node:os';
 import { extname, join, normalize, posix, resolve, sep } from 'node:path';
 
 import {
@@ -331,10 +331,12 @@ export async function startDashboardServer(
   }
 
   const history = createDashboardHistory(options.historyPath);
-  const scans = createScanStore(options.scanStoreDir ?? join(homedir(), '.vulnforge', 'scans'));
+  // Only a caller that names a directory gets a store. A test or an embedded server
+  // must never write rows into the operator's real scan history.
+  const scans = options.scanStoreDir === undefined ? null : createScanStore(options.scanStoreDir);
   // A record still marked running belongs to a process that is gone: nothing runs
   // across a restart, so say "interrupted" instead of leaving a phantom in progress.
-  scans.closeInterrupted();
+  scans?.closeInterrupted();
   let startupReport: Report | null = null;
   if (options.reportPath !== undefined) {
     let parsed: unknown;
@@ -438,13 +440,14 @@ export async function startDashboardServer(
     }
 
     if (req.method === 'GET' && pathname === '/api/scans') {
-      sendJson(res, 200, { count: scans.count(), scans: scans.list() });
+      sendJson(res, 200, { count: scans?.count() ?? 0, scans: scans?.list() ?? [] });
       return;
     }
 
     if (req.method === 'GET' && pathname.startsWith('/api/scans/')) {
       const id = pathname.slice('/api/scans/'.length);
-      const record = /^scan-[0-9A-Za-z-]+$/u.test(id) ? scans.read(id) : null;
+      const record =
+        scans !== null && /^scan-[0-9A-Za-z-]+$/u.test(id) ? scans.read(id) : null;
       if (record === null) {
         sendJson(res, 404, { error: 'scan-not-found' });
         return;
@@ -684,7 +687,7 @@ export async function startDashboardServer(
     // still happens and the response says so in `stored`.
     let stored: { readonly id: string } | null;
     try {
-      stored = scans.begin({ target: root, commit: readGitCommit(root) });
+      stored = scans === null ? null : scans.begin({ target: root, commit: readGitCommit(root) });
     } catch {
       stored = null;
     }
@@ -800,7 +803,7 @@ export async function startDashboardServer(
 
       if (stored !== null) {
         try {
-          scans.finish(stored.id, { status: 'complete', analysis, report, audit });
+          scans?.finish(stored.id, { status: 'complete', analysis, report, audit });
         } catch {
           // The result is still returned to the client; only the stored copy failed.
         }
@@ -818,7 +821,7 @@ export async function startDashboardServer(
       if (!finished && stored !== null) {
         // Cancelled by the client or failed mid-run: keep the record, name the ending.
         try {
-          scans.finish(stored.id, {
+          scans?.finish(stored.id, {
             status: controller.signal.aborted ? 'cancelled' : 'failed',
             analysis,
             note: controller.signal.aborted

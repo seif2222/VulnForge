@@ -10,13 +10,7 @@ import type {
   ScanResponse,
   StructurePayload,
 } from './api.js';
-import {
-  fetchHistory,
-  fetchStartupReport,
-  fetchStructure,
-  launchScan,
-  subscribeScanEvents,
-} from './api.js';
+import { fetchHistory, fetchStartupReport, fetchStructure, launchScan, subscribeScanEvents, fetchScan, fetchScans, type StoredScanSummary } from './api.js';
 
 export interface ScanSession {
   readonly ui: UiScanState;
@@ -25,6 +19,11 @@ export interface ScanSession {
   readonly history: readonly ScanHistoryEntry[];
   readonly historyWarning: string | null;
   readonly openHistory: (index: number) => void;
+  /** Every scan stored on this computer, newest first. */
+  readonly scans: readonly StoredScanSummary[];
+  /** Reopen a stored scan by id; renders the stored record, nothing is re-run. */
+  readonly openScan: (id: string) => void;
+  readonly scanOpenError: string | null;
   /** Every package the engine queried, in real arrival order (from SSE progress). */
   readonly scannedPackages: readonly string[];
   /** The real file/folder structure of the scan target; null until fetched. */
@@ -84,6 +83,19 @@ export function useScan(onAudit?: (report: unknown) => void): ScanSession {
   useEffect(() => {
     void refreshHistory();
   }, [refreshHistory]);
+  const [scans, setScans] = useState<readonly StoredScanSummary[]>([]);
+  const [scanOpenError, setScanOpenError] = useState<string | null>(null);
+  const refreshScans = useCallback(async () => {
+    try {
+      const listed = await fetchScans();
+      setScans(listed.scans);
+    } catch {
+      setScans([]);
+    }
+  }, []);
+  useEffect(() => {
+    void refreshScans();
+  }, [refreshScans]);
   const [scannedPackages, setScannedPackages] = useState<readonly string[]>([]);
   // True once the POST response of the current run arrived. Late SSE progress events (a burst
   // of 1000+ queries can still be queued in the event stream) must never pull a finished run
@@ -240,6 +252,7 @@ export function useScan(onAudit?: (report: unknown) => void): ScanSession {
             return;
           }
           setReport(finished);
+          void refreshScans();
           setReportLoad('ready');
           void refreshHistory();
           const worst = worstSeverity(finished);
@@ -290,6 +303,18 @@ export function useScan(onAudit?: (report: unknown) => void): ScanSession {
     [savedReports],
   );
 
+  const openScan = useCallback(async (id: string) => {
+    setScanOpenError(null);
+    try {
+      const record = await fetchScan(id);
+      setReport(record.report);
+      setReportLoad(record.report === null ? 'empty' : 'ready');
+      onAuditRef.current?.(record.audit ?? null);
+    } catch {
+      setScanOpenError('That stored scan could not be opened.');
+    }
+  }, []);
+
   return {
     ui,
     report,
@@ -297,6 +322,9 @@ export function useScan(onAudit?: (report: unknown) => void): ScanSession {
     history,
     historyWarning,
     openHistory,
+    scans,
+    openScan,
+    scanOpenError,
     scannedPackages,
     structure,
     structureUnavailable,
