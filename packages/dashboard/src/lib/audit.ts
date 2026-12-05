@@ -45,6 +45,8 @@ export interface AuditSummary {
   readonly callEdges: number;
   readonly leads: number;
   readonly fuzzed: number;
+  /** Leads the audit could not harness. Absent in reports written before this field existed. */
+  readonly notFuzzed?: number;
   readonly confirmed: number;
   readonly knownToOsv: number;
   readonly forgeOnly: number;
@@ -178,6 +180,7 @@ export function parseAuditReport(value: unknown): AuditParse {
         callEdges: num(summary['callEdges']),
         leads: num(summary['leads']),
         fuzzed: num(summary['fuzzed']),
+        notFuzzed: num(summary['notFuzzed']),
         confirmed: num(summary['confirmed']),
         knownToOsv: num(summary['knownToOsv']),
         forgeOnly: num(summary['forgeOnly']),

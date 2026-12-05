@@ -105,7 +105,10 @@ export interface AuditReport {
     readonly functions: number;
     readonly callEdges: number;
     readonly leads: number;
+    /** Leads a harness was built for and inputs actually ran through. */
     readonly fuzzed: number;
+    /** Leads the audit tried but could not harness, so no input ever reached them. */
+    readonly notFuzzed: number;
     readonly confirmed: number;
     /** Findings whose function osv.dev already names in an advisory. */
     readonly knownToOsv: number;
@@ -356,7 +359,12 @@ export async function runAudit(
         functions: index.map.functions.length,
         callEdges: edges,
         leads: leads.length,
-        fuzzed: fuzzResults.size,
+        fuzzed: [...fuzzResults.values()].filter(
+          (r) => r.status === 'no-crash' || r.status === 'crashes-found',
+        ).length,
+        notFuzzed: [...fuzzResults.values()].filter(
+          (r) => r.status !== 'no-crash' && r.status !== 'crashes-found',
+        ).length,
         confirmed: labelled.filter((f) => f.status === 'confirmed').length,
         knownToOsv: labelled.filter((f) => f.osv.status === 'known').length,
         forgeOnly: labelled.filter((f) => f.osv.status === 'not-in-osv').length,
@@ -382,7 +390,7 @@ export function renderAuditMarkdown(report: AuditReport): string {
     '',
     `Project: \`${report.root}\``,
     '',
-    `${s.files} files, ${s.functions} functions, ${s.callEdges} call edges, ${s.leads} leads, ${s.fuzzed} fuzzed, **${s.confirmed} confirmed**.`,
+    `${s.files} files, ${s.functions} functions, ${s.callEdges} call edges, ${s.leads} leads, ${s.fuzzed} fuzzed${s.notFuzzed > 0 ? `, ${s.notFuzzed} not harnessable` : ''}, **${s.confirmed} confirmed**.`,
     '',
   ];
   for (const t of report.tools) lines.push(`- ${t.tool}: ${t.status} (${t.detail})`);

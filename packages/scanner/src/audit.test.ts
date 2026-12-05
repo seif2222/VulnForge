@@ -54,6 +54,29 @@ describe('runAudit', () => {
     },
     120_000,
   );
+
+  it.skipIf(!haveGcc)(
+    'counts only the leads a harness actually ran',
+    async () => {
+      const dir2 = mkdtempSync(join(dir, 'p2-'));
+      writeFileSync(
+        join(dir2, 'lib.c'),
+        `#include <string.h>
+void unsupported(void *p) { char b[8]; strcpy(b, (const char *)p); }
+void supported(const char *s) { char b[8]; strcpy(b, s); }
+`,
+      );
+      const { report } = await runAudit(dir2, {
+        workDir: join(dir, 'w-nf'),
+        fuzz: 4,
+        fuzzIterations: 20,
+      });
+      expect(report.summary.notFuzzed).toBe(1);
+      expect(report.summary.fuzzed).toBe(1);
+      expect(renderAuditMarkdown(report)).toContain('1 not harnessable');
+    },
+    120_000,
+  );
 });
 
 describe('osv.dev check', () => {
