@@ -177,17 +177,17 @@ exports[`tui golden frames (ANSI-stripped) > overview at 80 x 24 1`] = `
 └─────────────────┘ └─────────────────┘ └─────────────────┘ └─────────────────┘ 
                                                                                 
  ▌ DISTRIBUTION  share of total findings                                        
-  [CRITICAL] ████████████░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░ 1 (25%)             
-  [HIGH]    ████████████░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░ 1 (25%)              
-  [MEDIUM]  ███████████████████████░░░░░░░░░░░░░░░░░░░░░░░ 2 (50%)              
-  [LOW]     ░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░ 0 (0%)               
+  [CRITICAL] ██████████                               1 (25%)                   
+  [HIGH]    ██████████                               1 (25%)                    
+  [MEDIUM]  ████████████████████                     2 (50%)                    
+  [LOW]                                              0 (0%)                     
+                                                                                
+ ▌ COVERAGE  which legs ran                                                     
+  dependency advisories (osv.dev)    3 packages · 4 advisories                  
+  source audit (C/C++ leads)         not run · C/C++ source trees only          
                                                                                 
  ▌ TOP PRIORITY                                                                 
-  ● CVE-2020-14343       PyYAML@5.3.1                   score 95 · fix 5.4      
-  ▲ CVE-2018-18074       requests@2.19.1                score 80 · fix 2.20.0   
-  ■ CVE-2023-32681       requests@2.19.1                score 60 · fix 2.31.0   
-  ■ CVE-2024-22195       Jinja2@3.1.2                   score 60 · fix 3.1.3    
-                                                                                
+  ● CVE-2020-14343       PyYAML@5.3.1                                           
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
  1-8 tabs · s scan · l live · c cancel · r rescan · q quit                      "
 `;
@@ -204,23 +204,23 @@ exports[`tui golden frames (ANSI-stripped) > overview at 100 x 30 1`] = `
 └────────────────┘ └────────────────┘ └────────────────┘ └────────────────┘    +-------------+      
                                                                                   +-------+         
  ▌ DISTRIBUTION  share of total findings                                          | forge |         
-  [CRITICAL] ███████████░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░ 1 (25%)                   +-------+         
-  [HIGH]    ███████████░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░ 1 (25%)                                      
-  [MEDIUM]  █████████████████████░░░░░░░░░░░░░░░░░░░░░ 2 (50%)                                      
-  [LOW]     ░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░ 0 (0%)                                       
+  [CRITICAL] ██████████                               1 (25%)                     +-------+         
+  [HIGH]    ██████████                               1 (25%)                                        
+  [MEDIUM]  ████████████████████                     2 (50%)                                        
+  [LOW]                                              0 (0%)                                         
+                                                                                                    
+ ▌ COVERAGE  which legs ran                                                                         
+  dependency advisories (osv.dev)    3 packages · 4 advisories                                      
+  source audit (C/C++ leads)         not run · C/C++ source trees only                              
                                                                                                     
  ▌ TOP PRIORITY                                                                                     
-  ● CVE-2020-14343       PyYAML@5.3.1               score 95 · fix 5.4                              
-  ▲ CVE-2018-18074       requests@2.19.1            score 80 · fix 2.20.0                           
-  ■ CVE-2023-32681       requests@2.19.1            score 60 · fix 2.31.0                           
-  ■ CVE-2024-22195       Jinja2@3.1.2               score 60 · fix 3.1.3                            
-                                                                                                    
-                                                                                                    
-                                                                                                    
-                                                                                                    
-                                                                                                    
-                                                                                                    
-                                                                                                    
+  ● CVE-2020-14343       PyYAML@5.3.1                                                               
+    CRITICAL · advisory rating, CVSS 9.8 · priority 95 · fix 5.4                                    
+  ▲ CVE-2018-18074       requests@2.19.1                                                            
+    HIGH · advisory rating, CVSS 7.5 · priority 80 · fix 2.20.0                                     
+  ■ CVE-2023-32681       requests@2.19.1                                                            
+    MEDIUM · advisory rating, CVSS 6.1 · priority 60 · fix 2.31.0                                   
+  ■ CVE-2024-22195       Jinja2@3.1.2                                                               
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
  1-8 tabs · s scan · l live · c cancel · r rescan · q quit                                          "
 `;
@@ -237,20 +237,20 @@ exports[`tui golden frames (ANSI-stripped) > overview at 142 x 42 1`] = `
 └──────────────────────────┘ └──────────────────────────┘ └──────────────────────────┘ └──────────────────────────┘      +-------------+      
                                                                                                                             +-------+         
  ▌ DISTRIBUTION  share of total findings                                                                                    | forge |         
-  [CRITICAL] █████████████████████░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░ 1 (25%)                   +-------+         
-  [HIGH]    █████████████████████░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░ 1 (25%)                                      
-  [MEDIUM]  ██████████████████████████████████████████░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░ 2 (50%)                                      
-  [LOW]     ░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░ 0 (0%)                                       
+  [CRITICAL] ██████████                               1 (25%)                                                               +-------+         
+  [HIGH]    ██████████                               1 (25%)                                                                                  
+  [MEDIUM]  ████████████████████                     2 (50%)                                                                                  
+  [LOW]                                              0 (0%)                                                                                   
+                                                                                                                                              
+ ▌ COVERAGE  which legs ran                                                                                                                   
+  dependency advisories (osv.dev)    3 packages · 4 advisories                                                                                
+  source audit (C/C++ leads)         not run · C/C++ source trees only                                                                        
                                                                                                                                               
  ▌ TOP PRIORITY                                                                                                                               
-  ● CVE-2020-14343       PyYAML@5.3.1                                                         score 95 · fix 5.4                              
-  ▲ CVE-2018-18074       requests@2.19.1                                                      score 80 · fix 2.20.0                           
-  ■ CVE-2023-32681       requests@2.19.1                                                      score 60 · fix 2.31.0                           
-  ■ CVE-2024-22195       Jinja2@3.1.2                                                         score 60 · fix 3.1.3                            
-                                                                                                                                              
-                                                                                                                                              
-                                                                                                                                              
-                                                                                                                                              
+  ● CVE-2020-14343       PyYAML@5.3.1                       CRITICAL · advisory rating, CVSS 9.8 · priority 95 · fix 5                        
+  ▲ CVE-2018-18074       requests@2.19.1                     HIGH · advisory rating, CVSS 7.5 · priority 80 · fix 2.20                        
+  ■ CVE-2023-32681       requests@2.19.1                   MEDIUM · advisory rating, CVSS 6.1 · priority 60 · fix 2.31                        
+  ■ CVE-2024-22195       Jinja2@3.1.2                       MEDIUM · advisory rating, CVSS 5.4 · priority 60 · fix 3.1                        
                                                                                                                                               
                                                                                                                                               
                                                                                                                                               

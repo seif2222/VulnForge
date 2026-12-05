@@ -3,6 +3,7 @@ import {
   buildFindingsModel,
   buildOverviewModel,
   buildTree,
+  type PriorityRow,
   type Report,
 } from '@vulnforge/core';
 import { TUI_COLORS } from '../colors.generated.js';
@@ -43,6 +44,28 @@ const ORB_FOR_AGENT: Record<string, OrbState> = {
 };
 
 const ROBOT_WIDTH = FORGE_ART_WIDTH + 2;
+
+/** Where a severity label came from, in the words the screen uses. */
+function severityProvenance(row: PriorityRow): string {
+  const cvss = row.cvssScore === null ? null : row.cvssScore.toFixed(1);
+  if (row.severityReason === 'github_rating') {
+    return cvss === null ? 'advisory rating' : `advisory rating, CVSS ${cvss}`;
+  }
+  if (row.severityReason === 'cvss_base_score') {
+    return cvss === null ? 'advisory CVSS' : `advisory CVSS ${cvss}`;
+  }
+  return 'no rating in the advisory';
+}
+
+/** The source-audit leg reads C/C++ trees; anything else has to say so on screen. */
+function sourceAuditStatus(caps: RenderCapabilities, ecosystem: string): string {
+  const eco = ecosystem.toLowerCase();
+  if (eco === 'pypi' || eco === 'npm') {
+    // The header already names the ecosystem; the reason fits the column.
+    return dim(caps, 'not run · C/C++ source trees only');
+  }
+  return dim(caps, 'not run · no source audit in this report');
+}
 
 export function composeFrame(
   model: TuiModel,
@@ -361,7 +384,9 @@ function overviewLines(
   if (total === 0) {
     left.push(dim(caps, '  no findings'));
   }
-  const barMax = Math.max(8, contentWidth - 34);
+  // Only a real share is drawn. There is no track behind the bar: a zero row used to
+  // paint a full-width shade that read as 100% and made every bar look identical.
+  const barMax = Math.max(8, Math.min(40, contentWidth - 34));
   for (const row of overview.distribution) {
     const filled = total === 0 ? 0 : Math.round((row.count / total) * barMax);
     const sevKey = (['critical', 'high', 'medium', 'low'] as const).find(
@@ -369,8 +394,10 @@ function overviewLines(
     );
     const sevColor = sevKey === undefined ? TUI_COLORS.accent : SEVERITY_COLORS[sevKey];
     const bar =
-      fg(caps, sevColor, (caps.unicode ? '█' : '#').repeat(filled)) +
-      dim(caps, (caps.unicode ? '░' : '.').repeat(barMax - filled));
+      filled === 0
+        ? ' '.repeat(barMax)
+        : fg(caps, sevColor, (caps.unicode ? '█' : '#').repeat(filled)) +
+          ' '.repeat(barMax - filled);
     const label =
       sevKey === undefined
         ? cell(row.severity, 9)
@@ -379,13 +406,45 @@ function overviewLines(
   }
   left.push('');
 
+  // Which legs ran. A dependency report never carries the source audit, so the screen
+  // says that instead of leaving an empty list to read as "nothing to find".
+  left.push(heading(caps, 'Coverage', 'which legs ran'));
+  const advisoryWord = total === 1 ? 'advisory' : 'advisories';
+  const packages = overview.statCards[0]?.value ?? 0;
+  left.push(
+    `  ${cell('dependency advisories (osv.dev)', 34)} ${String(packages)} ${packages === 1 ? 'package' : 'packages'} · ${String(total)} ${advisoryWord}`,
+  );
+  left.push(
+    `  ${cell('source audit (C/C++ leads)', 34)} ${sourceAuditStatus(caps, overview.posture.ecosystem)}`,
+  );
+  left.push('');
+
   if (overview.priorityRows.length > 0) {
     left.push(heading(caps, 'Top priority'));
     for (const row of overview.priorityRows.slice(0, 5)) {
       const fix = row.fixedVersion === null ? 'no fix published' : `fix ${row.fixedVersion}`;
-      left.push(
-        `  ${severityGlyph(caps, row.severity === 'critical' || row.severity === 'high' || row.severity === 'medium' || row.severity === 'low' ? row.severity : 'low')} ${cell(row.id, 20)} ${cell(`${row.packageName}@${row.installedVersion}`, contentWidth - 50)} score ${row.priorityScore} · ${fix}`,
+      const pkg = `${row.packageName}@${row.installedVersion}`;
+      // The severity label and our own priority score are different scales, so each
+      // says what it is: the label carries where it came from, the number is "priority".
+      const trailing = `${row.severity.toUpperCase()} · ${severityProvenance(row)} · priority ${row.priorityScore} · ${fix}`;
+      const glyph = severityGlyph(
+        caps,
+        row.severity === 'critical' ||
+          row.severity === 'high' ||
+          row.severity === 'medium' ||
+          row.severity === 'low'
+          ? row.severity
+          : 'low',
       );
+      // One line when it fits; otherwise the finding on its own line and the detail
+      // under it, so a long package name or a long advisory id never gets clipped.
+      const pkgWidth = contentWidth - 24 - trailing.length;
+      if (pkgWidth >= pkg.length) {
+        left.push(`  ${glyph} ${cell(row.id, 20)} ${cell(pkg, pkgWidth)} ${trailing}`);
+      } else {
+        left.push(`  ${glyph} ${cell(row.id, 20)} ${pkg}`);
+        left.push(`    ${trailing}`);
+      }
     }
   } else {
     left.push(heading(caps, 'Top priority'));

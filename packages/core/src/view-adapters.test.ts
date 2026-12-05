@@ -121,3 +121,32 @@ describe('historyEntryFromReport', () => {
     expect(entry.bySeverity).toEqual(report.stats.bySeverity);
   });
 });
+
+describe('buildOverviewModel severity provenance', () => {
+  const report = loadReportFixture('with-vulnerabilities') as Report;
+  const model = buildOverviewModel(report);
+
+  it('carries the label source and the advisory CVSS score for the screen', () => {
+    const byFinding = new Map(model.priorityRows.map((row) => [row.findingKey, row]));
+    for (const vulnerability of report.vulnerabilities) {
+      const row = byFinding.get(vulnerability.findingKey);
+      expect(row?.severityReason).toBe(vulnerability.severityReason);
+      expect(row?.cvssScore).toBe(vulnerability.cvss?.score ?? null);
+    }
+  });
+
+  it('reports null, never a guess, when the advisory has no CVSS score', () => {
+    const unrated: Report = {
+      ...report,
+      vulnerabilities: report.vulnerabilities.map((vulnerability) => ({
+        ...vulnerability,
+        severityReason: 'severity_unknown' as const,
+        cvss: null,
+      })),
+    };
+    for (const row of buildOverviewModel(unrated).priorityRows) {
+      expect(row.cvssScore).toBeNull();
+      expect(row.severityReason).toBe('severity_unknown');
+    }
+  });
+});
