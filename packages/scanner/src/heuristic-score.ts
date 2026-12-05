@@ -1,5 +1,6 @@
 import { extractFunctions } from './extract.js';
 import { findIndexReads } from './index-read.js';
+import { findLoopExitReads } from './loop-exit-read.js';
 import { formatIsLiteral, readSize } from './sink-evidence.js';
 import { SINK_BY_NAME } from './sinks.js';
 
@@ -34,6 +35,8 @@ export function scoreSnippet(code: string): HeuristicScore {
       });
     }
     for (const h of findIndexReads(f.body, f.startLine))
+      hits.push({ sink: h.sink, weight: h.weight });
+    for (const h of findLoopExitReads(f.body, f.startLine))
       hits.push({ sink: h.sink, weight: h.weight });
     for (const h of hits) {
       score += seen.has(h.sink) ? h.weight * 0.25 : h.weight;

@@ -3,6 +3,7 @@ import { join, relative, sep } from 'node:path';
 
 import { extractFunctions, type FunctionDef } from './extract.js';
 import { findIndexReads } from './index-read.js';
+import { findLoopExitReads } from './loop-exit-read.js';
 import { formatIsLiteral, readSize } from './sink-evidence.js';
 import { INPUT_SOURCES, SINK_BY_NAME } from './sinks.js';
 
@@ -210,6 +211,7 @@ export function buildProjectIndex(root: string, options: IndexOptions = {}): Pro
       if (INPUT_SOURCES.has(c.name)) inputs.add(c.name);
     }
     for (const hit of findIndexReads(f.body, f.startLine)) sinks.push(hit);
+    for (const hit of findLoopExitReads(f.body, f.startLine)) sinks.push(hit);
     if (f.name === 'main' && f.params.some((p) => /\bargv\b|\*\s*\*/.test(p))) inputs.add('argv');
     nodesDraft.set(f.id, {
       id: f.id,
