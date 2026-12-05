@@ -76,3 +76,9 @@ Scores: `node scripts/forge_v5_armd.mjs <split>.jsonl <scores>.jsonl`, then
 Best F1 is the flag-everything value (0.667). 85% of test rows score 0, so the ranker
 weights carry little signal at function level on this dataset. Bar for the model: AUC at
 least 0.579 on test with CI lower bound above the best baseline point estimate.
+
+## Arm A (raw code) training
+
+`scripts/forge_v5_armA_colab.ipynb` runs `scripts/forge_v5_train.py`: QLoRA r=16 (alpha 32), one epoch over the
+train split, effective batch 32, lr 2e-4 linear decay, v2 prompt contract, loss on the answer tokens only.
+Rows over 1024 tokens leave training and eval the same way. Checkpoints every 50 steps resume from Drive.
