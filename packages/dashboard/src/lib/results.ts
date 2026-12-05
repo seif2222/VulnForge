@@ -108,11 +108,16 @@ export function coverageRows(input: {
       next: null,
     });
   } else {
-    const reason = analysis?.dependency.reason ?? 'not run';
+    // The badge already says "not run", so the line under it says it once: the
+    // server's reason when it gave one, a plain sentence when it did not.
+    const reason = analysis?.dependency.reason;
     rows.push({
       leg: 'dependency advisories (osv.dev)',
       ran: false,
-      detail: `${reason} · no manifest found, so there is no package list to check here`,
+      detail:
+        reason === null || reason === undefined
+          ? 'not run for this report · no manifest found, so there is no package list to check here'
+          : reason,
       next: 'the CLI can still ask osv.dev about the project itself: vulnforge audit <path> --osv-package <name>',
     });
   }
@@ -125,11 +130,11 @@ export function coverageRows(input: {
       next: null,
     });
   } else {
-    const reason = analysis?.audit.reason ?? 'not run';
+    const reason = analysis?.audit.reason;
     rows.push({
       leg: 'source audit (C/C++ leads)',
       ran: false,
-      detail: reason,
+      detail: reason === null || reason === undefined ? 'not run for this report' : reason,
       next: 'the source audit reads C and C++ only, so there is nothing for it to audit on this project today',
     });
   }
