@@ -76,14 +76,25 @@ describe.skipIf(!haveGcc)('verifyWithSanitizers (real gcc)', () => {
     expect(r.status).toBe('not-triggered');
   }, 60_000);
 
-  it('reports build failures and a missing compiler', async () => {
+  it('drops a file that cannot compile on its own, and still fails on a broken harness', async () => {
+    // A project often carries a file that does not compile by itself (a tool front end needing a
+    // dependency header nobody has). It is left out of the build when the link still works without
+    // it, and the omission is reported rather than hidden.
     writeFileSync(join(root, 'bad.c'), 'int broken( {');
     const bad = await verifyWithSanitizers(root, buildProjectIndex(root), {
       harness: 'harness.c',
       inputs: [],
     });
-    expect(bad.status).toBe('build-failed');
+    expect(bad.status).toBe('not-triggered');
+    expect(bad.droppedSources).toContain('bad.c');
     rmSync(join(root, 'bad.c'));
+    writeFileSync(join(root, 'broken-harness.c'), 'int main( {');
+    const harnessFails = await verifyWithSanitizers(root, buildProjectIndex(root), {
+      harness: 'broken-harness.c',
+      inputs: [],
+    });
+    expect(harnessFails.status).toBe('build-failed');
+    rmSync(join(root, 'broken-harness.c'));
     const none = await verifyWithSanitizers(root, index, {
       harness: 'harness.c',
       inputs: [],

@@ -1,7 +1,12 @@
-import { mkdirSync } from 'node:fs';
-import { dirname, join, resolve } from 'node:path';
+import { mkdirSync, readdirSync, statSync } from 'node:fs';
+import { dirname, join, relative, resolve } from 'node:path';
 
 import { defaultExec, type Exec } from './external.js';
+import {
+  materialiseGeneratedHeaders,
+  resolvesIn,
+  type GeneratedHeader,
+} from './generated-headers.js';
 import type { ProjectIndex } from './project-map.js';
 
 export interface Frame {
@@ -115,6 +120,29 @@ export interface VerifyResult {
   readonly results: readonly InputResult[];
   /** Function names from sanitizer frames that are defined in the project. */
   readonly projectFramesFunctions: readonly string[];
+  /** Headers this run had to generate because the tree does not ship them. */
+  readonly generatedHeaders?: readonly GeneratedHeader[];
+  /** Translation units left out of the build because they do not compile on their own. */
+  readonly droppedSources?: readonly string[];
+}
+
+/** True when the directory holds a header whose name a system include would otherwise find. */
+function shadowsSystemHeader(dir: string): boolean {
+  let entries: string[];
+  try {
+    entries = readdirSync(dir);
+  } catch {
+    return false;
+  }
+  for (const entry of entries) {
+    if (!/\.h$/i.test(entry)) continue;
+    try {
+      if (statSync(`/usr/include/${entry}`).isFile()) return true;
+    } catch {
+      continue;
+    }
+  }
+  return false;
 }
 
 export function toWslPath(p: string): string {
@@ -151,17 +179,47 @@ export async function verifyWithSanitizers(
   const cpp = [...sources, harness].some((f) => /\.(cc|cpp|cxx)$/i.test(f));
   const compiler = options.compiler ?? (cpp ? 'g++' : 'gcc');
   const dirs = new Set<string>([root]);
-  for (const f of index.map.files) dirs.add(dirname(resolve(root, f)));
+  // Vendored copies (third_party, vendor, external) carry their own versions of the same headers.
+  // On the include path they shadow the real ones and the project stops compiling for reasons that
+  // have nothing to do with the target, so they are left out.
+  const vendored = /(^|\/)(third_party|third-party|vendor|external|node_modules)(\/|$)/i;
+  for (const f of index.map.files) {
+    const abs = resolve(root, f);
+    if (vendored.test(relative(root, abs))) continue;
+    dirs.add(dirname(abs));
+  }
   const bin = join(work, 'verify-bin');
-  const args = [
+
+  // Some libraries ship without the headers their own build system generates, and then nothing
+  // compiles. Write the ones the tree can produce (a `.in` template, a CMake export header) into a
+  // scratch include directory, and say which ones were written.
+  const genDir = join(work, 'generated-include');
+  const materialised = materialiseGeneratedHeaders(
+    root,
+    (inc) => resolvesIn(inc, [...dirs]),
+    genDir,
+  );
+  // `-I` also applies to `<...>` includes, so a project directory holding a header named like a
+  // system one (libcbor ships src/cbor/strings.h) captures `#include <strings.h>` and the build
+  // breaks for reasons that have nothing to do with the target. Such directories go on `-iquote`
+  // only, which affects quoted includes and leaves the angle-bracket path alone.
+  const includeDirs: string[] = [];
+  for (const d of dirs) includeDirs.push(`-iquote${mapPath(d)}`);
+  for (const d of dirs) if (!shadowsSystemHeader(d)) includeDirs.push(`-I${mapPath(d)}`);
+  if (materialised.written.length > 0) {
+    includeDirs.push(`-iquote${mapPath(genDir)}`);
+    includeDirs.push(`-I${mapPath(genDir)}`);
+  }
+
+  const buildArgs = (srcs: readonly string[]): string[] => [
     '-fsanitize=address,undefined',
     '-fno-omit-frame-pointer',
     '-fno-sanitize-recover=undefined',
     '-Wl,--allow-multiple-definition',
     '-g',
     '-O0',
-    ...[...dirs].map((d) => `-I${mapPath(d)}`),
-    ...sources.map((f) => mapPath(resolve(root, f))),
+    ...includeDirs,
+    ...srcs.map((f) => mapPath(resolve(root, f))),
     mapPath(harness),
     '-o',
     mapPath(bin),
@@ -171,7 +229,7 @@ export async function verifyWithSanitizers(
   const wrap = (cmd: string, a: readonly string[]): [string, readonly string[]] =>
     options.wsl === true ? ['wsl', [cmd, ...a]] : [cmd, a];
 
-  const [bc, ba] = wrap(compiler, args);
+  const [bc, ba] = wrap(compiler, buildArgs(sources));
   const build = await exec(bc, ba, { cwd: root, timeoutMs: 300_000 });
   if (build.missing) {
     return {
@@ -182,13 +240,59 @@ export async function verifyWithSanitizers(
       projectFramesFunctions: [],
     };
   }
-  if (build.code !== 0) {
+  let compiledSources: readonly string[] = sources;
+  let droppedSources: readonly string[] = [];
+  let buildOk = build.code === 0;
+  let buildStderr = build.stderr;
+  if (!buildOk) {
+    // A project often carries a file that cannot compile on its own: a tool front end whose static
+    // helper lives in another conditional branch, a file that needs a dependency header nobody has.
+    // Try the translation units one at a time, keep the ones that compile, and relink only then.
+    const kept: string[] = [];
+    const dropped: string[] = [];
+    for (const f of sources) {
+      const obj = join(work, `tu-${kept.length}-${f.replace(/[^A-Za-z0-9_.-]/g, '_')}.o`);
+      const [cc, ca] = wrap(compiler, [
+        '-fsanitize=address,undefined',
+        '-fno-omit-frame-pointer',
+        '-fno-sanitize-recover=undefined',
+        '-g',
+        '-O0',
+        ...includeDirs,
+        '-c',
+        mapPath(resolve(root, f)),
+        '-o',
+        mapPath(obj),
+      ]);
+      const r = await exec(cc, ca, { cwd: root, timeoutMs: 120_000 });
+      if (r.code === 0) kept.push(f);
+      else dropped.push(f);
+    }
+    if (kept.length > 0) {
+      const [lc, la] = wrap(compiler, buildArgs(kept));
+      const link = await exec(lc, la, { cwd: root, timeoutMs: 300_000 });
+      if (link.code === 0) {
+        buildOk = true;
+        compiledSources = kept;
+        droppedSources = dropped;
+        buildStderr = '';
+      } else {
+        buildStderr = link.stderr;
+      }
+    }
+  }
+  if (!buildOk) {
+    const missing = materialised.unresolved;
     return {
       status: 'build-failed',
-      detail: build.stderr.slice(-600),
+      detail:
+        missing.length > 0
+          ? `${buildStderr.slice(-600)}\nmissing headers nothing in the tree can generate: ${missing.slice(0, 6).join(', ')}`
+          : buildStderr.slice(-600),
       compiled: sources,
       results: [],
       projectFramesFunctions: [],
+      generatedHeaders: materialised.written,
     };
   }
 
@@ -219,8 +323,10 @@ export async function verifyWithSanitizers(
       hit.length > 0
         ? `${hit.length} of ${results.length} input(s) made a sanitizer fire`
         : 'no sanitizer error on the given inputs (this does not prove the code is safe)',
-    compiled: sources,
+    compiled: compiledSources,
     results,
     projectFramesFunctions: names,
+    generatedHeaders: materialised.written,
+    droppedSources,
   };
 }
