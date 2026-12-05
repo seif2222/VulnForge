@@ -130,3 +130,24 @@ Same rows as arm A: a row is kept or dropped by its code-only prompt length (102
 the arm's own prompt length. Same QLoRA recipe, seed 42. Arm C uses micro-batch 2 x accumulation 16
 (effective batch still 32) because its prompts are longer. Notebook:
 `scripts/forge_v5_armBC_colab.ipynb`, run from tag `forge-v5-armBC`.
+
+### Arm B result (evidence only), Dec 5, 2026, free T4
+
+Files: `docs/forge-v5-results/results-armB-{test,val}.json` (rebuilt from printed notebook output,
+see the README there). Training: 7,576 train rows, 7,405 usable, 171 skipped, 231 steps, 1,370 s,
+seed 42, loss about 0.33 to 0.35 throughout (0.47 at step 1, 0.33 at step 231). Adapter fingerprint
+`1c2cbbedb4d61b280d85a968f367839f1d90f13363401f61e079e52fd3d31e70`; weights stayed in /content.
+
+| split | rows scored | skipped | AUC (95% CI)              | precision@50 | best F1 (precision / recall) |
+| ----- | ----------- | ------- | ------------------------- | ------------ | ---------------------------- |
+| test  | 2,125       | 39      | 0.5531 (0.5284 to 0.5774) | 0.64         | 0.677 (0.521 / 0.968)        |
+| val   | 1,059       | 23      | 0.6083 (0.5732 to 0.6417) | 0.62         | 0.663 (0.518 / 0.922)        |
+
+Arm B is barely above arm D (0.529 on test) and well under v2 (0.669) and arm A (0.7995). Its best F1
+is the flag-almost-everything value. The evidence text has little to say for most rows (82% have no
+risky call), so this is the limit the plan predicted for an evidence-only model.
+
+Note on the B and C notebook: the first version of the eval cells mixed shell variables into a
+Python cell and failed. They were fixed in the live session, and the fix is in the repo notebook
+after tag `forge-v5-armBC`. The `files.download` step hung in the cloud browser, so the zip was
+never saved. Arm C's download step was removed.
