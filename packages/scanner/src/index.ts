@@ -86,3 +86,4 @@ export {
   type FindingStatus,
 } from './audit.js';
 export { scoreSnippet, type HeuristicScore } from './heuristic-score.js';
+export { snippetEvidence } from './snippet-evidence.js';

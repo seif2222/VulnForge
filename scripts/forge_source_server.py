@@ -77,14 +77,24 @@ def build_predictor(adapter_dir, device, max_tokens):
     model = PeftModel.from_pretrained(model, adapter_dir, is_trainable=False)
     model.eval()
 
-    def predict(code):
-        prompt = tokenizer.apply_chat_template(
+    def render(user_content):
+        return tokenizer.apply_chat_template(
             [{"role": "system", "content": SYSTEM_PROMPT},
-             {"role": "user", "content": USER_TEMPLATE.format(code=code)}],
+             {"role": "user", "content": user_content}],
             tokenize=False, add_generation_prompt=True,
         ) + "vulnerable:"
-        inputs = tokenizer(prompt, return_tensors="pt", truncation=False, add_special_tokens=False)
-        if inputs["input_ids"].shape[1] > max_tokens:
+
+    def predict(code, user_text=None, extra_tokens=0):
+        # user_text lets an experiment arm swap the user message. The token limit still
+        # applies to the code-only prompt, so every arm keeps and drops the same rows;
+        # extra_tokens is the headroom the arm's own prompt may use on top of it.
+        gate = tokenizer(render(USER_TEMPLATE.format(code=code)), return_tensors="pt",
+                         truncation=False, add_special_tokens=False)
+        if gate["input_ids"].shape[1] > max_tokens:
+            raise ValueError("Function exceeds token limit; not truncated")
+        inputs = gate if user_text is None else tokenizer(
+            render(user_text), return_tensors="pt", truncation=False, add_special_tokens=False)
+        if inputs["input_ids"].shape[1] > max_tokens + extra_tokens:
             raise ValueError("Function exceeds token limit; not truncated")
         inputs = {key: value.to(model.device) for key, value in inputs.items()}
         # Only last-position vocabulary logits. Never materialize [tokens, vocabulary].

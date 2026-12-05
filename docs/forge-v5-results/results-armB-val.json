@@ -1,0 +1,21 @@
+{
+  "rows": 1059,
+  "positives": 522,
+  "auc": 0.6083,
+  "auc_ci95": [
+    0.5732,
+    0.6417
+  ],
+  "best_f1": {
+    "f1": 0.663,
+    "threshold": -0.3594,
+    "precision": 0.5178,
+    "recall": 0.9215
+  },
+  "precision_at_50": 0.62,
+  "skipped_over_token_limit": 23,
+  "mode": "evidence",
+  "input": "/content/data/val.jsonl",
+  "adapter": "/content/armB/adapter",
+  "scores": null
+}
