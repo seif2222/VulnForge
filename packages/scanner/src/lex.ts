@@ -36,7 +36,13 @@ export function blankNonCode(src: string): string {
     } else if (c === '#' && lineStart) {
       let j = i;
       while (j < n) {
-        if (src[j] === '\n' && src[j - 1] !== '\\') break;
+        if (src[j] === '\n') {
+          // A CRLF line ends with \r\n, so the continuation check has to look
+          // past the \r; otherwise a Windows checkout blanks only the #define
+          // line and leaves the macro body as code.
+          const prev = src[j - 1] === '\r' ? src[j - 2] : src[j - 1];
+          if (prev !== '\\') break;
+        }
         j++;
       }
       blank(i, j);
