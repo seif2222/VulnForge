@@ -49,6 +49,13 @@ const NOT_CALLS = new Set([
 ]);
 
 const NOT_FUNCTION_HEADS = /^(?:typedef|struct|union|enum|class|namespace)\b/;
+/**
+ * A definition whose return type starts with a type keyword, such as
+ * `struct result decode(...) { ... }`. NOT_FUNCTION_HEADS exists to skip type
+ * definitions (`struct point { ... }`), which have no parameter list, so a head
+ * that carries a type keyword *and* a declarator followed by `(` is a function.
+ */
+const TYPED_DEFINITION = /^(?:struct|union|enum|class)\s+[\w:<>,\s*&]*?[\w:~]\s*\(/;
 const TRANSPARENT = /(?:\bnamespace\s*[\w:]*|\bextern\s*"\s*(?:C|C\+\+)?\s*")\s*$/;
 
 function matchBrace(text: string, open: number): number {
@@ -148,7 +155,7 @@ export function extractFunctions(file: string, source: string): FunctionDef[] {
       const afterParen = closeParen === -1 ? '' : trimmed.slice(closeParen + 1);
       if (
         closeParen !== -1 &&
-        !NOT_FUNCTION_HEADS.test(trimmed) &&
+        (!NOT_FUNCTION_HEADS.test(trimmed) || TYPED_DEFINITION.test(trimmed)) &&
         !trimmed.includes('=') &&
         /^[\s\w&:]*(?:->\s*[\w\s:*&<>]+)?$/.test(
           afterParen.replace(/__attribute__\s*\(\(.*\)\)/, ''),
