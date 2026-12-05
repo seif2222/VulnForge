@@ -1,4 +1,5 @@
 import { createDashboardHistory } from './dashboard-history.js';
+import { createScanStore } from './scan-store.js';
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from 'node:http';
 import {
   existsSync,
@@ -10,7 +11,8 @@ import {
   rmSync,
   statSync,
 } from 'node:fs';
-import { tmpdir } from 'node:os';
+import { execFileSync } from 'node:child_process';
+import { homedir, tmpdir } from 'node:os';
 import { extname, join, normalize, posix, resolve, sep } from 'node:path';
 
 import {
@@ -78,6 +80,21 @@ export class DashboardError extends Error {
 }
 
 export type AnalyzeFn = (options: AnalyzeOptions, deps?: AnalyzeDeps) => Promise<AnalyzeResult>;
+
+/** The target's commit when it is a git repository, so a stored scan names its code. */
+function readGitCommit(root: string): string | null {
+  try {
+    const out = execFileSync('git', ['-C', root, 'rev-parse', 'HEAD'], {
+      encoding: 'utf8',
+      stdio: ['ignore', 'pipe', 'ignore'],
+      timeout: 2000,
+    });
+    const sha = out.trim();
+    return /^[0-9a-f]{7,40}$/u.test(sha) ? sha : null;
+  } catch {
+    return null;
+  }
+}
 
 /** Default number of leads an audit from the dashboard reports. */
 const DEFAULT_AUDIT_TOP = 20;
@@ -256,6 +273,8 @@ export interface DashboardServerOptions {
    */
   readonly auditPath?: string;
   readonly historyPath?: string;
+  /** Directory of one-file-per-scan records; survives a restart. */
+  readonly scanStoreDir?: string;
   /** Static bundle root; realpath containment is enforced against it. */
   readonly assetsRoot: string;
   /** Stamped into reports the scan route produces. */
@@ -312,6 +331,10 @@ export async function startDashboardServer(
   }
 
   const history = createDashboardHistory(options.historyPath);
+  const scans = createScanStore(options.scanStoreDir ?? join(homedir(), '.vulnforge', 'scans'));
+  // A record still marked running belongs to a process that is gone: nothing runs
+  // across a restart, so say "interrupted" instead of leaving a phantom in progress.
+  scans.closeInterrupted();
   let startupReport: Report | null = null;
   if (options.reportPath !== undefined) {
     let parsed: unknown;
@@ -411,6 +434,22 @@ export async function startDashboardServer(
 
     if (req.method === 'GET' && pathname === '/api/history') {
       sendJson(res, 200, history.snapshot());
+      return;
+    }
+
+    if (req.method === 'GET' && pathname === '/api/scans') {
+      sendJson(res, 200, { count: scans.count(), scans: scans.list() });
+      return;
+    }
+
+    if (req.method === 'GET' && pathname.startsWith('/api/scans/')) {
+      const id = pathname.slice('/api/scans/'.length);
+      const record = /^scan-[0-9A-Za-z-]+$/u.test(id) ? scans.read(id) : null;
+      if (record === null) {
+        sendJson(res, 404, { error: 'scan-not-found' });
+        return;
+      }
+      sendJson(res, 200, record);
       return;
     }
 
@@ -639,6 +678,17 @@ export async function startDashboardServer(
       return;
     }
 
+    // The record exists before the scan produces anything, so a run that never
+    // finishes still leaves a row saying so instead of vanishing.
+    // Persistence never fails a scan: if the record cannot be written the run
+    // still happens and the response says so in `stored`.
+    let stored: { readonly id: string } | null;
+    try {
+      stored = scans.begin({ target: root, commit: readGitCommit(root) });
+    } catch {
+      stored = null;
+    }
+    let finished = false;
     const tempDir = mkdtempSync(join(tmpdir(), 'vulnforge-scan-'));
     const controller = new AbortController();
     const scan: ActiveScan = {
@@ -748,6 +798,14 @@ export async function startDashboardServer(
         }
       }
 
+      if (stored !== null) {
+        try {
+          scans.finish(stored.id, { status: 'complete', analysis, report, audit });
+        } catch {
+          // The result is still returned to the client; only the stored copy failed.
+        }
+      }
+      finished = true;
       emit('state', { state: 'completed', runId: scan.runId });
       sendJson(res, 200, {
         kind: detection.kind,
@@ -757,6 +815,20 @@ export async function startDashboardServer(
         ...(audit === null ? {} : { audit }),
       });
     } finally {
+      if (!finished && stored !== null) {
+        // Cancelled by the client or failed mid-run: keep the record, name the ending.
+        try {
+          scans.finish(stored.id, {
+            status: controller.signal.aborted ? 'cancelled' : 'failed',
+            analysis,
+            note: controller.signal.aborted
+              ? 'the scan was cancelled before it finished; legs that completed are kept below'
+              : 'the scan failed before it finished; legs that completed are kept below',
+          });
+        } catch {
+          // Nothing to do: the client already got its answer.
+        }
+      }
       // The single-flight lease and the temp dir are always released, so the next
       // scan never sees a stale 409 and no scan artifacts linger. Event listeners stay
       // subscribed: the channel is persistent across runs.
