@@ -81,4 +81,4 @@ least 0.579 on test with CI lower bound above the best baseline point estimate.
 
 `scripts/forge_v5_armA_colab.ipynb` runs `scripts/forge_v5_train.py`: QLoRA r=16 (alpha 32), one epoch over the
 train split, effective batch 32, lr 2e-4 linear decay, v2 prompt contract, loss on the answer tokens only.
-Rows over 1024 tokens leave training and eval the same way. Checkpoints every 50 steps resume from Drive.
+Rows over 1024 tokens leave training and eval the same way. No Drive: checkpoints and results stay in /content; results JSON prints at the end.
