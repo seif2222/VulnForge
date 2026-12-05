@@ -151,3 +151,12 @@ Note on the B and C notebook: the first version of the eval cells mixed shell va
 Python cell and failed. They were fixed in the live session, and the fix is in the repo notebook
 after tag `forge-v5-armBC`. The `files.download` step hung in the cloud browser, so the zip was
 never saved. Arm C's download step was removed.
+
+### Arm C: first attempt lost, no result (Dec 5, 2026)
+
+Arm C training reached step 153 of 231 (loss about 0.26 to 0.36, about 19 s/step, 2,977 s elapsed)
+when Colab disconnected the runtime ("inactivity or reaching its maximum duration", about 95 minutes
+after the session started, at 11:38 PM Cairo time, after arm B had already used the first 35
+minutes of it). Everything in /content went with it: the arm C adapter, arm B's adapter and arm B's
+original result files. No arm C number exists. Arm B's repo files stay marked as rebuilt from printed
+output (the SHA-256 byte check was not possible after the disconnect). No quota message was shown.
