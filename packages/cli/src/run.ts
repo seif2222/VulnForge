@@ -417,7 +417,7 @@ export async function runCli(
         writeFileSync(`${base}.md`, renderAuditMarkdown(report), 'utf8');
         const s = report.summary;
         io.stdout(
-          `Audit: ${s.functions} functions, ${s.leads} leads, ${s.fuzzed} fuzzed, ${s.confirmed} confirmed by a sanitizer\n`,
+          `Audit: ${s.functions} functions, ${s.leads} leads, ${s.fuzzed} fuzzed${s.notFuzzed > 0 ? `, ${s.notFuzzed} not harnessable` : ''}, ${s.confirmed} confirmed by a sanitizer\n`,
         );
         for (const f of report.findings) {
           const osvMark =
