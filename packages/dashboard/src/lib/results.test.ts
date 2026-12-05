@@ -160,6 +160,31 @@ describe('coverageRows', () => {
     expect(rows[1]?.next).toContain('C and C++ only');
   });
 
+  it('says "not run for this report" once when a loaded report carries no reason', () => {
+    const rows = coverageRows({ report: pythonReport, source: null, analysis: null });
+    expect(rows[0]?.detail).toBe(
+      "37 packages · 1 advisories · severity and CVSS are the advisory's own",
+    );
+    expect(rows[1]?.detail).toBe('not run for this report');
+    expect(rows[1]?.detail).not.toContain('not run ·');
+  });
+
+  it('does not repeat the badge word when the server gave a reason', () => {
+    const rows = coverageRows({
+      report: null,
+      source: null,
+      analysis: {
+        dependency: {
+          ran: false,
+          reason: 'no package.json, package-lock.json or requirements.txt found',
+        },
+        audit: { ran: false, reason: 'no C/C++ sources under this path' },
+      },
+    });
+    expect(rows[0]?.detail).toBe('no package.json, package-lock.json or requirements.txt found');
+    expect(rows[0]?.detail).not.toContain('not run');
+  });
+
   it('says a C project has no manifest instead of showing zero advisories as an answer', () => {
     const rows = coverageRows({
       report: null,
@@ -174,7 +199,7 @@ describe('coverageRows', () => {
     });
     const dependency = rows[0];
     expect(dependency?.ran).toBe(false);
-    expect(dependency?.detail).toContain('no manifest found');
+    expect(dependency?.detail).toBe('no package.json, package-lock.json or requirements.txt found');
     expect(dependency?.next).toContain('--osv-package');
     expect(rows[1]?.ran).toBe(true);
     expect(rows[1]?.detail).toContain('255 functions');
