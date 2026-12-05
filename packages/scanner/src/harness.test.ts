@@ -1,8 +1,10 @@
-import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
 import { describe, expect, it } from 'vitest';
+
+import { extractFunctions } from './extract.js';
 
 import type { FunctionDef } from './extract.js';
 import { generateHarness } from './harness.js';
@@ -123,5 +125,28 @@ typedef struct _DataSourceBuffer {
   it('still refuses void *, which is how a fabricated crash got in once', () => {
     const h = generateHarness(def(['void *ctx']), dir);
     expect(h.ok).toBe(false);
+  });
+});
+
+describe('generateHarness resolves project typedefs', () => {
+  it('maps a byte-pointer alias, a function-pointer typedef and bool', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'vulnforge-harness4-'));
+    try {
+      writeFileSync(
+        join(dir, 'types.h'),
+        'typedef const unsigned char *data_t;\ntypedef void *(*alloc_t)(size_t);\ntypedef struct { int x; } tag_t;\n',
+      );
+      writeFileSync(
+        join(dir, 'a.c'),
+        '#include "types.h"\nint load(data_t buf, size_t n, alloc_t alloc, bool flag) { return (int)n + flag; }\n',
+      );
+      const [def] = extractFunctions('a.c', readFileSync(join(dir, 'a.c'), 'utf8'));
+      const r = generateHarness(def!, dir);
+      expect(r.ok).toBe(true);
+      if (r.ok)
+        expect(r.plan.args.map((a) => a.kind)).toEqual(['bytes', 'length', 'callback', 'int']);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
   });
 });
