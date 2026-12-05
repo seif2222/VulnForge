@@ -58,7 +58,7 @@ Rebuild:
 1. `scripts/forge_v5_colab.ipynb` on a free Colab T4: re-measure v2 on
    test/val. That number is the bar.
 2. Arm D (no GPU): score test rows with the ranker's weights.
-3. Arm A, then B and C, with Drive checkpoints every 200 steps.
+3. Arm A, then B and C.
 
 Metrics per run: AUC with bootstrap 95% CI, best F1 with its threshold,
 precision@50. If no arm clears the bar, that is the result and v2 stays final.
