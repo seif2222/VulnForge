@@ -195,3 +195,40 @@ export async function fetchHistory(): Promise<{
   if (!res.ok) throw new Error('Saved history could not be loaded');
   return (await res.json()) as { reports: Report[]; warning: string | null; path: string | null };
 }
+
+/** A stored scan as the store lists it: identity, tallies, and why a leg did not run. */
+export interface StoredScanSummary {
+  readonly id: string;
+  readonly target: string;
+  readonly projectName: string | null;
+  readonly ecosystem: string | null;
+  readonly commit: string | null;
+  readonly startedAt: string;
+  readonly finishedAt: string | null;
+  readonly status: 'running' | 'complete' | 'failed' | 'cancelled' | 'interrupted';
+  readonly packages: number | null;
+  readonly advisories: number | null;
+  readonly functions: number | null;
+  readonly leads: number | null;
+  readonly note: string | null;
+}
+
+/** One stored scan in full: the report and audit exactly as produced. */
+export interface StoredScanRecord extends StoredScanSummary {
+  readonly schema: string;
+  readonly analysis: unknown;
+  readonly report: Report | null;
+  readonly audit: unknown;
+}
+
+export async function fetchScans(): Promise<{ count: number; scans: StoredScanSummary[] }> {
+  const res = await fetch('/api/scans');
+  if (!res.ok) throw new Error('Stored scans could not be loaded');
+  return (await res.json()) as { count: number; scans: StoredScanSummary[] };
+}
+
+export async function fetchScan(id: string): Promise<StoredScanRecord> {
+  const res = await fetch(`/api/scans/${encodeURIComponent(id)}`);
+  if (!res.ok) throw new Error('That stored scan could not be opened');
+  return (await res.json()) as StoredScanRecord;
+}

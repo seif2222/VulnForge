@@ -733,3 +733,18 @@ describe('dashboard server: structure route', () => {
     expect(Array.isArray(body.entries)).toBe(true);
   });
 });
+
+describe('dashboard server: the scan store is opt-in', () => {
+  it('lists no scans when the caller names no store directory', async () => {
+    // An embedded server (a test, an editor plugin) must never write rows into the
+    // operator's real scan history: the directory is the caller's to name.
+    const res = await fetch(`${base}/api/scans`);
+    expect(res.status).toBe(200);
+    expect(await res.json()).toEqual({ count: 0, scans: [] });
+  });
+
+  it('answers 404 for a scan id when nothing is stored', async () => {
+    const res = await fetch(`${base}/api/scans/scan-20261205T000000-abcdef`);
+    expect(res.status).toBe(404);
+  });
+});
