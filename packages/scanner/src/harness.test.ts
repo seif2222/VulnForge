@@ -50,3 +50,78 @@ describe('generateHarness parameter types', () => {
 
   rmSync(dir, { recursive: true, force: true });
 });
+
+describe('generateHarness: struct, FILE* and callback parameters', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'vulnforge-harness2-'));
+  writeFileSync(
+    join(dir, 'buffer.h'),
+    `typedef struct {
+  char *buf;
+  int buf_len;
+  int cur_pos;
+} Buffer;
+`,
+  );
+
+  it('fills a struct instance from its own char and length fields', () => {
+    const h = generateHarness(def(['Buffer *ds']), dir);
+    expect(h.ok).toBe(true);
+    if (!h.ok) return;
+    expect(h.code).toContain('a0->buf = (void *)data;');
+    expect(h.code).toContain('a0->buf_len = (__typeof__(a0->buf_len))n;');
+    expect(h.plan.filledFields).toContain('Buffer.buf=input');
+    expect(h.plan.zeroInitialised).toBeUndefined();
+  });
+
+  it('zero-initialises a struct it has no fields for, and says so', () => {
+    const h = generateHarness(def(['struct mystery *m']), dir);
+    expect(h.ok).toBe(true);
+    if (!h.ok) return;
+    expect(h.plan.zeroInitialised).toBe(true);
+    expect(h.code).toContain('calloc(1, sizeof(struct mystery))');
+  });
+
+  it('backs a FILE * with a temp file seeded from the input', () => {
+    const h = generateHarness(def(['FILE *in']), dir);
+    expect(h.ok).toBe(true);
+    if (!h.ok) return;
+    expect(h.code).toContain('mkstemp');
+    expect(h.code).toContain('fdopen');
+    expect(h.code).toContain('unlink(t0);');
+  });
+
+  it('stubs a callback with a matching signature', () => {
+    const h = generateHarness(
+      def(['const char *s', 'int (*cb)(void *, const char *, size_t)']),
+      dir,
+    );
+    expect(h.ok).toBe(true);
+    if (!h.ok) return;
+    expect(h.code).toContain('static int cb1(void *, const char *, size_t) { return 0; }');
+    expect(h.code).toContain('f(a0, cb1)');
+  });
+
+  it('fills a char-typedef field such as SXML_CHAR*, which a word-boundary char check misses', () => {
+    const dsDir = mkdtempSync(join(tmpdir(), 'vulnforge-harness3-'));
+    writeFileSync(
+      join(dsDir, 'ds.h'),
+      `typedef char SXML_CHAR;
+typedef struct _DataSourceBuffer {
+  SXML_CHAR* buf;
+  int buf_len;
+  int cur_pos;
+} DataSourceBuffer;
+`,
+    );
+    const h = generateHarness(def(['DataSourceBuffer* ds']), dsDir);
+    expect(h.ok).toBe(true);
+    if (!h.ok) return;
+    expect(h.code).toContain('a0->buf = (void *)data;');
+    expect(h.code).toContain('a0->buf_len = (__typeof__(a0->buf_len))n;');
+  });
+
+  it('still refuses void *, which is how a fabricated crash got in once', () => {
+    const h = generateHarness(def(['void *ctx']), dir);
+    expect(h.ok).toBe(false);
+  });
+});

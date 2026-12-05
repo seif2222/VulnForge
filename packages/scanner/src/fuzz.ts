@@ -252,6 +252,9 @@ export async function fuzzFunction(
     iterations,
     seedFiles: options.seedFiles ?? [],
     suspect: ownershipSuspect(def),
+    // Any struct argument can hand the function a NULL buffer: zero-initialised
+    // fields, or fields the generator filled only partly.
+    zeroInitialised: h.plan.zeroInitialised === true || (h.plan.filledFields?.length ?? 0) > 0,
     options,
   });
 }
@@ -277,6 +280,8 @@ interface CampaignInput {
   readonly iterations: number;
   readonly seedFiles: readonly Buffer[];
   readonly suspect: string | null;
+  /** The harness could only zero-initialise a struct argument; its crashes are suspect. */
+  readonly zeroInitialised: boolean;
   readonly options: FuzzOptions;
 }
 
@@ -340,13 +345,21 @@ async function runCampaign(
       }
     }
   });
-  const crashes: FuzzCrash[] = [...groups.entries()].map(([signature, g]) => ({
+  const zeroSuspect =
+    'the harness could only zero-initialise a struct argument, so this crash may come from the harness rather than from the function';
+  const kept = [...groups.entries()].filter(([signature]) => {
+    if (!c.zeroInitialised) return true;
+    // A zeroed struct hands the function a NULL buffer. Reading through it is the
+    // harness's doing, not the project's, so it is dropped instead of counted.
+    return !/null pointer/i.test(signature);
+  });
+  const crashes: FuzzCrash[] = kept.map(([signature, g]) => ({
     signature,
     count: g.count,
     input: g.best.input,
     inputBytes: g.size,
     report: g.best.report,
-    suspect: c.suspect,
+    suspect: c.zeroInitialised ? zeroSuspect : c.suspect,
   }));
   return {
     ...base,
@@ -451,6 +464,7 @@ export async function fuzzCustomHarness(
     iterations: options.iterations ?? 200,
     seedFiles: options.seedFiles ?? [],
     suspect: null,
+    zeroInitialised: false,
     options,
   });
 }

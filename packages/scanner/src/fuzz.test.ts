@@ -62,9 +62,13 @@ describe('generateHarness', () => {
       expect(h.code).toContain('#include "');
     }
   });
-  it('explains why a struct parameter is not supported', () => {
+  it('builds a harness for a struct parameter instead of refusing it', () => {
+    // Structs, FILE* and callbacks were refused until the generator learned to fill them;
+    // this fixture is the regression that keeps the refusal from coming back.
     const h = generateHarness(index.defs.get(idOf('takes_struct'))!, root);
-    expect(h).toMatchObject({ ok: false });
+    expect(h.ok).toBe(true);
+    if (!h.ok) return;
+    expect(h.plan.args.map((a) => a.kind)).toContain('struct');
   });
 });
 
