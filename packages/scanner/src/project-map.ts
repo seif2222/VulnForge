@@ -44,6 +44,8 @@ const TEST_DIRS = new Set([
   'benchmarks',
   'harness',
   'harnesses',
+  'oss-fuzz',
+  'ossfuzz',
 ]);
 /**
  * File names that hold tests, demos or fuzzing harnesses rather than the
@@ -51,7 +53,7 @@ const TEST_DIRS = new Set([
  * ships, so they stay out of the default lead list.
  */
 const TEST_FILE_RE =
-  /^(?:tests?|test_.*|.*_tests?|.*\.test|example|demo|harness_.*|.*_harness|fuzz_.*|.*_fuzz|afl_.*|.*_afl)\.(?:c|cc|cpp|cxx|h|hpp)$/i;
+  /^(?:tests?|test_.*|.*_tests?|.*\.test|example|demo|harness_.*|.*_harness|fuzz_.*|.*_fuzz|.*_fuzzers?|afl_.*|.*_afl)\.(?:c|cc|cpp|cxx|h|hpp)$/i;
 const MAX_FILE_BYTES = 2 * 1024 * 1024;
 const MAX_FILES = 5000;
 

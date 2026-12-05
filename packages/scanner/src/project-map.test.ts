@@ -19,6 +19,7 @@ mkdirSync(join(dir, 'unittest'), { recursive: true });
 mkdirSync(join(dir, 'tests'), { recursive: true });
 mkdirSync(join(dir, 'fuzz'), { recursive: true });
 mkdirSync(join(dir, 'harnesses'), { recursive: true });
+mkdirSync(join(dir, 'oss-fuzz'), { recursive: true });
 writeFileSync(join(dir, 'src', 'lib.c'), lib('real_function'));
 writeFileSync(join(dir, 'unittest', 't1.c'), lib('unittest_main'));
 writeFileSync(join(dir, 'tests', 'unit.c'), lib('tests_main'));
@@ -28,6 +29,8 @@ writeFileSync(join(dir, 'harness_afl.c'), lib('harness_afl_main'));
 writeFileSync(join(dir, 'afl_harness.c'), lib('afl_harness_main'));
 writeFileSync(join(dir, 'fuzz_target.c'), lib('fuzz_target_main'));
 writeFileSync(join(dir, 'example.c'), lib('example_main'));
+writeFileSync(join(dir, 'cbor_load_fuzzer.cc'), lib('fuzzer_suffix_main'));
+writeFileSync(join(dir, 'oss-fuzz', 'cbor_load_fuzzer.cc'), lib('ossfuzz_dir_main'));
 
 function names(includeTests: boolean): string[] {
   const index = buildProjectIndex(dir, includeTests ? { includeTests: true } : {});
@@ -50,8 +53,10 @@ describe('project map test and harness exclusion', () => {
       'example_main',
       'fuzz_dir_main',
       'fuzz_target_main',
+      'fuzzer_suffix_main',
       'harness_afl_main',
       'harness_dir_main',
+      'ossfuzz_dir_main',
       'real_function',
       'tests_main',
       'unittest_main',
