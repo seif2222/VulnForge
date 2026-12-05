@@ -77,11 +77,12 @@ val AUC 0.7777, CI 0.7486 to 0.8049). The results JSON files were lost with the 
   step 0).
 - No weights were saved.
 
-## Known quirk of the arm A run
+## Known quirk of the arm A run (small)
 
 The 3-step smoke test and the full run used the same output folder (`/content/armA`), and the
-smoke test saves a checkpoint at its last step. The full run's resume logic reads that
-state, so it may have continued from step 3 instead of step 0. The printed total was 231
-steps either way, and 3 steps of difference changes the schedule only slightly, but it is
-not what the notebook text says. The B and C notebook keeps its smoke tests in separate
-folders to avoid this.
+smoke test saves a checkpoint at its last step. The full run's resume logic reads that state,
+so it may have started from step 3 instead of step 0. Size of the effect: 3 of 231 steps (1.3%)
+may have been the smoke test's steps instead of fresh ones, with the same learning-rate
+schedule and data order. It is unlikely to matter next to the unpinned items above. Whether it
+happened was not checked (the "resuming from step 3" line was not looked for). The B and C
+notebook keeps its smoke tests in separate folders, so it does not have this quirk.
