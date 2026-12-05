@@ -23,7 +23,7 @@ export type HarnessResult =
   | { readonly ok: false; readonly reason: string };
 
 const INT_RE =
-  /^(?:const\s+)?(?:unsigned\s+|signed\s+)?(?:int|long|short|char|size_t|ssize_t|uint\d+_t|int\d+_t|unsigned|long\s+long)\s*\w*$/;
+  /^(?:const\s+)?(?:unsigned\s+|signed\s+)?(?:int|long|short|char|size_t|ssize_t|uint\d+_t|int\d+_t|unsigned|long\s+long|bool|_Bool)\s*\w*$/;
 const STRING_RE = /^(?:const\s+)?(?:signed\s+)?char\s*\*\s*(?:const\s+)?\w*$/;
 const BYTES_RE = /^(?:const\s+)?(?:uint8_t|unsigned\s+char|u_char|byte)\s*\*\s*(?:const\s+)?\w*$/;
 /*
@@ -68,6 +68,35 @@ export interface StructField {
 
 const structCache = new Map<string, Map<string, readonly StructField[]>>();
 
+/** A typedef the generator can resolve: a plain alias, or a function-pointer type. */
+type Typedef =
+  | { readonly kind: 'alias'; readonly text: string }
+  | { readonly kind: 'fnptr'; readonly ret: string; readonly params: string };
+
+const typedefCache = new Map<string, Map<string, Typedef>>();
+
+const TYPEDEF_FN_RE = /typedef\s+([^;{}]*?)\(\s*\*\s*([A-Za-z_]\w*)\s*\)\s*\(([^)]*)\)\s*;/g;
+const TYPEDEF_ALIAS_RE = /typedef\s+([^;{}()]+?)(\**)\s*([A-Za-z_]\w*)\s*;/g;
+
+/** Rewrites a parameter through the project's typedefs so the normal rules can classify it. */
+function resolveParam(param: string, table: Map<string, Typedef>): string {
+  const p = param.replace(/\s+/g, ' ').trim();
+  const m = /^(.*?)([A-Za-z_]\w*)$/.exec(p);
+  if (m === null) return p;
+  const base = (m[1] ?? '')
+    .trim()
+    .replace(/\s*\*+$/, '')
+    .replace(/^const\s+/, '');
+  const name = m[2] ?? '';
+  const stars = ((m[1] ?? '').match(/\*/g) ?? []).length;
+  const td = table.get(base);
+  if (td === undefined) return p;
+  if (td.kind === 'fnptr') return `${td.ret} (*${name})(${td.params})`;
+  const underlying = td.text.replace(/^const\s+/, '');
+  const starText = stars === 0 ? '' : '*'.repeat(stars);
+  return `${underlying}${starText === '' ? '' : ` ${starText}`}${name}`.replace(/\s+/g, ' ').trim();
+}
+
 const STRUCT_DEF_RE = /(?:typedef\s+)?struct\s*(\w*)\s*\{([^}]*)\}\s*(\w+)?\s*;/g;
 const ALIAS_RE = /typedef\s+struct\s+(\w+)\s+(\w+)\s*;/g;
 
@@ -97,10 +126,13 @@ function parseFields(body: string): StructField[] {
  * Every struct the project declares, by name, so a struct argument can be filled from the
  * function's own field usage instead of being handed over zeroed. Read once per project.
  */
-export function collectStructs(root: string): Map<string, readonly StructField[]> {
-  const cached = structCache.get(root);
+/** Every C source and header in the project, read once per root. */
+const fileCache = new Map<string, readonly { readonly path: string; readonly text: string }[]>();
+
+function projectFiles(root: string): readonly { readonly path: string; readonly text: string }[] {
+  const cached = fileCache.get(root);
   if (cached !== undefined) return cached;
-  const table = new Map<string, readonly StructField[]>();
+  const out: { path: string; text: string }[] = [];
   const walk = (dir: string, depth: number): void => {
     if (depth > 6) return;
     let entries: string[];
@@ -129,6 +161,47 @@ export function collectStructs(root: string): Map<string, readonly StructField[]
       } catch {
         continue;
       }
+      out.push({ path: full, text });
+    }
+  };
+  walk(root, 0);
+  fileCache.set(root, out);
+  return out;
+}
+
+/** Project typedefs, so `cbor_data source` resolves to a byte pointer and a fnptr typedef to a stub. */
+export function collectTypedefs(root: string): Map<string, Typedef> {
+  const cached = typedefCache.get(root);
+  if (cached !== undefined) return cached;
+  const table = new Map<string, Typedef>();
+  for (const { text } of projectFiles(root)) {
+    TYPEDEF_FN_RE.lastIndex = 0;
+    let f: RegExpExecArray | null;
+    while ((f = TYPEDEF_FN_RE.exec(text)) !== null) {
+      const name = (f[2] ?? '').trim();
+      const ret = (f[1] ?? '').trim();
+      if (name === '' || ret === '') continue;
+      table.set(name, { kind: 'fnptr', ret, params: (f[3] ?? '').trim() });
+    }
+    TYPEDEF_ALIAS_RE.lastIndex = 0;
+    let a: RegExpExecArray | null;
+    while ((a = TYPEDEF_ALIAS_RE.exec(text)) !== null) {
+      const aliasText = `${(a[1] ?? '').trim()}${a[2] ?? ''}`;
+      const name = (a[3] ?? '').trim();
+      if (name === '' || aliasText === '' || /\b(struct|union|enum)\b/.test(aliasText)) continue;
+      if (!table.has(name)) table.set(name, { kind: 'alias', text: aliasText });
+    }
+  }
+  typedefCache.set(root, table);
+  return table;
+}
+
+export function collectStructs(root: string): Map<string, readonly StructField[]> {
+  const cached = structCache.get(root);
+  if (cached !== undefined) return cached;
+  const table = new Map<string, readonly StructField[]>();
+  for (const { text } of projectFiles(root)) {
+    {
       STRUCT_DEF_RE.lastIndex = 0;
       let m: RegExpExecArray | null;
       while ((m = STRUCT_DEF_RE.exec(text)) !== null) {
@@ -149,8 +222,7 @@ export function collectStructs(root: string): Map<string, readonly StructField[]
         if (fields !== undefined && alias !== '') table.set(alias, fields);
       }
     }
-  };
-  walk(root, 0);
+  }
   structCache.set(root, table);
   return table;
 }
@@ -172,8 +244,10 @@ export function generateHarness(def: FunctionDef, root: string): HarnessResult {
     return { ok: false, reason: 'C++ member functions need an object; not supported' };
   }
   const kinds: { kind: ArgKind; param: string }[] = [];
+  const typedefs = collectTypedefs(root);
   for (let i = 0; i < def.params.length; i++) {
-    const param = def.params[i] as string;
+    const rawParam = def.params[i] as string;
+    const param = resolveParam(rawParam, typedefs);
     const k = classify(param);
     if (k === null)
       return { ok: false, reason: `parameter "${param}" has a type the harness cannot build` };
