@@ -82,3 +82,35 @@ least 0.579 on test with CI lower bound above the best baseline point estimate.
 `scripts/forge_v5_armA_colab.ipynb` runs `scripts/forge_v5_train.py`: QLoRA r=16 (alpha 32), one epoch over the
 train split, effective batch 32, lr 2e-4 linear decay, v2 prompt contract, loss on the answer tokens only.
 Rows over 1024 tokens leave training and eval the same way. No Drive: checkpoints and results stay in /content; results JSON prints at the end.
+
+## Arm A result (raw code, project-disjoint split, seed 42)
+
+Run on Dec 5, 2026 on a free Colab T4 with the code at tag `forge-v5-armA` (e7f0892).
+Full recipe and what is not pinned: `docs/forge-v5-armA-reproduction.md`.
+
+**The results JSON files were lost with the Colab runtime.** The figures below were read off
+the notebook's printed output (the last cell cats both files) and typed in by hand.
+No `results-armA-*.json` file exists anywhere. Do not cite one.
+
+| split | rows scored | positives | skipped (>1024 tokens) | AUC (95% CI)              | precision@50 | best F1 (precision / recall) |
+| ----- | ----------- | --------- | ---------------------- | ------------------------- | ------------ | ---------------------------- |
+| test  | 2,125       | 1,057     | 39                     | 0.7995 (0.7794 to 0.8177) | 0.72         | 0.743 (0.693 / 0.801)        |
+| val   | 1,059       | 522       | 23                     | 0.7777 (0.7486 to 0.8049) | 0.70         | 0.763 (0.686 / 0.858)        |
+
+Training: 7,576 train rows, 7,405 usable, 171 skipped over 1024 tokens, 231 steps, 4,639 s
+(about 77 min), seed 42. Loss started near 0.39 (3-step smoke test) and sat between about 0.18 and
+0.45 per step late in the run (steps 164 to 193 printed); the last logged step read about 0.21.
+Per-step loss is noisy, so no smoothed curve is claimed. No quota stop, no runtime restart.
+
+Same split, same eval script, for comparison (v2 numbers were re-measured the same way):
+
+| model                    | test AUC (95% CI)         | val AUC (95% CI)          | test p@50 | test best F1 |
+| ------------------------ | ------------------------- | ------------------------- | --------- | ------------ |
+| arm D (heuristics only)  | 0.529 (0.514 to 0.545)    | 0.516 (0.499 to 0.532)    | 0.60      | 0.667        |
+| v2 (final model to date) | 0.669 (0.647 to 0.693)    | 0.653 (0.617 to 0.686)    | 0.60      | 0.686        |
+| arm A (raw code)         | 0.7995 (0.7794 to 0.8177) | 0.7777 (0.7486 to 0.8049) | 0.72      | 0.743        |
+
+Against the bar (best baseline + 0.05, CI lower bound above the baseline point estimate),
+arm A clears it versus v2 on test and on val. One seed, one split. v2 is still the recorded
+final model; whether arm A replaces it is the owner's decision. The two sets of numbers
+stay separate.
