@@ -8,6 +8,7 @@ import {
   type AuditReport,
 } from '../lib/audit.js';
 import type { AnalysisPayload } from '../lib/api.js';
+import { BothLegsTable } from '../components/BothLegsTable.js';
 import type { Report } from '../lib/core.js';
 import {
   coverageRows,
@@ -224,6 +225,7 @@ export function ResultsScreen(props: {
 
   return (
     <div className="audit-view">
+      <BothLegsTable report={report} source={source} />
       <section className="panel">
         <h2>results</h2>
         <p className="mono posture-line">{root}</p>
