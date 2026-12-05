@@ -62,3 +62,17 @@ Rebuild:
 
 Metrics per run: AUC with bootstrap 95% CI, best F1 with its threshold,
 precision@50. If no arm clears the bar, that is the result and v2 stays final.
+
+## Arm D result (heuristics alone, no model)
+
+Scores: `node scripts/forge_v5_armd.mjs <split>.jsonl <scores>.jsonl`, then
+`python scripts/forge_v5_eval.py --input <split>.jsonl --scores <scores>.jsonl --out result.json`.
+
+| split | AUC (95% CI)           | precision@50 |
+| ----- | ---------------------- | ------------ |
+| test  | 0.529 (0.514 to 0.545) | 0.60         |
+| val   | 0.516 (0.499 to 0.532) | 0.58         |
+
+Best F1 is the flag-everything value (0.667). 85% of test rows score 0, so the ranker
+weights carry little signal at function level on this dataset. Bar for the model: AUC at
+least 0.579 on test with CI lower bound above the best baseline point estimate.

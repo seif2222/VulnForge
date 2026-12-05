@@ -87,3 +87,4 @@ __pycache__/
 # Forge v5 experiment data (built locally, lives on Drive)
 datasets/forge-v5/
 .pytest_cache/
+__pycache__/

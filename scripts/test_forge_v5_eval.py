@@ -7,6 +7,7 @@ from forge_v5_eval import (
     bootstrap_auc_ci,
     evaluate,
     load_rows,
+    load_scores,
     precision_at_k,
     roc_auc,
 )
@@ -76,3 +77,13 @@ def test_load_rows_validates_schema(tmp_path):
     empty.write_text("")
     with pytest.raises(ValueError):
         load_rows(empty)
+
+
+def test_load_scores_matches_rows_and_rejects_gaps(tmp_path):
+    rows = [{"id": "a"}, {"id": "b"}]
+    path = tmp_path / "s.jsonl"
+    path.write_text(json.dumps({"id": "b", "score": 2}) + "\n" + json.dumps({"id": "a", "score": 1.5}) + "\n")
+    assert load_scores(path, rows) == [1.5, 2.0]
+    path.write_text(json.dumps({"id": "a", "score": 1}) + "\n")
+    with pytest.raises(ValueError):
+        load_scores(path, rows)
