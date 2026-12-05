@@ -103,6 +103,20 @@ def bootstrap_auc_ci(labels, scores, draws=1000, seed=42):
     return low, high
 
 
+def load_scores(path, rows):
+    """Scores for each row id from a JSONL file. A missing id is an error, not a zero."""
+    by_id = {}
+    with Path(path).open(encoding="utf8") as fh:
+        for line in fh:
+            if line.strip():
+                item = json.loads(line)
+                by_id[item["id"]] = float(item["score"])
+    missing = [row["id"] for row in rows if row["id"] not in by_id]
+    if missing:
+        raise ValueError(f"{len(missing)} rows have no score, first: {missing[0]}")
+    return [by_id[row["id"]] for row in rows]
+
+
 def score_split(rows, adapter, device, max_tokens=1024):
     """Score every row with the adapter. Imports torch lazily: metrics stay testable."""
     from forge_source_server import build_predictor
@@ -144,7 +158,8 @@ def evaluate(labels, scores, k=50, draws=1000, seed=42):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--input", required=True, help="forge-v5 split JSONL (test.jsonl or val.jsonl)")
-    parser.add_argument("--adapter", required=True, help="Adapter folder (adapter_config.json + weights)")
+    parser.add_argument("--adapter", help="Adapter folder (adapter_config.json + weights)")
+    parser.add_argument("--scores", help="Scores JSONL ({id, score}) from a non-model arm; skips the model")
     parser.add_argument("--out", required=True, help="Where to write the metrics JSON")
     parser.add_argument("--device", choices=["cuda", "cpu"], default="cuda")
     parser.add_argument("--max-tokens", type=int, default=1024)
@@ -156,12 +171,18 @@ def main():
     if args.limit:
         rows = rows[: args.limit]
     labels = [row["target"] for row in rows]
-    scores = score_split(rows, args.adapter, args.device, args.max_tokens)
+    if args.scores:
+        scores = load_scores(args.scores, rows)
+    elif args.adapter:
+        scores = score_split(rows, args.adapter, args.device, args.max_tokens)
+    else:
+        parser.error("give --adapter or --scores")
     kept = [(label, score) for label, score in zip(labels, scores) if score is not None]
     result = evaluate([label for label, _ in kept], [score for _, score in kept], k=args.k)
     result["skipped_over_token_limit"] = len(labels) - len(kept)
     result["input"] = str(args.input)
-    result["adapter"] = str(args.adapter)
+    result["adapter"] = str(args.adapter) if args.adapter else None
+    result["scores"] = str(args.scores) if args.scores else None
     Path(args.out).write_text(json.dumps(result, indent=2) + "\n", encoding="utf8")
     print(json.dumps(result, indent=2))
 

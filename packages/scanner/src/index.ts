@@ -85,3 +85,4 @@ export {
   type AuditReport,
   type FindingStatus,
 } from './audit.js';
+export { scoreSnippet, type HeuristicScore } from './heuristic-score.js';

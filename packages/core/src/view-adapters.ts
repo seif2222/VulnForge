@@ -1,6 +1,6 @@
 import { compareSeverity } from './severity.js';
 import { SEVERITIES } from './types.js';
-import type { Report, Severity } from './types.js';
+import type { Report, Severity, SeverityReason } from './types.js';
 
 /**
  * View adapters (G4): pure functions that turn a validated Report into exactly the
@@ -40,6 +40,10 @@ export interface PriorityRow {
   readonly packageName: string;
   readonly installedVersion: string;
   readonly severity: Severity;
+  /** Where the severity label came from; the screen shows it next to the label. */
+  readonly severityReason: SeverityReason;
+  /** The advisory's CVSS base score when it has one; null when it has none. */
+  readonly cvssScore: number | null;
   readonly priorityScore: number;
   readonly fixedVersion: string | null;
   readonly isDirect: boolean;
@@ -101,6 +105,8 @@ export function buildOverviewModel(report: Report): OverviewModel {
         packageName: vulnerability.package,
         installedVersion: vulnerability.installedVersion,
         severity: vulnerability.severity,
+        severityReason: vulnerability.severityReason,
+        cvssScore: vulnerability.cvss?.score ?? null,
         priorityScore: risk?.priorityScore ?? 0,
         fixedVersion: vulnerability.fixedVersion,
         isDirect: risk?.flags.isDirect ?? false,
