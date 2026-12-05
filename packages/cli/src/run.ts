@@ -310,6 +310,7 @@ async function runDashboard(flags: DashboardFlags, io: CliIo): Promise<number> {
     ...(flags.forgeScores === null ? {} : { forgeScoresPath: resolve(io.cwd, flags.forgeScores) }),
     assetsRoot,
     historyPath: resolve(homedir(), '.vulnforge', 'dashboard-history.json'),
+    scanStoreDir: resolve(homedir(), '.vulnforge', 'scans'),
     toolVersion: io.version,
     aiAvailable: forgeConfig !== null,
     // When a provider is configured, scans launched from the dashboard can ask
