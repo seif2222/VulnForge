@@ -114,3 +114,19 @@ Against the bar (best baseline + 0.05, CI lower bound above the baseline point e
 arm A clears it versus v2 on test and on val. One seed, one split. v2 is still the recorded
 final model; whether arm A replaces it is the owner's decision. The two sets of numbers
 stay separate.
+
+## Arms B and C (evidence only, code plus evidence)
+
+Evidence text comes from `snippetEvidence` (`packages/scanner/src/snippet-evidence.ts`): parameter
+names, each sink call with its size-source class, whether the format is a literal, and the call's
+source line, plus index and loop-exit reads. The function name is masked and the body is not
+shown. Built once with `node scripts/forge_v5_evidence.mjs` into `datasets/forge-v5-evidence/`
+(each row carries a SHA-1 of its code; training and eval refuse a split that does not match).
+Bounds-check and buffer-origin facts are not extracted by the scanner at function level, so they
+are not in the text. 82% of train rows have no risky call or read, so for them the evidence is only
+the parameter names. That limits arm B by design.
+
+Same rows as arm A: a row is kept or dropped by its code-only prompt length (1024 tokens), whatever
+the arm's own prompt length. Same QLoRA recipe, seed 42. Arm C uses micro-batch 2 x accumulation 16
+(effective batch still 32) because its prompts are longer. Notebook:
+`scripts/forge_v5_armBC_colab.ipynb`, run from tag `forge-v5-armBC`.

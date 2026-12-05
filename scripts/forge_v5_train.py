@@ -16,6 +16,7 @@ from pathlib import Path
 
 from forge_source_server import BASE_MODEL, SYSTEM_PROMPT, USER_TEMPLATE
 from forge_v5_eval import load_rows
+from forge_v5_prompts import MODES, load_evidence, user_text
 
 MAX_TOKENS = 1024
 IGNORE = -100
@@ -61,23 +62,40 @@ def lr_at(step, total, base=2e-4, warmup=10):
     return base * max(0.0, (total - step) / max(1, total - warmup))
 
 
-def prepare(rows, tokenizer):
-    """Tokenize every row with the scorer's prompt. Rows over the token limit are dropped, as at eval."""
+def chat_prompt(tokenizer, user_content):
+    return tokenizer.apply_chat_template(
+        [{"role": "system", "content": SYSTEM_PROMPT}, {"role": "user", "content": user_content}],
+        tokenize=False, add_generation_prompt=True,
+    ) + "vulnerable:"
+
+
+def keeps_row(code_prompt_len, max_tokens=MAX_TOKENS):
+    """The row rule shared by every arm: judged on the arm A prompt (code only)."""
+    return code_prompt_len <= max_tokens
+
+
+def prepare(rows, tokenizer, mode="code", evidence=None, extra_tokens=0):
+    """Tokenize every row with the arm's prompt. A row is kept or dropped by its arm A
+    (code only) length, so every arm trains on the same rows as arm A. Arms B and C may
+    use up to `extra_tokens` more than the limit; a row beyond that is an error, not a drop."""
     end_id = tokenizer.convert_tokens_to_ids("<|im_end|>")
     examples, skipped = [], 0
     for row in rows:
-        prompt = tokenizer.apply_chat_template(
-            [{"role": "system", "content": SYSTEM_PROMPT},
-             {"role": "user", "content": USER_TEMPLATE.format(code=row["code"])}],
-            tokenize=False, add_generation_prompt=True,
-        ) + "vulnerable:"
-        prompt_ids = tokenizer(prompt, add_special_tokens=False)["input_ids"]
+        gate_ids = tokenizer(chat_prompt(tokenizer, USER_TEMPLATE.format(code=row["code"])),
+                             add_special_tokens=False)["input_ids"]
+        if not keeps_row(len(gate_ids)):
+            skipped += 1
+            continue
+        if mode == "code":
+            prompt_ids = gate_ids
+        else:
+            text = user_text(mode, row["code"], evidence[row["id"]])
+            prompt_ids = tokenizer(chat_prompt(tokenizer, text), add_special_tokens=False)["input_ids"]
+            if len(prompt_ids) > MAX_TOKENS + extra_tokens:
+                raise ValueError(f"row {row['id']} prompt is {len(prompt_ids)} tokens, over the arm limit")
         answer_ids = tokenizer.encode(label_text(row), add_special_tokens=False)
         if len(answer_ids) != 1:
             raise ValueError("answer is not a single token")
-        if len(prompt_ids) > MAX_TOKENS:
-            skipped += 1
-            continue
         examples.append(build_example(prompt_ids, answer_ids, end_id))
     return examples, skipped
 
@@ -90,6 +108,9 @@ def main():
     parser.add_argument("--accum", type=int, default=8)
     parser.add_argument("--save-every", type=int, default=50)
     parser.add_argument("--seed", type=int, default=42)
+    parser.add_argument("--mode", choices=MODES, default="code", help="arm prompt: code (A), evidence (B), both (C)")
+    parser.add_argument("--evidence", help="Evidence JSONL for the train split; needed for --mode evidence or both")
+    parser.add_argument("--extra-tokens", type=int, default=0, help="prompt headroom over 1024 for B and C")
     parser.add_argument("--max-steps", type=int, default=0, help="stop early (smoke test)")
     args = parser.parse_args()
 
@@ -98,15 +119,20 @@ def main():
     from transformers import AutoModelForCausalLM, AutoTokenizer, BitsAndBytesConfig
 
     if not torch.cuda.is_available():
-        raise SystemExit("No GPU. Arm A is not trained on CPU.")
+        raise SystemExit("No GPU. The arms are not trained on CPU.")
     rows = load_rows(args.train)
     tokenizer = AutoTokenizer.from_pretrained(BASE_MODEL)
     if tokenizer.pad_token is None:
         tokenizer.pad_token = tokenizer.eos_token
-    examples, skipped = prepare(rows, tokenizer)
+    evidence = None
+    if args.mode != "code":
+        if not args.evidence:
+            raise SystemExit("--mode evidence or both needs --evidence")
+        evidence = load_evidence(args.evidence, rows)
+    examples, skipped = prepare(rows, tokenizer, args.mode, evidence, args.extra_tokens)
     batch = args.micro_batch * args.accum
     total = steps_per_epoch(len(examples), batch)
-    print(f"train rows {len(rows)}, usable {len(examples)}, skipped over {MAX_TOKENS} tokens {skipped}, "
+    print(f"mode {args.mode}, train rows {len(rows)}, usable {len(examples)}, skipped over {MAX_TOKENS} tokens {skipped}, "
           f"effective batch {batch}, steps {total}", flush=True)
 
     out = Path(args.out)

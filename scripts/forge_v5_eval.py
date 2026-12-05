@@ -20,6 +20,8 @@ import math
 import random
 from pathlib import Path
 
+from forge_v5_prompts import MODES, load_evidence, user_text
+
 SCHEMA = "vulnforge.forge-v5-row/1"
 
 
@@ -117,7 +119,7 @@ def load_scores(path, rows):
     return [by_id[row["id"]] for row in rows]
 
 
-def score_split(rows, adapter, device, max_tokens=1024):
+def score_split(rows, adapter, device, max_tokens=1024, mode="code", evidence=None, extra_tokens=0):
     """Score every row with the adapter. Imports torch lazily: metrics stay testable."""
     from forge_source_server import build_predictor
 
@@ -126,7 +128,11 @@ def score_split(rows, adapter, device, max_tokens=1024):
     scores, skipped = [], 0
     for i, row in enumerate(rows):
         try:
-            scores.append(predict(row["code"]))
+            if mode == "code":
+                scores.append(predict(row["code"]))
+            else:
+                text = user_text(mode, row["code"], evidence[row["id"]])
+                scores.append(predict(row["code"], user_text=text, extra_tokens=extra_tokens))
         except ValueError as exc:
             if "token limit" not in str(exc):
                 raise
@@ -164,6 +170,9 @@ def main():
     parser.add_argument("--device", choices=["cuda", "cpu"], default="cuda")
     parser.add_argument("--max-tokens", type=int, default=1024)
     parser.add_argument("--k", type=int, default=50)
+    parser.add_argument("--mode", choices=MODES, default="code", help="arm prompt: code (A), evidence (B), both (C)")
+    parser.add_argument("--evidence", help="Evidence JSONL for the split; needed for --mode evidence or both")
+    parser.add_argument("--extra-tokens", type=int, default=0, help="prompt headroom over --max-tokens for B and C")
     parser.add_argument("--limit", type=int, default=0, help="Score only the first N rows (smoke test)")
     args = parser.parse_args()
 
@@ -174,12 +183,18 @@ def main():
     if args.scores:
         scores = load_scores(args.scores, rows)
     elif args.adapter:
-        scores = score_split(rows, args.adapter, args.device, args.max_tokens)
+        evidence = None
+        if args.mode != "code":
+            if not args.evidence:
+                parser.error("--mode evidence or both needs --evidence")
+            evidence = load_evidence(args.evidence, rows)
+        scores = score_split(rows, args.adapter, args.device, args.max_tokens, args.mode, evidence, args.extra_tokens)
     else:
         parser.error("give --adapter or --scores")
     kept = [(label, score) for label, score in zip(labels, scores) if score is not None]
     result = evaluate([label for label, _ in kept], [score for _, score in kept], k=args.k)
     result["skipped_over_token_limit"] = len(labels) - len(kept)
+    result["mode"] = args.mode
     result["input"] = str(args.input)
     result["adapter"] = str(args.adapter) if args.adapter else None
     result["scores"] = str(args.scores) if args.scores else None
