@@ -1,5 +1,4 @@
-import assert from 'node:assert/strict';
-import { test } from 'node:test';
+import { describe, expect, it } from 'vitest';
 import type { StoredScanSummary } from './api.js';
 import { openTab, scanWhen, tally } from './scan-rows.js';
 
@@ -20,19 +19,21 @@ const scan = (over: Partial<StoredScanSummary>): StoredScanSummary => ({
   ...over,
 });
 
-test('a leg that did not run reads as a dash, never as zero', () => {
-  assert.equal(tally(null), '—');
-  assert.equal(tally(0), '0');
-  assert.equal(tally(1234), '1,234');
-});
+describe('scan history rows', () => {
+  it('reads a leg that did not run as a dash, never as zero', () => {
+    expect(tally(null)).toBe('—');
+    expect(tally(0)).toBe('0');
+    expect(tally(1234)).toBe('1,234');
+  });
 
-test('a stored timestamp shows its date and minute, and says UTC when it is UTC', () => {
-  assert.equal(scanWhen('2026-12-05T16:49:33.123Z'), '2026-12-05 16:49 UTC');
-  assert.equal(scanWhen('2026-12-05T16:49:33.123+02:00'), '2026-12-05 16:49');
-  assert.equal(scanWhen('soon'), 'soon');
-});
+  it('shows the date and minute of a stored timestamp, and says UTC when it is UTC', () => {
+    expect(scanWhen('2026-12-05T16:49:33.123Z')).toBe('2026-12-05 16:49 UTC');
+    expect(scanWhen('2026-12-05T16:49:33.123+02:00')).toBe('2026-12-05 16:49');
+    expect(scanWhen('soon')).toBe('soon');
+  });
 
-test('a stored scan opens on the leg it actually ran', () => {
-  assert.equal(openTab(scan({})), 'findings');
-  assert.equal(openTab(scan({ packages: null, advisories: null })), 'audit');
+  it('opens a stored scan on the leg it actually ran', () => {
+    expect(openTab(scan({}))).toBe('findings');
+    expect(openTab(scan({ packages: null, advisories: null }))).toBe('audit');
+  });
 });

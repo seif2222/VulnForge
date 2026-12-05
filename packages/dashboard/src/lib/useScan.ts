@@ -10,7 +10,16 @@ import type {
   ScanResponse,
   StructurePayload,
 } from './api.js';
-import { fetchHistory, fetchStartupReport, fetchStructure, launchScan, subscribeScanEvents, fetchScan, fetchScans, type StoredScanSummary } from './api.js';
+import {
+  fetchHistory,
+  fetchStartupReport,
+  fetchStructure,
+  launchScan,
+  subscribeScanEvents,
+  fetchScan,
+  fetchScans,
+  type StoredScanSummary,
+} from './api.js';
 
 export interface ScanSession {
   readonly ui: UiScanState;
@@ -303,16 +312,18 @@ export function useScan(onAudit?: (report: unknown) => void): ScanSession {
     [savedReports],
   );
 
-  const openScan = useCallback(async (id: string) => {
-    setScanOpenError(null);
-    try {
-      const record = await fetchScan(id);
-      setReport(record.report);
-      setReportLoad(record.report === null ? 'empty' : 'ready');
-      onAuditRef.current?.(record.audit ?? null);
-    } catch {
-      setScanOpenError('That stored scan could not be opened.');
-    }
+  const openScan = useCallback((id: string) => {
+    void (async () => {
+      setScanOpenError(null);
+      try {
+        const record = await fetchScan(id);
+        setReport(record.report);
+        setReportLoad(record.report === null ? 'empty' : 'ready');
+        onAuditRef.current?.(record.audit ?? null);
+      } catch {
+        setScanOpenError('That stored scan could not be opened.');
+      }
+    })();
   }, []);
 
   return {

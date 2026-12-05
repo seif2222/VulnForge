@@ -446,8 +446,7 @@ export async function startDashboardServer(
 
     if (req.method === 'GET' && pathname.startsWith('/api/scans/')) {
       const id = pathname.slice('/api/scans/'.length);
-      const record =
-        scans !== null && /^scan-[0-9A-Za-z-]+$/u.test(id) ? scans.read(id) : null;
+      const record = scans !== null && /^scan-[0-9A-Za-z-]+$/u.test(id) ? scans.read(id) : null;
       if (record === null) {
         sendJson(res, 404, { error: 'scan-not-found' });
         return;
