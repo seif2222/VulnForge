@@ -9,7 +9,14 @@ import {
 } from '../lib/audit.js';
 import type { AnalysisPayload } from '../lib/api.js';
 import type { Report } from '../lib/core.js';
-import { dependencyRows, notAnalyzed, truncationNote, type DependencyRow } from '../lib/results.js';
+import {
+  coverageRows,
+  dependencyRows,
+  osvCheck,
+  truncationNote,
+  type CoverageRow,
+  type DependencyRow,
+} from '../lib/results.js';
 import type { AuditState } from '../lib/useAudit.js';
 
 function LabelBadge(props: { readonly finding: AuditFinding }): ReactElement {
@@ -113,11 +120,26 @@ function DependencyTable(props: { readonly rows: readonly DependencyRow[] }): Re
   );
 }
 
-function RunChip(props: { readonly label: string; readonly ran: boolean }): ReactElement {
+/**
+ * Which legs ran, what each one produced, and what would run a leg that did not.
+ * The badge is the state; the line under it is the provenance.
+ */
+function CoverageList(props: { readonly rows: readonly CoverageRow[] }): ReactElement {
   return (
-    <span className={`badge ${props.ran ? 'osv-known' : ''}`}>
-      {props.label}: {props.ran ? 'ran' : 'not run'}
-    </span>
+    <div className="coverage">
+      {props.rows.map((row) => (
+        <div key={row.leg} className="coverage-row">
+          <div className="mono">
+            <span className={`badge ${row.ran ? 'osv-known' : ''}`}>
+              {row.ran ? 'ran' : 'not run'}
+            </span>{' '}
+            {row.leg}
+          </div>
+          <div className="mono muted">{row.detail}</div>
+          {row.next === null ? null : <div className="mono coverage-next">{row.next}</div>}
+        </div>
+      ))}
+    </div>
   );
 }
 
@@ -169,7 +191,6 @@ export function ResultsScreen(props: {
   const { audit, report, analysis } = props;
   const source = audit.report;
   const rows = dependencyRows(report);
-  const skipped = notAnalyzed(analysis);
   const truncation =
     source === null ? null : truncationNote(source.summary.leads, source.findings.length);
 
@@ -197,6 +218,8 @@ export function ResultsScreen(props: {
   }
 
   const split = source === null ? null : splitFindings(source.findings);
+  const coverage = coverageRows({ report, source, analysis });
+  const osv = osvCheck(source, split);
   const root = source?.root ?? report?.meta.manifestPath ?? '';
 
   return (
@@ -204,10 +227,7 @@ export function ResultsScreen(props: {
       <section className="panel">
         <h2>results</h2>
         <p className="mono posture-line">{root}</p>
-        <p className="run-chips">
-          <RunChip label="dependency scan" ran={analysis?.dependency.ran ?? report !== null} />
-          <RunChip label="source audit" ran={analysis?.audit.ran ?? source !== null} />
-        </p>
+        <CoverageList rows={coverage} />
         <div className="grid-cards">
           <div className="stat-card">
             <div className="value">{rows.length}</div>
@@ -246,6 +266,26 @@ export function ResultsScreen(props: {
         <DependencyTable rows={rows} />
       </section>
 
+      {osv === null ? null : (
+        <section className="panel">
+          <h2>osv.dev check on this project's own code</h2>
+          <p className="muted mono">{osv.headline}</p>
+          {osv.advisories.map((advisory) => (
+            <div key={advisory.id} className="osv-line mono">
+              {advisory.url === null ? (
+                advisory.id
+              ) : (
+                <a href={advisory.url} target="_blank" rel="noreferrer noopener">
+                  {advisory.id}
+                </a>
+              )}{' '}
+              · {advisory.summary} · <span className="muted">{advisory.names}</span>
+            </div>
+          ))}
+          <p className="muted mono">{osv.verdict}</p>
+        </section>
+      )}
+
       <section className="panel">
         <h2>source leads, forge-only ({split === null ? 0 : split.forgeOnly.length})</h2>
         <SourceTable
@@ -279,21 +319,6 @@ export function ResultsScreen(props: {
           <SourceTable findings={split.unchecked} empty="none" />
         </section>
       )}
-
-      <section className="panel">
-        <h2>not analyzed</h2>
-        {skipped.length === 0 ? (
-          <p className="muted mono">every analysis this path supports ran</p>
-        ) : (
-          <ul className="muted mono">
-            {skipped.map((entry) => (
-              <li key={entry.analysis}>
-                {entry.analysis}: {entry.reason}
-              </li>
-            ))}
-          </ul>
-        )}
-      </section>
 
       {source === null || source.notes.length === 0 ? null : (
         <section className="panel">

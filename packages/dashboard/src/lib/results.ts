@@ -1,3 +1,4 @@
+import type { AuditReport, AuditSplit } from './audit.js';
 import type { AnalysisPayload } from './api.js';
 import type { Report } from './core.js';
 
@@ -72,4 +73,136 @@ export function truncationNote(ranked: number, listed: number): string | null {
     return null;
   }
   return `this report lists the top ${String(listed)} of ${String(ranked)} ranked leads; rerun the audit with --top ${String(ranked)} to include the rest`;
+}
+
+/** One leg of the scan, as the results screen lists it. */
+export interface CoverageRow {
+  readonly leg: string;
+  readonly ran: boolean;
+  /** What the leg produced, or why it did not run. Never a bare "not run". */
+  readonly detail: string;
+  /** What to do about a leg that did not run; null when it ran. */
+  readonly next: string | null;
+}
+
+/**
+ * Both legs, each with its provenance, plus the Forge scoring state. A leg that
+ * did not run says why and what would run it, so a Python project never reads as
+ * "no bugs found" and a C project never reads as "0 advisories, all clear".
+ */
+export function coverageRows(input: {
+  readonly report: Report | null;
+  readonly source: AuditReport | null;
+  readonly analysis: AnalysisPayload | null;
+}): readonly CoverageRow[] {
+  const { report, source, analysis } = input;
+  const dependencyRan = analysis === null ? report !== null : analysis.dependency.ran;
+  const auditRan = analysis === null ? source !== null : analysis.audit.ran;
+  const rows: CoverageRow[] = [];
+
+  if (dependencyRan && report !== null) {
+    rows.push({
+      leg: 'dependency advisories (osv.dev)',
+      ran: true,
+      detail: `${String(report.stats.totalPackages)} packages · ${String(report.stats.totalVulnerabilities)} advisories · severity and CVSS are the advisory's own`,
+      next: null,
+    });
+  } else {
+    const reason = analysis?.dependency.reason ?? 'not run';
+    rows.push({
+      leg: 'dependency advisories (osv.dev)',
+      ran: false,
+      detail: `${reason} · no manifest found, so there is no package list to check here`,
+      next: 'the CLI can still ask osv.dev about the project itself: vulnforge audit <path> --osv-package <name>',
+    });
+  }
+
+  if (auditRan && source !== null) {
+    rows.push({
+      leg: 'source audit (C/C++ leads)',
+      ran: true,
+      detail: `${String(source.summary.functions)} functions · ${String(source.summary.callEdges)} call edges · ${String(source.summary.leads)} leads · the ranker score is ours, it is not a CVSS`,
+      next: null,
+    });
+  } else {
+    const reason = analysis?.audit.reason ?? 'not run';
+    rows.push({
+      leg: 'source audit (C/C++ leads)',
+      ran: false,
+      detail: reason,
+      next: 'the source audit reads C and C++ only, so there is nothing for it to audit on this project today',
+    });
+  }
+
+  if (source !== null) {
+    const scored = source.forge.status !== 'skipped';
+    rows.push({
+      leg: 'forge scoring',
+      ran: scored,
+      detail: scored
+        ? `${source.forge.status}${source.forge.modelId === null ? '' : ` · ${source.forge.modelId}`} · scores from ${source.forge.source}`
+        : 'skipped · the dashboard does not score functions itself, and this audit carried no scores',
+      next: scored
+        ? null
+        : 'import a scores file: vulnforge audit <path> --forge-scores <scores.json>, or vulnforge dashboard --forge-scores <scores.json> and start the audit here',
+    });
+  }
+
+  return rows;
+}
+
+/** One advisory osv.dev returned for the project, with the functions it names. */
+export interface OsvCheckAdvisory {
+  readonly id: string;
+  readonly summary: string;
+  readonly names: string;
+  readonly url: string | null;
+}
+
+export interface OsvCheck {
+  readonly headline: string;
+  readonly advisories: readonly OsvCheckAdvisory[];
+  readonly verdict: string;
+}
+
+/**
+ * The audit's own osv.dev check on the project's source, not on its packages.
+ * "Known" means an advisory names a function the audit flagged; an advisory for
+ * the project that names other functions does not make a lead known.
+ */
+export function osvCheck(source: AuditReport | null, split: AuditSplit | null): OsvCheck | null {
+  if (source === null) {
+    return null;
+  }
+  const info = source.osv;
+  if (info === null) {
+    return {
+      headline: 'osv.dev was not asked about this project',
+      advisories: [],
+      verdict:
+        'the audit ran without the osv.dev check, so no source lead is labelled known or Forge-only.',
+    };
+  }
+  const targets = info.queried.map((query) => `${query.ecosystem}/${query.name}`).join(', ');
+  const headline =
+    info.status === 'checked'
+      ? `asked osv.dev for ${targets === '' ? 'this project' : targets} · ${String(info.advisoryList.length)} advisories returned`
+      : `osv.dev check ${info.status}${info.detail === null ? '' : ` · ${info.detail}`}`;
+  const advisories = info.advisoryList.map((advisory) => ({
+    id: advisory.id,
+    summary: advisory.summary,
+    names:
+      advisory.functions.length === 0
+        ? 'names no function'
+        : `names ${advisory.functions.join(', ')}`,
+    url: advisory.url,
+  }));
+  const known = split === null ? 0 : split.osvKnown.length;
+  const verdict =
+    advisories.length === 0
+      ? 'osv.dev holds no advisory for this project, so no lead is labelled known.'
+      : known === 0
+        ? 'none of these advisories names a function the audit flagged, so no lead is known to osv.dev. An advisory for the project is not evidence about one of its functions.'
+        : `${String(known)} flagged leads are named by an advisory and carry the OSV-KNOWN label below.`;
+  return { headline, advisories, verdict };
 }
