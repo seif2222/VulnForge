@@ -129,3 +129,62 @@ describe('labels and split', () => {
     expect(formatScore(1.234)).toBe('1.23');
   });
 });
+
+describe('the audit osv block', () => {
+  const raw = {
+    schema: AUDIT_SCHEMA,
+    root: '/tmp/libcbor',
+    summary: { files: 42, functions: 255, leads: 13 },
+    tools: [],
+    forge: { status: 'skipped' },
+    findings: [finding()],
+    notes: [],
+    osv: {
+      status: 'checked',
+      detail: null,
+      advisories: 2,
+      queried: [{ ecosystem: 'OSS-Fuzz', name: 'libcbor', advisories: 2 }],
+      advisories_list: [],
+    },
+  };
+
+  it('keeps what the audit asked osv.dev and what came back', () => {
+    const parsed = parseAuditReport({
+      ...raw,
+      osv: {
+        ...raw.osv,
+        advisories: [
+          {
+            id: 'OSV-2020-88',
+            summary: 'Segv on unknown address in cbor_decref',
+            url: 'https://osv.dev/vulnerability/OSV-2020-88',
+            functions: ['cbor_decref', 'cbor_load'],
+          },
+        ],
+      },
+    });
+    expect(parsed.ok).toBe(true);
+    if (!parsed.ok) return;
+    expect(parsed.report.osv?.queried).toEqual([
+      { ecosystem: 'OSS-Fuzz', name: 'libcbor', advisories: 2 },
+    ]);
+    expect(parsed.report.osv?.advisoryList).toEqual([
+      {
+        id: 'OSV-2020-88',
+        summary: 'Segv on unknown address in cbor_decref',
+        url: 'https://osv.dev/vulnerability/OSV-2020-88',
+        functions: ['cbor_decref', 'cbor_load'],
+      },
+    ]);
+  });
+
+  it('defaults the new fields to empty rather than inventing queries', () => {
+    const parsed = parseAuditReport(raw);
+    expect(parsed.ok).toBe(true);
+    if (!parsed.ok) return;
+    expect(parsed.report.osv?.queried).toEqual([
+      { ecosystem: 'OSS-Fuzz', name: 'libcbor', advisories: 2 },
+    ]);
+    expect(parsed.report.osv?.advisoryList).toEqual([]);
+  });
+});

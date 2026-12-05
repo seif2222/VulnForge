@@ -78,8 +78,10 @@ export function OverviewScreen(props: { readonly session: ScanSession }) {
           model.distribution.map((row) => (
             <div key={row.severity} className="dist-row">
               <span>{row.severity}</span>
-              <span className="dist-track">
-                <DistFill severity={row.severity} share={row.sharePercent} />
+              <span className={row.count === 0 ? 'dist-track empty' : 'dist-track'}>
+                {row.count === 0 ? null : (
+                  <DistFill severity={row.severity} share={row.sharePercent} />
+                )}
               </span>
               <span>
                 {row.count} · {row.sharePercent}%

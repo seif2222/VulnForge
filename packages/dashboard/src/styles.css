@@ -1528,3 +1528,32 @@ input.text:focus-visible {
   margin: var(--vf-space-md) 0 var(--vf-space-xl);
   padding-top: var(--vf-space-md);
 }
+
+/* A severity with no findings has nothing to draw: no track, no fill. */
+.dist-track.empty {
+  background: transparent;
+}
+
+/* The next step under a leg that did not run. */
+.coverage-next {
+  display: block;
+  opacity: 0.75;
+  margin-top: 2px;
+}
+
+.osv-line {
+  margin: 2px 0;
+}
+
+/* Which legs ran: badge and leg name on one line, provenance under it. */
+.coverage {
+  margin: 10px 0 14px;
+}
+
+.coverage-row {
+  margin: 8px 0;
+}
+
+.coverage-row .muted {
+  margin: 1px 0 0;
+}

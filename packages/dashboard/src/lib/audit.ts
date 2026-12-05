@@ -64,10 +64,29 @@ export interface AuditForgeInfo {
   readonly source: 'endpoint' | 'file';
 }
 
+/** One project-level osv.dev query the audit made (ecosystem + name). */
+export interface AuditOsvQuery {
+  readonly ecosystem: string;
+  readonly name: string;
+  readonly advisories: number;
+}
+
+/** One advisory osv.dev returned for the project itself, with the functions it names. */
+export interface AuditOsvAdvisory {
+  readonly id: string;
+  readonly summary: string;
+  readonly url: string | null;
+  readonly functions: readonly string[];
+}
+
 export interface AuditOsvInfo {
   readonly status: string;
   readonly detail: string | null;
   readonly advisories: number;
+  /** What the audit actually asked osv.dev about, verbatim from its report. */
+  readonly queried: readonly AuditOsvQuery[];
+  /** The advisories osv.dev returned, with the functions each one names. */
+  readonly advisoryList: readonly AuditOsvAdvisory[];
 }
 
 export interface AuditReport {
@@ -163,6 +182,21 @@ export function parseAuditReport(value: unknown): AuditParse {
         status: str(value['osv']['status'], 'skipped'),
         detail: typeof value['osv']['detail'] === 'string' ? value['osv']['detail'] : null,
         advisories: num(value['osv']['advisories']),
+        queried: Array.isArray(value['osv']['queried'])
+          ? value['osv']['queried'].filter(isRecord).map((query) => ({
+              ecosystem: str(query['ecosystem']),
+              name: str(query['name']),
+              advisories: num(query['advisories']),
+            }))
+          : [],
+        advisoryList: Array.isArray(value['osv']['advisories'])
+          ? value['osv']['advisories'].filter(isRecord).map((advisory) => ({
+              id: str(advisory['id']),
+              summary: str(advisory['summary']),
+              url: typeof advisory['url'] === 'string' ? advisory['url'] : null,
+              functions: strList(advisory['functions']),
+            }))
+          : [],
       }
     : null;
   const findings = rawFindings
