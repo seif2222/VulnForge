@@ -83,3 +83,7 @@ __pycache__/
 *.ckpt
 *.pt
 *.pth
+
+# Forge v5 experiment data (built locally, lives on Drive)
+datasets/forge-v5/
+.pytest_cache/
