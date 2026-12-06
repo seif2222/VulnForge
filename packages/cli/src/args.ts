@@ -63,6 +63,8 @@ export interface FuzzFlags {
   readonly out: string;
   /** A harness you wrote: its main() reads the input file in argv[1]. */
   readonly harness: string | null;
+  /** Rebuild with gcov and report how much of the project the campaign reached. */
+  readonly coverage: boolean;
   /** Folder of seed inputs for --harness. */
   readonly seeds: string | null;
   /** Project files or folders (trailing / for folders) to leave out of the build. */
@@ -247,6 +249,7 @@ export function parseArgs(argv: readonly string[]): ParsedArgs {
     let seeds: string | null = null;
     const exclude: string[] = [];
     let out = 'fuzz-report.json';
+    let coverage = false;
     for (let i = 0; i < rest.length; i++) {
       const arg = rest[i] as string;
       if (
@@ -280,6 +283,7 @@ export function parseArgs(argv: readonly string[]): ParsedArgs {
           else seed = n;
         }
       } else if (arg === '--wsl') wsl = true;
+      else if (arg === '--coverage') coverage = true;
       else if (arg.startsWith('-')) return usageError(`unknown fuzz flag: ${arg}`);
       else if (hasPath) return usageError('fuzz takes one project path');
       else {
@@ -296,6 +300,7 @@ export function parseArgs(argv: readonly string[]): ParsedArgs {
         functionName,
         leads,
         iterations,
+        coverage,
         seed,
         wsl,
         compiler,
