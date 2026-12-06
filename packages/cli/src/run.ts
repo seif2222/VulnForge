@@ -47,6 +47,7 @@ import {
 } from '@vulnforge/scanner';
 
 import { EXIT_CODES } from './exit-codes.js';
+import { runPypiLeg, renderPypiLeg } from './pypi-leg.js';
 import { checkFindingsAgainstOsv, projectNames, skippedOsvCheck } from './osv-check.js';
 import { DashboardError, startDashboardServer } from './dashboard-server.js';
 import { runTui } from './tui/app.js';
@@ -389,7 +390,7 @@ export async function runCli(
           io.stderr(`audit: ${problem}\n`);
           return EXIT_CODES.usage;
         }
-        const { report } = await runAudit(root, {
+        const { report: baseReport } = await runAudit(root, {
           workDir: work,
           top: parsed.flags.top,
           includeTests: parsed.flags.includeTests,
@@ -421,9 +422,25 @@ export async function runCli(
                   }),
           onProgress: (m) => io.stderr(`audit: ${m}\n`),
         });
+        const pypi =
+          parsed.flags.osv && !parsed.flags.offline && detectProject(root).pyFiles > 0
+            ? await runPypiLeg(root, {
+                ...(deps.http === undefined ? {} : { http: deps.http }),
+                ...(deps.signal === undefined ? {} : { signal: deps.signal }),
+              })
+            : null;
+        const report = pypi === null ? baseReport : { ...baseReport, pypi };
         const base = resolve(io.cwd, parsed.flags.out);
         writeFileSync(`${base}.json`, `${JSON.stringify(report, null, 2)}\n`, 'utf8');
-        writeFileSync(`${base}.md`, renderAuditMarkdown(report), 'utf8');
+        writeFileSync(
+          `${base}.md`,
+          `${renderAuditMarkdown(report)}${pypi === null ? '' : `\n${renderPypiLeg(pypi)}`}`,
+          'utf8',
+        );
+        if (pypi !== null)
+          io.stdout(
+            `PyPI: ${pypi.package === null ? (pypi.detail ?? pypi.status) : `${pypi.package.name} ${pypi.package.version}, ${String(pypi.advisories.length)} advisories apply, ${String(pypi.advisories.reduce((n, a) => n + a.functions.length, 0))} functions traced to their fix commits`}\n`,
+          );
         const s = report.summary;
         io.stdout(
           `Audit: ${s.functions} functions, ${s.leads} leads, ${s.fuzzed} fuzzed${s.notFuzzed > 0 ? `, ${s.notFuzzed} not harnessable` : ''}, ${s.confirmed} confirmed by a sanitizer\n`,
