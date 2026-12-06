@@ -4,9 +4,17 @@
 #                      .\forge-libexif.ps1 -Cpu       (no GPU: scores 40 functions only, slow)
 param([switch]$Cpu)
 $ErrorActionPreference = 'Stop'
-$work = Join-Path $PSScriptRoot 'forge-run'
+$work = Join-Path $PSScriptRoot 'forge-run'  # the folder the script is run from
 New-Item -ItemType Directory -Force $work | Out-Null
 Set-Location $work
+
+# Everything lands under this one folder, so running from E:\forge writes nothing to C:.
+$env:HF_HOME = Join-Path $work 'hf-cache'
+$env:PIP_CACHE_DIR = Join-Path $work 'pip-cache'
+$env:TORCH_HOME = Join-Path $work 'torch-cache'
+$env:TEMP = Join-Path $work 'tmp'
+$env:TMP = $env:TEMP
+New-Item -ItemType Directory -Force $env:HF_HOME, $env:PIP_CACHE_DIR, $env:TORCH_HOME, $env:TEMP | Out-Null
 
 # 1. Python 3.11 venv
 $py = if (Get-Command py -ErrorAction SilentlyContinue) { 'py -3.11' } else { 'python' }
