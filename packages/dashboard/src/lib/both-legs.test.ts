@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import type { AuditFinding, AuditReport } from './audit.js';
-import { BOTH_LEG_SORT_NOTE, bothLegRows } from './both-legs.js';
+import { BOTH_LEG_SORT_NOTE, bothLegHeadline, bothLegRows } from './both-legs.js';
 import type { Report } from './core.js';
+import type { AnalysisPayload } from './api.js';
 
 const vuln = (over: {
   id: string;
@@ -57,7 +58,7 @@ describe('both legs in one table', () => {
     expect(rows[0]?.scoreLabel).toBe('CVSS 3.1');
     expect(rows[0]?.where).toBe('tornado@6.6');
     expect(rows[0]?.note).toBe('fixed in 6.6.1');
-    expect(rows[1]?.scoreLabel).toBe('rank 61');
+    expect(rows[1]?.scoreLabel).toBe('Forge 61');
     expect(rows[1]?.where).toBe('src/sxmlc.c:1959');
     expect(rows[1]?.note).toBe('CWE-125');
   });
@@ -89,5 +90,60 @@ describe('both legs in one table', () => {
 
   it('has nothing to show when neither leg ran', () => {
     expect(bothLegRows(null, null)).toEqual([]);
+  });
+});
+
+describe('the headline over the one table', () => {
+  const withStats = (totalVulnerabilities: number): Report =>
+    ({
+      vulnerabilities: [],
+      stats: { totalPackages: 12, totalVulnerabilities, bySeverity: {} },
+    }) as unknown as Report;
+
+  const analysis = (ran: boolean, reason: string | null): AnalysisPayload =>
+    ({
+      dependency: { ran, reason, detail: null },
+      audit: { ran: true, reason: null, detail: null },
+    }) as unknown as AnalysisPayload;
+
+  const source = (advisories: number, findings: readonly AuditFinding[]): AuditReport =>
+    ({
+      findings,
+      osv: { status: 'ran', detail: null, advisories, queried: [], advisoryList: [] },
+    }) as unknown as AuditReport;
+
+  it('keeps dependency advisories and project-code advisories apart', () => {
+    const headline = bothLegHeadline({
+      report: null,
+      audit: source(13, [
+        finding({ osv: { status: 'known', matches: [] } }),
+        finding({ function: 'md_parse' }),
+      ]),
+      analysis: analysis(false, 'no package.json, package-lock.json or requirements.txt found'),
+    });
+    expect(headline).toContain('dependency advisories 0 (no manifest)');
+    expect(headline).toContain('project-code advisories 13, 1 naming a ranked lead');
+    expect(headline).toContain('2 Forge leads');
+  });
+
+  it('reports a real dependency count when that leg ran', () => {
+    const headline = bothLegHeadline({
+      report: withStats(3),
+      audit: source(0, [finding({})]),
+      analysis: analysis(true, null),
+    });
+    expect(headline).toContain('dependency advisories 3');
+    expect(headline).toContain('project-code advisories 0');
+  });
+
+  it('says a leg did not run instead of printing a zero for it', () => {
+    const headline = bothLegHeadline({
+      report: null,
+      audit: null,
+      analysis: analysis(false, 'the audit was skipped'),
+    });
+    expect(headline).toContain('dependency advisories not run');
+    expect(headline).toContain('project-code advisories not checked');
+    expect(headline).toContain('Forge leg not run');
   });
 });

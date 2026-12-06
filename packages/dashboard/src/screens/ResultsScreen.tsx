@@ -225,7 +225,7 @@ export function ResultsScreen(props: {
 
   return (
     <div className="audit-view">
-      <BothLegsTable report={report} source={source} />
+      <BothLegsTable report={report} source={source} analysis={analysis} />
       <section className="panel">
         <h2>results</h2>
         <p className="mono posture-line">{root}</p>

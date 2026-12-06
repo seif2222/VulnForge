@@ -1,4 +1,5 @@
 import type { AuditReport } from './audit.js';
+import type { AnalysisPayload } from './api.js';
 import type { Report } from './core.js';
 import { dependencyRows } from './results.js';
 
@@ -49,13 +50,48 @@ export function bothLegRows(
       id: finding.function,
       where: `${finding.file}:${finding.line}`,
       severity: null,
-      scoreLabel: `rank ${finding.score}`,
+      scoreLabel: `Forge ${String(finding.score)}`,
       scoreValue: finding.score,
       explanation: finding.rootCause,
       note: finding.cwes.length === 0 ? null : finding.cwes.join(', '),
     });
   }
   return sortBothLegRows(rows);
+}
+
+/**
+ * The headline over the one table. It keeps the two advisory kinds apart, because
+ * a dependency advisory and an advisory on the project's own code are different
+ * questions and one zero does not answer the other. The dependency half only says
+ * "no manifest" when the server's own reason said so.
+ */
+export function bothLegHeadline(input: {
+  readonly report: Report | null;
+  readonly audit: AuditReport | null;
+  readonly analysis: AnalysisPayload | null;
+}): string {
+  const { report, audit, analysis } = input;
+  const dependencyRan = analysis === null ? report !== null : analysis.dependency.ran;
+  const reason = analysis?.dependency.reason ?? null;
+  const dependency =
+    dependencyRan && report !== null
+      ? `dependency advisories ${String(report.stats.totalVulnerabilities)}`
+      : reason !== null && /(manifest|package\.json|package-lock|requirements\.txt)/i.test(reason)
+        ? 'dependency advisories 0 (no manifest)'
+        : 'dependency advisories not run';
+  const advisories =
+    audit === null ? 0 : Math.max(audit.osv?.advisories ?? 0, audit.osv?.advisoryList.length ?? 0);
+  const named =
+    audit === null ? 0 : audit.findings.filter((finding) => finding.osv.status === 'known').length;
+  const code =
+    audit === null
+      ? 'project-code advisories not checked'
+      : advisories === 0
+        ? 'project-code advisories 0'
+        : `project-code advisories ${String(advisories)}, ${String(named)} naming a ranked lead`;
+  const forge =
+    audit === null ? 'Forge leg not run' : `${String(audit.findings.length)} Forge leads`;
+  return `findings, both legs · ${dependency} · ${code} · ${forge}`;
 }
 
 export function sortBothLegRows(rows: readonly BothLegRow[]): readonly BothLegRow[] {

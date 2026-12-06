@@ -187,4 +187,26 @@ describe('the audit osv block', () => {
     ]);
     expect(parsed.report.osv?.advisoryList).toEqual([]);
   });
+
+  it('counts the advisories the CLI lists, because that field is the list itself', () => {
+    const parsed = parseAuditReport(
+      report([finding()], {
+        osv: {
+          status: 'checked',
+          detail: null,
+          advisories: [
+            { id: 'OSV-2022-126', summary: 'heap overflow', url: null, functions: ['md_parse'] },
+            { id: 'OSV-2026-816', summary: 'heap overflow', url: null, functions: ['md_parse'] },
+          ],
+        },
+      }),
+    );
+    expect(parsed.ok).toBe(true);
+    if (!parsed.ok) return;
+    expect(parsed.report.osv?.advisories).toBe(2);
+    expect(parsed.report.osv?.advisoryList.map((a) => a.id)).toEqual([
+      'OSV-2022-126',
+      'OSV-2026-816',
+    ]);
+  });
 });

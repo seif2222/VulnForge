@@ -746,3 +746,163 @@ input.fx-hit,
     animation: none;
   }
 }
+
+/* ---- the both-legs table: fits the window, one screenful is a screenful ---- */
+/* A grid item is as wide as its content unless it is told otherwise, so the
+   audit view's column is capped and its panels may shrink: the table then fills
+   the page instead of pushing the panel past it. */
+.audit-view {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.audit-view > * {
+  min-width: 0;
+}
+
+/* Seven columns of real text on one page: fixed widths and wrapping, so nothing
+   runs off the right edge and no row is tall enough to eat the page. */
+.both-legs {
+  table-layout: fixed;
+  width: 100%;
+}
+
+.both-legs col.col-leg {
+  width: 76px;
+}
+
+.both-legs col.col-id {
+  width: 20%;
+}
+
+.both-legs col.col-where {
+  width: 21%;
+}
+
+.both-legs col.col-severity {
+  width: 88px;
+}
+
+.both-legs col.col-score {
+  width: 104px;
+}
+
+.both-legs col.col-note {
+  width: 12%;
+}
+
+.both-legs th {
+  white-space: nowrap;
+}
+
+.both-legs th,
+.both-legs td {
+  padding: 5px 8px;
+  vertical-align: top;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+
+.both-legs .score-cell {
+  white-space: nowrap;
+  overflow-wrap: normal;
+}
+
+.both-legs .audit-why {
+  max-width: none;
+}
+
+/* ---- printing: the same page on paper, nothing cut off ---- */
+@media print {
+  body {
+    background-image: none;
+    background-color: white;
+  }
+
+  .sidebar {
+    position: static;
+    border-bottom-width: 3px;
+  }
+
+  .tabs {
+    overflow: visible;
+    flex-wrap: wrap;
+  }
+
+  .screen {
+    padding: 0;
+    padding-bottom: 0;
+  }
+
+  /* the dock floats over the table on screen; on paper it would cover rows */
+  .forge-dock {
+    display: none;
+  }
+
+  .panel,
+  .stat-card {
+    box-shadow: none;
+    border-width: 2px;
+  }
+
+  .audit-view {
+    gap: 10px;
+  }
+
+  .both-legs {
+    font-size: 9.5px;
+  }
+
+  .both-legs thead {
+    display: table-header-group;
+  }
+
+  .both-legs tr {
+    break-inside: avoid;
+  }
+
+  .both-legs th,
+  .both-legs td {
+    padding: 3px 5px;
+  }
+
+  /* every column a share of the page, so the widest text column gets the room */
+  .both-legs col.col-leg {
+    width: 9%;
+  }
+
+  .both-legs col.col-id {
+    width: 15%;
+  }
+
+  .both-legs col.col-where {
+    width: 15%;
+  }
+
+  .both-legs col.col-severity {
+    width: 9%;
+  }
+
+  .both-legs col.col-score {
+    width: 10.5%;
+  }
+
+  .both-legs col.col-why {
+    width: 30%;
+  }
+
+  .both-legs col.col-note {
+    width: 11.5%;
+  }
+
+  .both-legs th {
+    white-space: normal;
+    letter-spacing: 0.04em;
+    font-size: 8.5px;
+  }
+
+  .both-legs .badge {
+    white-space: nowrap;
+    padding: 0 5px;
+    font-size: 8.5px;
+  }
+}

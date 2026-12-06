@@ -181,7 +181,11 @@ export function parseAuditReport(value: unknown): AuditParse {
     ? {
         status: str(value['osv']['status'], 'skipped'),
         detail: typeof value['osv']['detail'] === 'string' ? value['osv']['detail'] : null,
-        advisories: num(value['osv']['advisories']),
+        // The CLI writes the advisories themselves here (a list), not a count: read
+        // the length, so the number on screen is the number of advisories it lists.
+        advisories: Array.isArray(value['osv']['advisories'])
+          ? value['osv']['advisories'].length
+          : num(value['osv']['advisories']),
         queried: Array.isArray(value['osv']['queried'])
           ? value['osv']['queried'].filter(isRecord).map((query) => ({
               ecosystem: str(query['ecosystem']),
