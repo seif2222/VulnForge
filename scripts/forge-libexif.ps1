@@ -1,0 +1,43 @@
+# Scores the libexif functions with the Forge v2 adapter on a Windows laptop (NVIDIA GPU, 4-bit).
+# Writes forge-scores.json next to this script. Nothing is sent anywhere.
+# Usage (PowerShell):  .\forge-libexif.ps1            (GPU, 4-bit)
+#                      .\forge-libexif.ps1 -Cpu       (no GPU: scores 40 functions only, slow)
+param([switch]$Cpu)
+$ErrorActionPreference = 'Stop'
+$work = Join-Path $PSScriptRoot 'forge-run'
+New-Item -ItemType Directory -Force $work | Out-Null
+Set-Location $work
+
+# 1. Python 3.11 venv
+$py = if (Get-Command py -ErrorAction SilentlyContinue) { 'py -3.11' } else { 'python' }
+Invoke-Expression "$py --version"
+if (-not (Test-Path .venv)) { Invoke-Expression "$py -m venv .venv" }
+$p = Join-Path $work '.venv\Scripts\python.exe'
+
+# 2. Packages. CUDA build of torch for the GPU run, CPU build otherwise.
+if ($Cpu) { & $p -m pip install -q torch --index-url https://download.pytorch.org/whl/cpu }
+else      { & $p -m pip install -q torch --index-url https://download.pytorch.org/whl/cu124 }
+& $p -m pip install -q "transformers>=4.51" "peft>=0.21.2,<1" "accelerate>=1.6,<2" "safetensors>=0.5,<1" "bitsandbytes>=0.45,<1" gdown
+
+# 3. Code: the scorer, and libexif at the vulnerable commit (no line-ending conversion)
+if (-not (Test-Path VulnForge)) { git clone -q https://github.com/seif2222/VulnForge.git }
+git -C VulnForge pull -q
+if (-not (Test-Path libexif)) { git -c core.autocrlf=false clone -q https://github.com/libexif/libexif.git }
+git -C libexif -c advice.detachedHead=false checkout -q d0ebd6eac1f67c9a7b970179c0a88ea2b229c300
+$head = git -C libexif rev-parse HEAD
+if ($head -ne 'd0ebd6eac1f67c9a7b970179c0a88ea2b229c300') { throw "libexif is at $head, expected d0ebd6e" }
+
+# 4. The v2 adapter from Drive (two files: config + weights)
+New-Item -ItemType Directory -Force adapter | Out-Null
+& $p -m gdown "https://drive.google.com/uc?id=1YpaBm9DBqCX7kFGy7-Azm5GH8zfYwr8U" -O adapter\adapter_config.json
+& $p -m gdown "https://drive.google.com/uc?id=1By1bLG19KPklFzVSZNRl4Qh2wU9vaq_L" -O adapter\adapter_model.safetensors
+
+# 5. Score. The adapter fingerprint must be de152648...e0b10 (it is printed in the output file).
+$device = if ($Cpu) { 'cpu' } else { 'cuda' }
+$limit  = if ($Cpu) { 40 } else { 255 }
+Set-Location (Join-Path $work 'VulnForge\scripts')
+& $p forge_score_functions.py --project (Join-Path $work 'libexif') `
+  --map (Join-Path $work 'VulnForge\datasets\forge-libexif\libexif-d0ebd6e-map.json') `
+  --adapter (Join-Path $work 'adapter') --out (Join-Path $PSScriptRoot 'forge-scores.json') `
+  --device $device --limit $limit
+Write-Host "Done. Send forge-scores.json"
