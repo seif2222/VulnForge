@@ -21,6 +21,11 @@ if ((Split-Path -Qualifier $work) -ne $env:SystemDrive) {
   New-Item -ItemType Directory -Force $env:HF_HOME, $env:PIP_CACHE_DIR, $env:TORCH_HOME, $env:TEMP | Out-Null
 }
 
+# transformers 5 tries to swap in GPU kernels from the Hugging Face hub (liger-kernels), which need
+# triton, and triton does not exist on Windows. USE_HUB_KERNELS=NO is transformers' own switch for
+# that (read in transformers/integrations/hub_kernels.py). Scoring uses the plain model code.
+$env:USE_HUB_KERNELS = 'NO'
+
 # 1. Python 3.11 venv
 $py = if (Get-Command py -ErrorAction SilentlyContinue) { 'py -3.11' } else { 'python' }
 Invoke-Expression "$py --version"
@@ -57,4 +62,9 @@ Set-Location (Join-Path $work 'VulnForge\scripts')
   --map (Join-Path $work (Join-Path 'VulnForge' $cfg.map)) `
   --adapter (Join-Path $work 'adapter') --out (Join-Path $PSScriptRoot $cfg.out) `
   --device $device --limit $limit
-Write-Host "Done. Send $($cfg.out)"
+$outFile = Join-Path $PSScriptRoot $cfg.out
+if ($LASTEXITCODE -ne 0 -or -not (Test-Path $outFile)) {
+  Write-Host "FAILED: no scores file was written. Copy the red error above and send it." -ForegroundColor Red
+  exit 1
+}
+Write-Host "Done. Send $outFile"
