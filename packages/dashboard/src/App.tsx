@@ -231,7 +231,7 @@ export function App() {
         )}
       </main>
       <ClickFX />
-      <ForgeDock session={session} />
+      <ForgeDock session={session} audit={audit.report} />
       <SakugaToast token={toastToken} message={toastMessage} />
     </div>
   );
