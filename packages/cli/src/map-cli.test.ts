@@ -155,6 +155,14 @@ describe('fuzz command', () => {
     expect(parseArgs(['fuzz', '--iterations', '0']).kind).toBe('usage-error');
     expect(parseArgs(['fuzz', '--bogus']).kind).toBe('usage-error');
   });
+  it('parses --coverage for the reach measurement', () => {
+    const p = parseArgs(['fuzz', 'p', '--coverage']);
+    expect(p.kind).toBe('fuzz');
+    if (p.kind === 'fuzz') expect(p.flags.coverage).toBe(true);
+    const q = parseArgs(['fuzz', 'p']);
+    if (q.kind === 'fuzz') expect(q.flags.coverage).toBe(false);
+  });
+
   it('parses --harness, --seeds and repeated --exclude', () => {
     expect(
       parseArgs([

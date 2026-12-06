@@ -174,6 +174,8 @@ export interface FuzzOptions {
   readonly exec?: Exec;
   readonly compiler?: string;
   readonly wsl?: boolean;
+  /** Also rebuild with gcov and report how much of the project the campaign reached. */
+  readonly coverage?: boolean;
 }
 
 export interface FuzzResult {
@@ -311,6 +313,7 @@ async function runCampaign(
     inputs: paths,
     workDir: work,
     excludeFiles: c.excludeFiles,
+    ...(options.coverage === true ? { coverage: true } : {}),
     ...(options.exec === undefined ? {} : { exec: options.exec }),
     ...(options.compiler === undefined ? {} : { compiler: options.compiler }),
     ...(options.wsl === undefined ? {} : { wsl: options.wsl }),

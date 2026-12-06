@@ -474,11 +474,17 @@ export async function runCli(
               `    ${c.signature} x${c.count}, smallest input ${c.inputBytes} bytes: ${c.input}\n`,
             );
           }
+          const cov = r.verify?.coverage;
+          if (cov !== undefined && cov.lines > 0) {
+            const pct = Math.round((cov.executed / cov.lines) * 1000) / 10;
+            io.stdout(`    reach: ${cov.executed} of ${cov.lines} instrumented lines (${pct}%)\n`);
+          }
         };
         const common = {
           iterations: parsed.flags.iterations,
           seed: parsed.flags.seed,
           wsl: parsed.flags.wsl,
+          ...(parsed.flags.coverage ? { coverage: true } : {}),
           ...(parsed.flags.compiler === null ? {} : { compiler: parsed.flags.compiler }),
         };
         if (parsed.flags.harness !== null) {
