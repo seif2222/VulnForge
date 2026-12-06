@@ -241,12 +241,58 @@ export function materialiseGeneratedHeaders(
       written.push({ path: inc, source: `GenerateExportHeader ${base}` });
       continue;
     }
+    // AX_NEED_STDINT_H([path]) in configure.ac writes `path` at configure time. On a system with
+    // <stdint.h> its content is a plain include of it.
+    if (stdintHeaders(root).has(inc)) {
+      mkdirSync(dirname(dest), { recursive: true });
+      writeFileSync(
+        dest,
+        '/* Written by VulnForge in place of AX_NEED_STDINT_H. */\n#include <stdint.h>\n',
+      );
+      written.push({ path: inc, source: 'AX_NEED_STDINT_H (includes <stdint.h>)' });
+      continue;
+    }
+    // An autotools project ships no config.h: autoheader writes it at configure time. With no
+    // feature probes run, the honest default is a header that defines nothing, which is what a
+    // configure that found none of the optional features would write.
+    if (
+      inc === 'config.h' &&
+      paths.some((p) => p === 'configure.ac' || p === 'configure.in' || p.endsWith('/configure.ac'))
+    ) {
+      mkdirSync(dirname(dest), { recursive: true });
+      writeFileSync(
+        dest,
+        '/* Written by VulnForge: this tree is an autotools project and ships no config.h.\n   No configure probe was run, so no HAVE_* feature is defined. */\n' +
+          // gettext's macros and the build's -D flags are not probes: sources name them and a
+          // compile needs a value. They only feed bindtextdomain, never program behaviour.
+          '#ifndef GETTEXT_PACKAGE\n#define GETTEXT_PACKAGE "vulnforge"\n#endif\n#ifndef LOCALEDIR\n#define LOCALEDIR "/usr/share/locale"\n#endif\n',
+      );
+      written.push({ path: inc, source: 'autotools default (empty config.h, no probes run)' });
+      continue;
+    }
     // A bare name that is not in the tree is a system header (`<stdbool.h>`, `<string.h>`), which
     // the compiler resolves on its own. Anything with a path component is a real gap.
     if (!inc.includes('/')) continue;
     unresolved.push(inc);
   }
   return { written, unresolved };
+}
+
+/** Header paths a configure.ac asks AX_NEED_STDINT_H to write. */
+function stdintHeaders(root: string): Set<string> {
+  const out = new Set<string>();
+  for (const name of ['configure.ac', 'configure.in']) {
+    let text: string;
+    try {
+      text = readFileSync(join(root, name), 'utf8');
+    } catch {
+      continue;
+    }
+    for (const m of text.matchAll(/AX_NEED_STDINT_H\(\s*\[?([^\])\s,]+)/g)) {
+      if (m[1] !== undefined) out.add(m[1]);
+    }
+  }
+  return out;
 }
 
 /** True when `inc` resolves inside one of the include directories. */
