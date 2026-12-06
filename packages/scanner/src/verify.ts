@@ -178,10 +178,13 @@ export async function verifyWithSanitizers(
   const excluded = options.excludeFiles ?? [];
   const isExcluded = (f: string): boolean =>
     excluded.some((p) => (p.endsWith('/') ? f.startsWith(p) : f === p));
+  // The harness decides the language. A C harness is built as C, so a stray C++ file elsewhere in
+  // the tree (a language binding under contrib/, say) cannot turn the whole build into C++ and
+  // break C code that is valid C only.
+  const cpp = /\.(cc|cpp|cxx)$/i.test(harness);
   const sources = index.map.files.filter(
-    (f) => /\.(c|cc|cpp|cxx)$/i.test(f) && !mainFiles.has(f) && !isExcluded(f),
+    (f) => (cpp ? /\.(c|cc|cpp|cxx)$/i : /\.c$/i).test(f) && !mainFiles.has(f) && !isExcluded(f),
   );
-  const cpp = [...sources, harness].some((f) => /\.(cc|cpp|cxx)$/i.test(f));
   const compiler = options.compiler ?? (cpp ? 'g++' : 'gcc');
   const dirs = new Set<string>([root]);
   // Vendored copies (third_party, vendor, external) carry their own versions of the same headers.

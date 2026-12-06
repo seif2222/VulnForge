@@ -75,3 +75,37 @@ describe('resolvesIn', () => {
     }
   });
 });
+
+describe('autotools headers', () => {
+  it('writes an empty config.h and the AX_NEED_STDINT_H header, and nothing for a plain tree', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'vulnforge-genhdr-at-'));
+    try {
+      writeFileSync(
+        join(dir, 'configure.ac'),
+        'AC_INIT([demo],[1])\nAX_NEED_STDINT_H([lib/_stdint.h])\n',
+      );
+      writeFileSync(
+        join(dir, 'a.c'),
+        '#include <config.h>\n#include <lib/_stdint.h>\nint f(void){return 0;}\n',
+      );
+      const out = join(dir, 'gen');
+      const r = materialiseGeneratedHeaders(dir, () => false, out);
+      expect(r.written.map((w) => w.path).sort()).toEqual(['config.h', 'lib/_stdint.h']);
+      expect(readFileSync(join(out, 'lib/_stdint.h'), 'utf8')).toContain('#include <stdint.h>');
+      expect(readFileSync(join(out, 'config.h'), 'utf8')).toContain('GETTEXT_PACKAGE');
+      expect(readFileSync(join(out, 'config.h'), 'utf8')).not.toMatch(/#define HAVE_/);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+  it('does not invent a config.h for a tree that has no autotools files', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'vulnforge-genhdr-at2-'));
+    try {
+      writeFileSync(join(dir, 'a.c'), '#include <config.h>\nint f(void){return 0;}\n');
+      const r = materialiseGeneratedHeaders(dir, () => false, join(dir, 'gen'));
+      expect(r.written).toEqual([]);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+});
