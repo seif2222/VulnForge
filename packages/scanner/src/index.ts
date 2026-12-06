@@ -87,3 +87,13 @@ export {
 } from './audit.js';
 export { scoreSnippet, type HeuristicScore } from './heuristic-score.js';
 export { snippetEvidence } from './snippet-evidence.js';
+export {
+  auditPython,
+  findPythonLeads,
+  parsePythonFunctions,
+  pythonFiles,
+  type PyAudit,
+  type PyFunction,
+  type PyLead,
+  type PyRuleId,
+} from './python.js';

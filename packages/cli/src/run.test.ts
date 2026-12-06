@@ -309,7 +309,7 @@ describe('runCli command handling', () => {
     const { code, stderr } = await run(['analyze', tempDir()], tempDir());
     expect(code).toBe(EXIT_CODES.usage);
     expect(stderr).toContain('no dependency manifest found');
-    expect(stderr).toContain('no C/C++ sources under this path');
+    expect(stderr).toContain('no C/C++ or Python sources under this path');
   });
 
   it('points a C project at the audit command instead of failing on a missing manifest', async () => {
@@ -325,5 +325,18 @@ describe('runCli command handling', () => {
     const { code, stdout } = await run(['version'], tempDir());
     expect(code).toBe(EXIT_CODES.success);
     expect(stdout).toBe('0.0.0-test\n');
+  });
+});
+
+describe('python-only project', () => {
+  it('points a Python project at the audit command', async () => {
+    const root = tempDir();
+    writeFileSync(
+      join(root, 'app.py'),
+      'import pickle\ndef load(b):\n    return pickle.loads(b)\n',
+    );
+    const { code, stderr } = await run(['analyze', root], root);
+    expect(code).toBe(EXIT_CODES.usage);
+    expect(stderr).toContain('this is a Python project');
   });
 });

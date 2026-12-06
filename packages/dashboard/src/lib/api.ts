@@ -42,7 +42,7 @@ export async function fetchStartupReport(signal?: AbortSignal): Promise<unknown>
   return (await res.json()) as unknown;
 }
 
-export type ProjectKind = 'dependency' | 'c-source' | 'mixed' | 'none';
+export type ProjectKind = 'dependency' | 'c-source' | 'python-source' | 'mixed' | 'none';
 
 /** What the server found at a path, so the dashboard can say what it will run. */
 export interface ProjectDetectionPayload {

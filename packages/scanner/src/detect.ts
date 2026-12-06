@@ -2,6 +2,7 @@ import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 
 import { buildProjectIndex } from './project-map.js';
+import { pythonFiles } from './python.js';
 
 /**
  * The dependency manifests `vulnforge analyze` can read. Keep this list in step
@@ -15,7 +16,7 @@ export const DEPENDENCY_MANIFESTS = [
 ] as const;
 
 /** What a directory holds, decided from files that are actually there. */
-export type ProjectKind = 'dependency' | 'c-source' | 'mixed' | 'none';
+export type ProjectKind = 'dependency' | 'c-source' | 'python-source' | 'mixed' | 'none';
 
 export interface ProjectDetection {
   readonly kind: ProjectKind;
@@ -24,6 +25,8 @@ export interface ProjectDetection {
   /** C/C++ files the project map would read (test and harness files excluded). */
   readonly cFiles: number;
   readonly cFunctions: number;
+  /** Python files the Python audit would read (virtualenvs, caches and build output excluded). */
+  readonly pyFiles: number;
 }
 
 /**
@@ -37,6 +40,7 @@ export function detectProject(root: string): ProjectDetection {
   const manifests = DEPENDENCY_MANIFESTS.filter((name) => existsSync(join(root, name)));
   let cFiles = 0;
   let cFunctions = 0;
+  let pyFiles = 0;
   try {
     const index = buildProjectIndex(root);
     cFiles = index.map.files.length;
@@ -44,9 +48,23 @@ export function detectProject(root: string): ProjectDetection {
   } catch {
     // An unreadable tree is reported by the run itself; detection reports what it saw.
   }
+  try {
+    pyFiles = pythonFiles(root).length;
+  } catch {
+    // Same as above: detection reports what it could see.
+  }
   const dependency = manifests.length > 0;
   const cSource = cFunctions > 0;
+  const pySource = pyFiles > 0;
   const kind: ProjectKind =
-    dependency && cSource ? 'mixed' : dependency ? 'dependency' : cSource ? 'c-source' : 'none';
-  return { kind, root, manifests, cFiles, cFunctions };
+    dependency && (cSource || pySource)
+      ? 'mixed'
+      : dependency
+        ? 'dependency'
+        : cSource
+          ? 'c-source'
+          : pySource
+            ? 'python-source'
+            : 'none';
+  return { kind, root, manifests, cFiles, cFunctions, pyFiles };
 }
