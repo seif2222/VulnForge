@@ -200,21 +200,35 @@ export function affectsCheckout(
     for (const range of affected.ranges ?? []) {
       if (range.type !== 'GIT') continue;
       sawRange = true;
-      let introduced: boolean | null = false;
-      let fixed: boolean | null = false;
+      // A GIT range is a list of intervals: each `introduced` opens one and the next `fixed`
+      // closes it. The checkout is affected when it sits inside any interval, so the events are
+      // read in order, not collapsed into one introduced and one fixed.
+      let open: string | null = null;
+      let undecided = false;
       for (const event of range.events ?? []) {
         const e = event as { introduced?: string; fixed?: string };
         if (e.introduced !== undefined) {
-          introduced = e.introduced === '0' ? true : isAncestor(root, e.introduced, head);
-        }
-        if (e.fixed !== undefined) {
+          if (open !== null) {
+            // an unclosed interval followed by another: the earlier one is still open
+            const a = open === '0' ? true : isAncestor(root, open, head);
+            if (a === true) return true;
+            if (a === null) undecided = true;
+          }
+          open = e.introduced;
+        } else if (e.fixed !== undefined && open !== null) {
+          const a = open === '0' ? true : isAncestor(root, open, head);
           const f = isAncestor(root, e.fixed, head);
-          if (f === null) fixed = null;
-          else if (f) fixed = fixed === null ? null : true;
+          if (a === null || f === null) undecided = true;
+          else if (a && !f) return true;
+          open = null;
         }
       }
-      if (introduced === null || fixed === null) return null;
-      if (introduced && !fixed) return true;
+      if (open !== null) {
+        const a = open === '0' ? true : isAncestor(root, open, head);
+        if (a === true) return true;
+        if (a === null) undecided = true;
+      }
+      if (undecided) return null;
     }
   }
   return sawRange ? false : null;

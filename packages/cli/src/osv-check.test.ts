@@ -223,6 +223,35 @@ describe('affectsCheckout', () => {
       expect(affectsCheckout(vuln, repo, c3)).toBe(false);
       expect(affectsCheckout(vuln, repo, null)).toBeNull();
       expect(affectsCheckout({ id: 'Y' }, repo, c2)).toBeNull();
+      // Two intervals: fixed at c2 then re-introduced at c3 and never fixed again.
+      const twice = {
+        id: 'Z',
+        affected: [
+          {
+            ranges: [
+              { type: 'GIT', events: [{ introduced: c1 }, { fixed: c2 }, { introduced: c3 }] },
+            ],
+          },
+        ],
+      };
+      expect(affectsCheckout(twice, repo, c1)).toBe(true);
+      expect(affectsCheckout(twice, repo, c2)).toBe(false);
+      expect(affectsCheckout(twice, repo, c3)).toBe(true);
+      // The second interval opens at a commit this clone does not hold: undecided, not "fixed".
+      const missing = {
+        id: 'W',
+        affected: [
+          {
+            ranges: [
+              {
+                type: 'GIT',
+                events: [{ introduced: c1 }, { fixed: c2 }, { introduced: 'f'.repeat(40) }],
+              },
+            ],
+          },
+        ],
+      };
+      expect(affectsCheckout(missing, repo, c3)).toBeNull();
     } finally {
       rmSync(repo, { recursive: true, force: true });
     }
