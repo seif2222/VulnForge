@@ -80,15 +80,10 @@
       "endLine": 70,
       "signature": "static void rec_put(Ns_Set *set, exif_record_t *rec)",
       "callees": [],
-      "externalCalls": [
-        "Ns_SetPut",
-        "snprintf"
-      ],
+      "externalCalls": ["Ns_SetPut", "snprintf"],
       "sinks": [],
       "readsInput": [],
-      "callers": [
-        "contrib/aolserver/nsexif.c:Tcl_ReadExifDataCmd:72"
-      ],
+      "callers": ["contrib/aolserver/nsexif.c:Tcl_ReadExifDataCmd:72"],
       "isEntryPoint": false
     },
     {
@@ -98,9 +93,7 @@
       "startLine": 72,
       "endLine": 97,
       "signature": "static int Tcl_ReadExifDataCmd ( ClientData clientData, Tcl_Interp *interp, int argc, char **argv)",
-      "callees": [
-        "contrib/aolserver/nsexif.c:rec_put:42"
-      ],
+      "callees": ["contrib/aolserver/nsexif.c:rec_put:42"],
       "externalCalls": [
         "Ns_SetCreate",
         "Ns_TclEnterSet",
@@ -121,9 +114,7 @@
       "endLine": 121,
       "signature": "static int nsexif_interp_init (Tcl_Interp *interp, void *dummy)",
       "callees": [],
-      "externalCalls": [
-        "Tcl_InitExif"
-      ],
+      "externalCalls": ["Tcl_InitExif"],
       "sinks": [],
       "readsInput": [],
       "callers": [],
@@ -137,13 +128,7 @@
       "endLine": 141,
       "signature": "int Ns_ModuleInit(char *hServer, char *hModule)",
       "callees": [],
-      "externalCalls": [
-        "Ns_ConfigGetPath",
-        "Ns_Log",
-        "Ns_TclInitInterps",
-        "exif_init",
-        "void"
-      ],
+      "externalCalls": ["Ns_ConfigGetPath", "Ns_Log", "Ns_TclInitInterps", "exif_init", "void"],
       "sinks": [],
       "readsInput": [],
       "callers": [],
@@ -157,11 +142,7 @@
       "endLine": 524,
       "signature": "BOOST_PYTHON_MEMBER_FUNCTION_OVERLOADS(entrydumps, Exif::Entry::dump, 0, 1) BOOST_PYTHON_MEMBER_FUNCTION_OVERLOADS(contentdumps, Exif::Content::dump, 0, 1) BOOST_PYTHON_MODULE(exif)",
       "callees": [],
-      "externalCalls": [
-        "add_property",
-        "def",
-        "value"
-      ],
+      "externalCalls": ["add_property", "def", "value"],
       "sinks": [],
       "readsInput": [],
       "callers": [],
@@ -174,15 +155,11 @@
       "startLine": 31,
       "endLine": 54,
       "signature": "static void exif_mnote_data_apple_free(ExifMnoteData *md)",
-      "callees": [
-        "libexif/exif-mem.c:exif_mem_free:68"
-      ],
+      "callees": ["libexif/exif-mem.c:exif_mem_free:68"],
       "externalCalls": [],
       "sinks": [],
       "readsInput": [],
-      "callers": [
-        "libexif/apple/exif-mnote-data-apple.c:exif_mnote_data_apple_load:56"
-      ],
+      "callers": ["libexif/apple/exif-mnote-data-apple.c:exif_mnote_data_apple_load:56"],
       "isEntryPoint": false
     },
     {
@@ -200,10 +177,7 @@
         "libexif/exif-utils.c:exif_get_long:164",
         "libexif/exif-utils.c:exif_get_short:101"
       ],
-      "externalCalls": [
-        "EXIF_LOG_NO_MEMORY",
-        "memcpy"
-      ],
+      "externalCalls": ["EXIF_LOG_NO_MEMORY", "memcpy"],
       "sinks": [
         {
           "sink": "memcpy",
@@ -284,9 +258,7 @@
       "startLine": 187,
       "endLine": 196,
       "signature": "static const char * exif_mnote_data_apple_get_name(ExifMnoteData *md, unsigned int i)",
-      "callees": [
-        "libexif/apple/mnote-apple-tag.c:mnote_apple_tag_get_name:41"
-      ],
+      "callees": ["libexif/apple/mnote-apple-tag.c:mnote_apple_tag_get_name:41"],
       "externalCalls": [],
       "sinks": [],
       "readsInput": [],
@@ -300,9 +272,7 @@
       "startLine": 198,
       "endLine": 207,
       "signature": "static const char * exif_mnote_data_apple_get_title(ExifMnoteData *md, unsigned int i)",
-      "callees": [
-        "libexif/apple/mnote-apple-tag.c:mnote_apple_tag_get_title:54"
-      ],
+      "callees": ["libexif/apple/mnote-apple-tag.c:mnote_apple_tag_get_title:54"],
       "externalCalls": [],
       "sinks": [],
       "readsInput": [],
@@ -316,9 +286,7 @@
       "startLine": 209,
       "endLine": 218,
       "signature": "static const char * exif_mnote_data_apple_get_description(ExifMnoteData *md, unsigned int i)",
-      "callees": [
-        "libexif/apple/mnote-apple-tag.c:mnote_apple_tag_get_description:68"
-      ],
+      "callees": ["libexif/apple/mnote-apple-tag.c:mnote_apple_tag_get_description:68"],
       "externalCalls": [],
       "sinks": [],
       "readsInput": [],
@@ -332,9 +300,7 @@
       "startLine": 220,
       "endLine": 229,
       "signature": "static char * exif_mnote_data_apple_get_value(ExifMnoteData *md, unsigned int i, char *val, unsigned int maxlen)",
-      "callees": [
-        "libexif/apple/mnote-apple-entry.c:mnote_apple_entry_get_value:32"
-      ],
+      "callees": ["libexif/apple/mnote-apple-entry.c:mnote_apple_entry_get_value:32"],
       "externalCalls": [],
       "sinks": [],
       "readsInput": [],
@@ -349,14 +315,10 @@
       "endLine": 242,
       "signature": "int exif_mnote_data_apple_identify(const ExifData *ed, const ExifEntry *e)",
       "callees": [],
-      "externalCalls": [
-        "strcmp"
-      ],
+      "externalCalls": ["strcmp"],
       "sinks": [],
       "readsInput": [],
-      "callers": [
-        "libexif/exif-data.c:interpret_maker_note:791"
-      ],
+      "callers": ["libexif/exif-data.c:interpret_maker_note:791"],
       "isEntryPoint": false
     },
     {
@@ -373,9 +335,7 @@
       "externalCalls": [],
       "sinks": [],
       "readsInput": [],
-      "callers": [
-        "libexif/exif-data.c:interpret_maker_note:791"
-      ],
+      "callers": ["libexif/exif-data.c:interpret_maker_note:791"],
       "isEntryPoint": false
     },
     {
@@ -385,18 +345,11 @@
       "startLine": 32,
       "endLine": 53,
       "signature": "char * mnote_apple_entry_get_value(MnoteAppleEntry *entry, char *v, unsigned int maxlen)",
-      "callees": [
-        "libexif/exif-utils.c:exif_get_slong:129"
-      ],
-      "externalCalls": [
-        "memset",
-        "snprintf"
-      ],
+      "callees": ["libexif/exif-utils.c:exif_get_slong:129"],
+      "externalCalls": ["memset", "snprintf"],
       "sinks": [],
       "readsInput": [],
-      "callers": [
-        "libexif/apple/exif-mnote-data-apple.c:exif_mnote_data_apple_get_value:220"
-      ],
+      "callers": ["libexif/apple/exif-mnote-data-apple.c:exif_mnote_data_apple_get_value:220"],
       "isEntryPoint": false
     },
     {
@@ -410,9 +363,7 @@
       "externalCalls": [],
       "sinks": [],
       "readsInput": [],
-      "callers": [
-        "libexif/apple/exif-mnote-data-apple.c:exif_mnote_data_apple_get_name:187"
-      ],
+      "callers": ["libexif/apple/exif-mnote-data-apple.c:exif_mnote_data_apple_get_name:187"],
       "isEntryPoint": false
     },
     {
@@ -423,15 +374,10 @@
       "endLine": 66,
       "signature": "const char * mnote_apple_tag_get_title(MnoteAppleTag t)",
       "callees": [],
-      "externalCalls": [
-        "_",
-        "bindtextdomain"
-      ],
+      "externalCalls": ["_", "bindtextdomain"],
       "sinks": [],
       "readsInput": [],
-      "callers": [
-        "libexif/apple/exif-mnote-data-apple.c:exif_mnote_data_apple_get_title:198"
-      ],
+      "callers": ["libexif/apple/exif-mnote-data-apple.c:exif_mnote_data_apple_get_title:198"],
       "isEntryPoint": false
     },
     {
@@ -442,10 +388,7 @@
       "endLine": 83,
       "signature": "const char * mnote_apple_tag_get_description(MnoteAppleTag t)",
       "callees": [],
-      "externalCalls": [
-        "_",
-        "bindtextdomain"
-      ],
+      "externalCalls": ["_", "bindtextdomain"],
       "sinks": [],
       "readsInput": [],
       "callers": [
@@ -460,9 +403,7 @@
       "startLine": 38,
       "endLine": 56,
       "signature": "static void exif_mnote_data_canon_clear (ExifMnoteDataCanon *n)",
-      "callees": [
-        "libexif/exif-mem.c:exif_mem_free:68"
-      ],
+      "callees": ["libexif/exif-mem.c:exif_mem_free:68"],
       "externalCalls": [],
       "sinks": [],
       "readsInput": [],
@@ -479,9 +420,7 @@
       "startLine": 58,
       "endLine": 64,
       "signature": "static void exif_mnote_data_canon_free (ExifMnoteData *n)",
-      "callees": [
-        "libexif/canon/exif-mnote-data-canon.c:exif_mnote_data_canon_clear:38"
-      ],
+      "callees": ["libexif/canon/exif-mnote-data-canon.c:exif_mnote_data_canon_clear:38"],
       "externalCalls": [],
       "sinks": [],
       "readsInput": [],
@@ -495,9 +434,7 @@
       "startLine": 66,
       "endLine": 81,
       "signature": "static void exif_mnote_data_canon_get_tags (ExifMnoteDataCanon *dc, unsigned int n, unsigned int *m, unsigned int *s)",
-      "callees": [
-        "libexif/canon/mnote-canon-entry.c:mnote_canon_entry_count_values:501"
-      ],
+      "callees": ["libexif/canon/mnote-canon-entry.c:mnote_canon_entry_count_values:501"],
       "externalCalls": [],
       "sinks": [],
       "readsInput": [],
@@ -572,11 +509,7 @@
         "libexif/exif-utils.c:exif_set_long:170",
         "libexif/exif-utils.c:exif_set_short:123"
       ],
-      "externalCalls": [
-        "EXIF_LOG_NO_MEMORY",
-        "memcpy",
-        "memset"
-      ],
+      "externalCalls": ["EXIF_LOG_NO_MEMORY", "memcpy", "memset"],
       "sinks": [
         {
           "sink": "memcpy",
@@ -609,12 +542,7 @@
         "libexif/exif-utils.c:exif_get_long:164",
         "libexif/exif-utils.c:exif_get_short:101"
       ],
-      "externalCalls": [
-        "CHECKOVERFLOW",
-        "EXIF_LOG_NO_MEMORY",
-        "memcpy",
-        "memset"
-      ],
+      "externalCalls": ["CHECKOVERFLOW", "EXIF_LOG_NO_MEMORY", "memcpy", "memset"],
       "sinks": [
         {
           "sink": "memcpy",
@@ -636,9 +564,7 @@
       "startLine": 332,
       "endLine": 341,
       "signature": "static unsigned int exif_mnote_data_canon_count (ExifMnoteData *n)",
-      "callees": [
-        "libexif/canon/mnote-canon-entry.c:mnote_canon_entry_count_values:501"
-      ],
+      "callees": ["libexif/canon/mnote-canon-entry.c:mnote_canon_entry_count_values:501"],
       "externalCalls": [],
       "sinks": [],
       "readsInput": [],
@@ -652,9 +578,7 @@
       "startLine": 343,
       "endLine": 353,
       "signature": "static unsigned int exif_mnote_data_canon_get_id (ExifMnoteData *d, unsigned int i)",
-      "callees": [
-        "libexif/canon/exif-mnote-data-canon.c:exif_mnote_data_canon_get_tags:66"
-      ],
+      "callees": ["libexif/canon/exif-mnote-data-canon.c:exif_mnote_data_canon_get_tags:66"],
       "externalCalls": [],
       "sinks": [],
       "readsInput": [],
@@ -719,18 +643,11 @@
       "startLine": 391,
       "endLine": 401,
       "signature": "int exif_mnote_data_canon_identify (const ExifData *ed, const ExifEntry *e)",
-      "callees": [
-        "libexif/exif-entry.c:exif_entry_get_value:845"
-      ],
-      "externalCalls": [
-        "exif_data_get_entry",
-        "strcmp"
-      ],
+      "callees": ["libexif/exif-entry.c:exif_entry_get_value:845"],
+      "externalCalls": ["exif_data_get_entry", "strcmp"],
       "sinks": [],
       "readsInput": [],
-      "callers": [
-        "libexif/exif-data.c:interpret_maker_note:791"
-      ],
+      "callers": ["libexif/exif-data.c:interpret_maker_note:791"],
       "isEntryPoint": false
     },
     {
@@ -747,9 +664,7 @@
       "externalCalls": [],
       "sinks": [],
       "readsInput": [],
-      "callers": [
-        "libexif/exif-data.c:interpret_maker_note:791"
-      ],
+      "callers": ["libexif/exif-data.c:interpret_maker_note:791"],
       "isEntryPoint": false
     },
     {
@@ -760,11 +675,7 @@
       "endLine": 459,
       "signature": "static void canon_search_table_value (const struct canon_entry_table_t table[], unsigned int t, ExifShort vs, char *val, unsigned int maxlen)",
       "callees": [],
-      "externalCalls": [
-        "_",
-        "snprintf",
-        "strncpy"
-      ],
+      "externalCalls": ["_", "snprintf", "strncpy"],
       "sinks": [
         {
           "sink": "strncpy",
@@ -776,9 +687,7 @@
         }
       ],
       "readsInput": [],
-      "callers": [
-        "libexif/canon/mnote-canon-entry.c:mnote_canon_entry_get_value:548"
-      ],
+      "callers": ["libexif/canon/mnote-canon-entry.c:mnote_canon_entry_get_value:548"],
       "isEntryPoint": false
     },
     {
@@ -789,12 +698,7 @@
       "endLine": 499,
       "signature": "static void canon_search_table_bitfield (const struct canon_entry_table_t table[], unsigned int t, ExifShort vs, char *val, unsigned int maxlen)",
       "callees": [],
-      "externalCalls": [
-        "_",
-        "snprintf",
-        "strlen",
-        "strncat"
-      ],
+      "externalCalls": ["_", "snprintf", "strlen", "strncat"],
       "sinks": [
         {
           "sink": "strncat",
@@ -814,9 +718,7 @@
         }
       ],
       "readsInput": [],
-      "callers": [
-        "libexif/canon/mnote-canon-entry.c:mnote_canon_entry_get_value:548"
-      ],
+      "callers": ["libexif/canon/mnote-canon-entry.c:mnote_canon_entry_get_value:548"],
       "isEntryPoint": false
     },
     {
@@ -826,12 +728,8 @@
       "startLine": 501,
       "endLine": 524,
       "signature": "unsigned int mnote_canon_entry_count_values (const MnoteCanonEntry *entry)",
-      "callees": [
-        "libexif/exif-utils.c:exif_get_short:101"
-      ],
-      "externalCalls": [
-        "MIN"
-      ],
+      "callees": ["libexif/exif-utils.c:exif_get_short:101"],
+      "externalCalls": ["MIN"],
       "sinks": [],
       "readsInput": [],
       "callers": [
@@ -849,14 +747,10 @@
       "endLine": 534,
       "signature": "static double apex_value_to_aperture (double x)",
       "callees": [],
-      "externalCalls": [
-        "pow"
-      ],
+      "externalCalls": ["pow"],
       "sinks": [],
       "readsInput": [],
-      "callers": [
-        "libexif/canon/mnote-canon-entry.c:mnote_canon_entry_get_value:548"
-      ],
+      "callers": ["libexif/canon/mnote-canon-entry.c:mnote_canon_entry_get_value:548"],
       "isEntryPoint": false
     },
     {
@@ -867,14 +761,10 @@
       "endLine": 540,
       "signature": "static double apex_value_to_shutter_speed(double x)",
       "callees": [],
-      "externalCalls": [
-        "pow"
-      ],
+      "externalCalls": ["pow"],
       "sinks": [],
       "readsInput": [],
-      "callers": [
-        "libexif/canon/mnote-canon-entry.c:mnote_canon_entry_get_value:548"
-      ],
+      "callers": ["libexif/canon/mnote-canon-entry.c:mnote_canon_entry_get_value:548"],
       "isEntryPoint": false
     },
     {
@@ -885,14 +775,10 @@
       "endLine": 546,
       "signature": "static double apex_value_to_iso_speed (double x)",
       "callees": [],
-      "externalCalls": [
-        "pow"
-      ],
+      "externalCalls": ["pow"],
       "sinks": [],
       "readsInput": [],
-      "callers": [
-        "libexif/canon/mnote-canon-entry.c:mnote_canon_entry_get_value:548"
-      ],
+      "callers": ["libexif/canon/mnote-canon-entry.c:mnote_canon_entry_get_value:548"],
       "isEntryPoint": false
     },
     {
@@ -1032,9 +918,7 @@
         }
       ],
       "readsInput": [],
-      "callers": [
-        "libexif/canon/exif-mnote-data-canon.c:exif_mnote_data_canon_get_value:83"
-      ],
+      "callers": ["libexif/canon/exif-mnote-data-canon.c:exif_mnote_data_canon_get_value:83"],
       "isEntryPoint": false
     },
     {
@@ -1061,15 +945,11 @@
       "startLine": 139,
       "endLine": 156,
       "signature": "const char * mnote_canon_tag_get_name_sub (MnoteCanonTag t, unsigned int s, ExifDataOption o)",
-      "callees": [
-        "libexif/canon/mnote-canon-tag.c:mnote_canon_tag_get_name:129"
-      ],
+      "callees": ["libexif/canon/mnote-canon-tag.c:mnote_canon_tag_get_name:129"],
       "externalCalls": [],
       "sinks": [],
       "readsInput": [],
-      "callers": [
-        "libexif/canon/exif-mnote-data-canon.c:exif_mnote_data_canon_get_name:355"
-      ],
+      "callers": ["libexif/canon/exif-mnote-data-canon.c:exif_mnote_data_canon_get_name:355"],
       "isEntryPoint": false
     },
     {
@@ -1080,15 +960,10 @@
       "endLine": 167,
       "signature": "const char * mnote_canon_tag_get_title (MnoteCanonTag t)",
       "callees": [],
-      "externalCalls": [
-        "_",
-        "bindtextdomain"
-      ],
+      "externalCalls": ["_", "bindtextdomain"],
       "sinks": [],
       "readsInput": [],
-      "callers": [
-        "libexif/canon/mnote-canon-tag.c:mnote_canon_tag_get_title_sub:169"
-      ],
+      "callers": ["libexif/canon/mnote-canon-tag.c:mnote_canon_tag_get_title_sub:169"],
       "isEntryPoint": false
     },
     {
@@ -1098,17 +973,11 @@
       "startLine": 169,
       "endLine": 186,
       "signature": "const char * mnote_canon_tag_get_title_sub (MnoteCanonTag t, unsigned int s, ExifDataOption o)",
-      "callees": [
-        "libexif/canon/mnote-canon-tag.c:mnote_canon_tag_get_title:158"
-      ],
-      "externalCalls": [
-        "_"
-      ],
+      "callees": ["libexif/canon/mnote-canon-tag.c:mnote_canon_tag_get_title:158"],
+      "externalCalls": ["_"],
       "sinks": [],
       "readsInput": [],
-      "callers": [
-        "libexif/canon/exif-mnote-data-canon.c:exif_mnote_data_canon_get_title:367"
-      ],
+      "callers": ["libexif/canon/exif-mnote-data-canon.c:exif_mnote_data_canon_get_title:367"],
       "isEntryPoint": false
     },
     {
@@ -1119,10 +988,7 @@
       "endLine": 201,
       "signature": "const char * mnote_canon_tag_get_description (MnoteCanonTag t)",
       "callees": [],
-      "externalCalls": [
-        "_",
-        "bindtextdomain"
-      ],
+      "externalCalls": ["_", "bindtextdomain"],
       "sinks": [],
       "readsInput": [],
       "callers": [
@@ -1138,9 +1004,7 @@
       "endLine": 39,
       "signature": "const char * exif_byte_order_get_name (ExifByteOrder order)",
       "callees": [],
-      "externalCalls": [
-        "_"
-      ],
+      "externalCalls": ["_"],
       "sinks": [],
       "readsInput": [],
       "callers": [],
@@ -1206,15 +1070,11 @@
       "startLine": 87,
       "endLine": 96,
       "signature": "void exif_content_unref (ExifContent *content)",
-      "callees": [
-        "libexif/exif-content.c:exif_content_free:98"
-      ],
+      "callees": ["libexif/exif-content.c:exif_content_free:98"],
       "externalCalls": [],
       "sinks": [],
       "readsInput": [],
-      "callers": [
-        "libexif/exif-data.c:exif_data_free:1096"
-      ],
+      "callers": ["libexif/exif-data.c:exif_data_free:1096"],
       "isEntryPoint": false
     },
     {
@@ -1233,9 +1093,7 @@
       "externalCalls": [],
       "sinks": [],
       "readsInput": [],
-      "callers": [
-        "libexif/exif-content.c:exif_content_unref:87"
-      ],
+      "callers": ["libexif/exif-content.c:exif_content_unref:87"],
       "isEntryPoint": false
     },
     {
@@ -1245,19 +1103,11 @@
       "startLine": 119,
       "endLine": 136,
       "signature": "void exif_content_dump (ExifContent *content, unsigned int indent)",
-      "callees": [
-        "libexif/exif-entry.c:exif_entry_dump:597"
-      ],
-      "externalCalls": [
-        "MIN",
-        "memset",
-        "printf"
-      ],
+      "callees": ["libexif/exif-entry.c:exif_entry_dump:597"],
+      "externalCalls": ["MIN", "memset", "printf"],
       "sinks": [],
       "readsInput": [],
-      "callers": [
-        "libexif/exif-data.c:exif_data_dump:1133"
-      ],
+      "callers": ["libexif/exif-data.c:exif_data_dump:1133"],
       "isEntryPoint": false
     },
     {
@@ -1295,9 +1145,7 @@
         "libexif/exif-mem.c:exif_mem_free:68",
         "libexif/exif-mem.c:exif_mem_realloc:88"
       ],
-      "externalCalls": [
-        "memmove"
-      ],
+      "externalCalls": ["memmove"],
       "sinks": [
         {
           "sink": "memmove",
@@ -1341,9 +1189,7 @@
       "endLine": 226,
       "signature": "void exif_content_foreach_entry (ExifContent *content, ExifContentForeachEntryFunc func, void *data)",
       "callees": [],
-      "externalCalls": [
-        "func"
-      ],
+      "externalCalls": ["func"],
       "sinks": [],
       "readsInput": [],
       "callers": [
@@ -1359,16 +1205,11 @@
       "startLine": 228,
       "endLine": 237,
       "signature": "void exif_content_log (ExifContent *content, ExifLog *log)",
-      "callees": [
-        "libexif/exif-log.c:exif_log_ref:96",
-        "libexif/exif-log.c:exif_log_unref:103"
-      ],
+      "callees": ["libexif/exif-log.c:exif_log_ref:96", "libexif/exif-log.c:exif_log_unref:103"],
       "externalCalls": [],
       "sinks": [],
       "readsInput": [],
-      "callers": [
-        "libexif/exif-data.c:exif_data_log:1220"
-      ],
+      "callers": ["libexif/exif-data.c:exif_data_log:1220"],
       "isEntryPoint": false
     },
     {
@@ -1395,9 +1236,7 @@
       "startLine": 253,
       "endLine": 257,
       "signature": "static void fix_func (ExifEntry *e, void *UNUSED(data))",
-      "callees": [
-        "libexif/exif-entry.c:exif_entry_fix:204"
-      ],
+      "callees": ["libexif/exif-entry.c:exif_entry_fix:204"],
       "externalCalls": [],
       "sinks": [],
       "readsInput": [],
@@ -1418,9 +1257,7 @@
         "libexif/exif-log.c:exif_log:134",
         "libexif/exif-tag.c:exif_tag_get_support_level_in_ifd:1255"
       ],
-      "externalCalls": [
-        "exif_entry_get_ifd"
-      ],
+      "externalCalls": ["exif_entry_get_ifd"],
       "sinks": [],
       "readsInput": [],
       "callers": [],
@@ -1452,9 +1289,7 @@
       "externalCalls": [],
       "sinks": [],
       "readsInput": [],
-      "callers": [
-        "libexif/exif-data.c:fix_func:1301"
-      ],
+      "callers": ["libexif/exif-data.c:fix_func:1301"],
       "isEntryPoint": false
     },
     {
@@ -1464,12 +1299,8 @@
       "startLine": 73,
       "endLine": 87,
       "signature": "static void * exif_data_alloc (ExifData *data, unsigned int i)",
-      "callees": [
-        "libexif/exif-mem.c:exif_mem_alloc:78"
-      ],
-      "externalCalls": [
-        "EXIF_LOG_NO_MEMORY"
-      ],
+      "callees": ["libexif/exif-mem.c:exif_mem_alloc:78"],
+      "externalCalls": ["EXIF_LOG_NO_MEMORY"],
       "sinks": [],
       "readsInput": [],
       "callers": [
@@ -1508,9 +1339,7 @@
       "externalCalls": [],
       "sinks": [],
       "readsInput": [],
-      "callers": [
-        "libexif/exif-data.c:exif_data_new_from_data:153"
-      ],
+      "callers": ["libexif/exif-data.c:exif_data_new_from_data:153"],
       "isEntryPoint": false
     },
     {
@@ -1570,10 +1399,7 @@
         "libexif/exif-utils.c:exif_get_long:164",
         "libexif/exif-utils.c:exif_get_short:101"
       ],
-      "externalCalls": [
-        "EXIF_LOG_NO_MEMORY",
-        "memcpy"
-      ],
+      "externalCalls": ["EXIF_LOG_NO_MEMORY", "memcpy"],
       "sinks": [
         {
           "sink": "memcpy",
@@ -1585,9 +1411,7 @@
         }
       ],
       "readsInput": [],
-      "callers": [
-        "libexif/exif-data.c:exif_data_load_data_content:390"
-      ],
+      "callers": ["libexif/exif-data.c:exif_data_load_data_content:390"],
       "isEntryPoint": false
     },
     {
@@ -1606,11 +1430,7 @@
         "libexif/exif-utils.c:exif_set_long:170",
         "libexif/exif-utils.c:exif_set_short:123"
       ],
-      "externalCalls": [
-        "EXIF_LOG_NO_MEMORY",
-        "memcpy",
-        "memset"
-      ],
+      "externalCalls": ["EXIF_LOG_NO_MEMORY", "memcpy", "memset"],
       "sinks": [
         {
           "sink": "memcpy",
@@ -1622,9 +1442,7 @@
         }
       ],
       "readsInput": [],
-      "callers": [
-        "libexif/exif-data.c:exif_data_save_data_content:563"
-      ],
+      "callers": ["libexif/exif-data.c:exif_data_save_data_content:563"],
       "isEntryPoint": false
     },
     {
@@ -1639,11 +1457,7 @@
         "libexif/exif-log.c:exif_log:134",
         "libexif/exif-mem.c:exif_mem_free:68"
       ],
-      "externalCalls": [
-        "CHECKOVERFLOW",
-        "EXIF_LOG_NO_MEMORY",
-        "memcpy"
-      ],
+      "externalCalls": ["CHECKOVERFLOW", "EXIF_LOG_NO_MEMORY", "memcpy"],
       "sinks": [
         {
           "sink": "memcpy",
@@ -1655,9 +1469,7 @@
         }
       ],
       "readsInput": [],
-      "callers": [
-        "libexif/exif-data.c:exif_data_load_data_content:390"
-      ],
+      "callers": ["libexif/exif-data.c:exif_data_load_data_content:390"],
       "isEntryPoint": false
     },
     {
@@ -1668,15 +1480,10 @@
       "endLine": 378,
       "signature": "static unsigned int level_cost(unsigned int n)",
       "callees": [],
-      "externalCalls": [
-        "ceil",
-        "log"
-      ],
+      "externalCalls": ["ceil", "log"],
       "sinks": [],
       "readsInput": [],
-      "callers": [
-        "libexif/exif-data.c:exif_data_load_data_content:390"
-      ],
+      "callers": ["libexif/exif-data.c:exif_data_load_data_content:390"],
       "isEntryPoint": false
     },
     {
@@ -1700,16 +1507,10 @@
         "libexif/exif-utils.c:exif_get_long:164",
         "libexif/exif-utils.c:exif_get_short:101"
       ],
-      "externalCalls": [
-        "CHECKOVERFLOW",
-        "CHECK_REC",
-        "memcmp"
-      ],
+      "externalCalls": ["CHECKOVERFLOW", "CHECK_REC", "memcmp"],
       "sinks": [],
       "readsInput": [],
-      "callers": [
-        "libexif/exif-data.c:exif_data_load_data:843"
-      ],
+      "callers": ["libexif/exif-data.c:exif_data_load_data:843"],
       "isEntryPoint": false
     },
     {
@@ -1719,9 +1520,7 @@
       "startLine": 540,
       "endLine": 547,
       "signature": "static int cmp_func (const unsigned char *p1, const unsigned char *p2, ExifByteOrder o)",
-      "callees": [
-        "libexif/exif-utils.c:exif_get_short:101"
-      ],
+      "callees": ["libexif/exif-utils.c:exif_get_short:101"],
       "externalCalls": [],
       "sinks": [],
       "readsInput": [],
@@ -1738,9 +1537,7 @@
       "startLine": 549,
       "endLine": 554,
       "signature": "static int cmp_func_intel (const void *elem1, const void *elem2)",
-      "callees": [
-        "libexif/exif-data.c:cmp_func:540"
-      ],
+      "callees": ["libexif/exif-data.c:cmp_func:540"],
       "externalCalls": [],
       "sinks": [],
       "readsInput": [],
@@ -1754,9 +1551,7 @@
       "startLine": 556,
       "endLine": 561,
       "signature": "static int cmp_func_motorola (const void *elem1, const void *elem2)",
-      "callees": [
-        "libexif/exif-data.c:cmp_func:540"
-      ],
+      "callees": ["libexif/exif-data.c:cmp_func:540"],
       "externalCalls": [],
       "sinks": [],
       "readsInput": [],
@@ -1778,11 +1573,7 @@
         "libexif/exif-utils.c:exif_set_long:170",
         "libexif/exif-utils.c:exif_set_short:123"
       ],
-      "externalCalls": [
-        "EXIF_LOG_NO_MEMORY",
-        "memcpy",
-        "qsort"
-      ],
+      "externalCalls": ["EXIF_LOG_NO_MEMORY", "memcpy", "qsort"],
       "sinks": [
         {
           "sink": "memcpy",
@@ -1794,9 +1585,7 @@
         }
       ],
       "readsInput": [],
-      "callers": [
-        "libexif/exif-data.c:exif_data_save_data:1017"
-      ],
+      "callers": ["libexif/exif-data.c:exif_data_save_data:1017"],
       "isEntryPoint": false
     },
     {
@@ -1823,14 +1612,10 @@
         "libexif/pentax/exif-mnote-data-pentax.c:exif_mnote_data_pentax_identify:423",
         "libexif/pentax/exif-mnote-data-pentax.c:exif_mnote_data_pentax_new:447"
       ],
-      "externalCalls": [
-        "exif_data_get_entry"
-      ],
+      "externalCalls": ["exif_data_get_entry"],
       "sinks": [],
       "readsInput": [],
-      "callers": [
-        "libexif/exif-data.c:exif_data_load_data:843"
-      ],
+      "callers": ["libexif/exif-data.c:exif_data_load_data:843"],
       "isEntryPoint": false
     },
     {
@@ -1848,10 +1633,7 @@
         "libexif/exif-utils.c:exif_get_long:164",
         "libexif/exif-utils.c:exif_get_short:101"
       ],
-      "externalCalls": [
-        "_",
-        "memcmp"
-      ],
+      "externalCalls": ["_", "memcmp"],
       "sinks": [],
       "readsInput": [],
       "callers": [
@@ -1874,9 +1656,7 @@
         "libexif/exif-utils.c:exif_set_long:170",
         "libexif/exif-utils.c:exif_set_short:123"
       ],
-      "externalCalls": [
-        "memcpy"
-      ],
+      "externalCalls": ["memcpy"],
       "sinks": [
         {
           "sink": "memcpy",
@@ -1947,9 +1727,7 @@
       "startLine": 1085,
       "endLine": 1094,
       "signature": "void exif_data_unref (ExifData *data)",
-      "callees": [
-        "libexif/exif-data.c:exif_data_free:1096"
-      ],
+      "callees": ["libexif/exif-data.c:exif_data_free:1096"],
       "externalCalls": [],
       "sinks": [],
       "readsInput": [],
@@ -1990,9 +1768,7 @@
         "libexif/exif-content.c:exif_content_dump:119",
         "libexif/exif-ifd.c:exif_ifd_get_name:39"
       ],
-      "externalCalls": [
-        "printf"
-      ],
+      "externalCalls": ["printf"],
       "sinks": [],
       "readsInput": [],
       "callers": [],
@@ -2025,9 +1801,7 @@
       "endLine": 1180,
       "signature": "void exif_data_foreach_content (ExifData *data, ExifDataForeachContentFunc func, void *user_data)",
       "callees": [],
-      "externalCalls": [
-        "func"
-      ],
+      "externalCalls": ["func"],
       "sinks": [],
       "readsInput": [],
       "callers": [
@@ -2043,9 +1817,7 @@
       "startLine": 1187,
       "endLine": 1196,
       "signature": "static void entry_set_byte_order (ExifEntry *e, void *data)",
-      "callees": [
-        "libexif/exif-utils.c:exif_array_set_byte_order:25"
-      ],
+      "callees": ["libexif/exif-utils.c:exif_array_set_byte_order:25"],
       "externalCalls": [],
       "sinks": [],
       "readsInput": [],
@@ -2059,9 +1831,7 @@
       "startLine": 1198,
       "endLine": 1202,
       "signature": "static void content_set_byte_order (ExifContent *content, void *data)",
-      "callees": [
-        "libexif/exif-content.c:exif_content_foreach_entry:215"
-      ],
+      "callees": ["libexif/exif-content.c:exif_content_foreach_entry:215"],
       "externalCalls": [],
       "sinks": [],
       "readsInput": [],
@@ -2100,9 +1870,7 @@
       "externalCalls": [],
       "sinks": [],
       "readsInput": [],
-      "callers": [
-        "libexif/exif-loader.c:exif_loader_get_data:424"
-      ],
+      "callers": ["libexif/exif-loader.c:exif_loader_get_data:424"],
       "isEntryPoint": false
     },
     {
@@ -2131,9 +1899,7 @@
       "endLine": 1270,
       "signature": "const char * exif_data_option_get_name (ExifDataOption o)",
       "callees": [],
-      "externalCalls": [
-        "_"
-      ],
+      "externalCalls": ["_"],
       "sinks": [],
       "readsInput": [],
       "callers": [],
@@ -2147,9 +1913,7 @@
       "endLine": 1281,
       "signature": "const char * exif_data_option_get_description (ExifDataOption o)",
       "callees": [],
-      "externalCalls": [
-        "_"
-      ],
+      "externalCalls": ["_"],
       "sinks": [],
       "readsInput": [],
       "callers": [],
@@ -2166,9 +1930,7 @@
       "externalCalls": [],
       "sinks": [],
       "readsInput": [],
-      "callers": [
-        "libexif/exif-data.c:exif_data_new_mem:106"
-      ],
+      "callers": ["libexif/exif-data.c:exif_data_new_mem:106"],
       "isEntryPoint": false
     },
     {
@@ -2211,15 +1973,11 @@
       "startLine": 1329,
       "endLine": 1333,
       "signature": "void exif_data_fix (ExifData *d)",
-      "callees": [
-        "libexif/exif-data.c:exif_data_foreach_content:1169"
-      ],
+      "callees": ["libexif/exif-data.c:exif_data_foreach_content:1169"],
       "externalCalls": [],
       "sinks": [],
       "readsInput": [],
-      "callers": [
-        "libexif/exif-data.c:exif_data_load_data:843"
-      ],
+      "callers": ["libexif/exif-data.c:exif_data_load_data:843"],
       "isEntryPoint": false
     },
     {
@@ -2233,9 +1991,7 @@
       "externalCalls": [],
       "sinks": [],
       "readsInput": [],
-      "callers": [
-        "libexif/exif-data.c:exif_data_new_mem:106"
-      ],
+      "callers": ["libexif/exif-data.c:exif_data_new_mem:106"],
       "isEntryPoint": false
     },
     {
@@ -2262,14 +2018,8 @@
       "startLine": 52,
       "endLine": 63,
       "signature": "static void exif_entry_log (ExifEntry *e, ExifLogCode code, const char *format, ...)",
-      "callees": [
-        "libexif/exif-data.c:exif_data_get_log:1237",
-        "libexif/exif-log.c:exif_logv:145"
-      ],
-      "externalCalls": [
-        "va_end",
-        "va_start"
-      ],
+      "callees": ["libexif/exif-data.c:exif_data_get_log:1237", "libexif/exif-log.c:exif_logv:145"],
+      "externalCalls": ["va_end", "va_start"],
       "sinks": [],
       "readsInput": [],
       "callers": [
@@ -2289,9 +2039,7 @@
         "libexif/exif-data.c:exif_data_get_log:1237",
         "libexif/exif-mem.c:exif_mem_alloc:78"
       ],
-      "externalCalls": [
-        "EXIF_LOG_NO_MEMORY"
-      ],
+      "externalCalls": ["EXIF_LOG_NO_MEMORY"],
       "sinks": [],
       "readsInput": [],
       "callers": [
@@ -2313,14 +2061,10 @@
         "libexif/exif-mem.c:exif_mem_free:68",
         "libexif/exif-mem.c:exif_mem_realloc:88"
       ],
-      "externalCalls": [
-        "EXIF_LOG_NO_MEMORY"
-      ],
+      "externalCalls": ["EXIF_LOG_NO_MEMORY"],
       "sinks": [],
       "readsInput": [],
-      "callers": [
-        "libexif/exif-entry.c:exif_entry_fix:204"
-      ],
+      "callers": ["libexif/exif-entry.c:exif_entry_fix:204"],
       "isEntryPoint": false
     },
     {
@@ -2338,9 +2082,7 @@
       "externalCalls": [],
       "sinks": [],
       "readsInput": [],
-      "callers": [
-        "libexif/exif-content.c:exif_content_fix:283"
-      ],
+      "callers": ["libexif/exif-content.c:exif_content_fix:283"],
       "isEntryPoint": false
     },
     {
@@ -2375,9 +2117,7 @@
       "externalCalls": [],
       "sinks": [],
       "readsInput": [],
-      "callers": [
-        "libexif/exif-content.c:exif_content_add_entry:138"
-      ],
+      "callers": ["libexif/exif-content.c:exif_content_add_entry:138"],
       "isEntryPoint": false
     },
     {
@@ -2387,9 +2127,7 @@
       "startLine": 146,
       "endLine": 154,
       "signature": "void exif_entry_unref (ExifEntry *e)",
-      "callees": [
-        "libexif/exif-entry.c:exif_entry_free:156"
-      ],
+      "callees": ["libexif/exif-entry.c:exif_entry_free:156"],
       "externalCalls": [],
       "sinks": [],
       "readsInput": [],
@@ -2408,16 +2146,11 @@
       "startLine": 156,
       "endLine": 169,
       "signature": "void exif_entry_free (ExifEntry *e)",
-      "callees": [
-        "libexif/exif-mem.c:exif_mem_free:68",
-        "libexif/exif-mem.c:exif_mem_unref:60"
-      ],
+      "callees": ["libexif/exif-mem.c:exif_mem_free:68", "libexif/exif-mem.c:exif_mem_unref:60"],
       "externalCalls": [],
       "sinks": [],
       "readsInput": [],
-      "callers": [
-        "libexif/exif-entry.c:exif_entry_unref:146"
-      ],
+      "callers": ["libexif/exif-entry.c:exif_entry_unref:146"],
       "isEntryPoint": false
     },
     {
@@ -2454,9 +2187,7 @@
       "externalCalls": [],
       "sinks": [],
       "readsInput": [],
-      "callers": [
-        "libexif/exif-entry.c:exif_entry_fix:204"
-      ],
+      "callers": ["libexif/exif-entry.c:exif_entry_fix:204"],
       "isEntryPoint": false
     },
     {
@@ -2483,13 +2214,7 @@
         "libexif/exif-utils.c:exif_set_short:123",
         "libexif/exif-utils.c:exif_set_srational:207"
       ],
-      "externalCalls": [
-        "_",
-        "exif_entry_get_ifd",
-        "memcmp",
-        "memcpy",
-        "memmove"
-      ],
+      "externalCalls": ["_", "exif_entry_get_ifd", "memcmp", "memcpy", "memmove"],
       "sinks": [
         {
           "sink": "memcpy",
@@ -2541,9 +2266,7 @@
         }
       ],
       "readsInput": [],
-      "callers": [
-        "libexif/exif-content.c:fix_func:253"
-      ],
+      "callers": ["libexif/exif-content.c:fix_func:253"],
       "isEntryPoint": false
     },
     {
@@ -2563,15 +2286,7 @@
         "libexif/exif-utils.c:exif_get_srational:176",
         "libexif/exif-utils.c:exif_get_sshort:86"
       ],
-      "externalCalls": [
-        "MIN",
-        "_",
-        "abs",
-        "log10",
-        "snprintf",
-        "strlen",
-        "strncpy"
-      ],
+      "externalCalls": ["MIN", "_", "abs", "log10", "snprintf", "strlen", "strncpy"],
       "sinks": [
         {
           "sink": "snprintf",
@@ -2599,9 +2314,7 @@
         }
       ],
       "readsInput": [],
-      "callers": [
-        "libexif/exif-entry.c:exif_entry_get_value:845"
-      ],
+      "callers": ["libexif/exif-entry.c:exif_entry_get_value:845"],
       "isEntryPoint": false
     },
     {
@@ -2616,17 +2329,10 @@
         "libexif/exif-format.c:exif_format_get_name:52",
         "libexif/exif-tag.c:exif_tag_get_name_in_ifd:1037"
       ],
-      "externalCalls": [
-        "MIN",
-        "exif_entry_get_ifd",
-        "memset",
-        "printf"
-      ],
+      "externalCalls": ["MIN", "exif_entry_get_ifd", "memset", "printf"],
       "sinks": [],
       "readsInput": [],
-      "callers": [
-        "libexif/exif-content.c:exif_content_dump:119"
-      ],
+      "callers": ["libexif/exif-content.c:exif_content_dump:119"],
       "isEntryPoint": false
     },
     {
@@ -2640,9 +2346,7 @@
       "externalCalls": [],
       "sinks": [],
       "readsInput": [],
-      "callers": [
-        "libexif/exif-entry.c:exif_entry_get_value:845"
-      ],
+      "callers": ["libexif/exif-entry.c:exif_entry_get_value:845"],
       "isEntryPoint": false
     },
     {
@@ -3155,9 +2859,7 @@
         "libexif/exif-format.c:exif_format_get_size:65",
         "libexif/exif-gps-ifd.c:exif_get_gps_tag_info:61"
       ],
-      "externalCalls": [
-        "memcpy"
-      ],
+      "externalCalls": ["memcpy"],
       "sinks": [
         {
           "sink": "memcpy",
@@ -3169,9 +2871,7 @@
         }
       ],
       "readsInput": [],
-      "callers": [
-        "libexif/exif-entry.c:exif_entry_initialize:1458"
-      ],
+      "callers": ["libexif/exif-entry.c:exif_entry_initialize:1458"],
       "isEntryPoint": false
     },
     {
@@ -3246,9 +2946,7 @@
         }
       ],
       "readsInput": [],
-      "callers": [
-        "libexif/exif-content.c:exif_content_fix:283"
-      ],
+      "callers": ["libexif/exif-content.c:exif_content_fix:283"],
       "isEntryPoint": false
     },
     {
@@ -3259,10 +2957,7 @@
       "endLine": 63,
       "signature": "const char * exif_format_get_name (ExifFormat format)",
       "callees": [],
-      "externalCalls": [
-        "_",
-        "bindtextdomain"
-      ],
+      "externalCalls": ["_", "bindtextdomain"],
       "sinks": [],
       "readsInput": [],
       "callers": [
@@ -3319,9 +3014,7 @@
       "externalCalls": [],
       "sinks": [],
       "readsInput": [],
-      "callers": [
-        "libexif/exif-entry.c:exif_entry_initialize_gps:1421"
-      ],
+      "callers": ["libexif/exif-entry.c:exif_entry_initialize_gps:1421"],
       "isEntryPoint": false
     },
     {
@@ -3351,17 +3044,11 @@
       "startLine": 100,
       "endLine": 114,
       "signature": "static void * exif_loader_alloc (ExifLoader *l, unsigned int i)",
-      "callees": [
-        "libexif/exif-mem.c:exif_mem_alloc:78"
-      ],
-      "externalCalls": [
-        "EXIF_LOG_NO_MEMORY"
-      ],
+      "callees": ["libexif/exif-mem.c:exif_mem_alloc:78"],
+      "externalCalls": ["EXIF_LOG_NO_MEMORY"],
       "sinks": [],
       "readsInput": [],
-      "callers": [
-        "libexif/exif-loader.c:exif_loader_copy:142"
-      ],
+      "callers": ["libexif/exif-loader.c:exif_loader_copy:142"],
       "isEntryPoint": false
     },
     {
@@ -3371,24 +3058,11 @@
       "startLine": 116,
       "endLine": 140,
       "signature": "void exif_loader_write_file (ExifLoader *l, const char *path)",
-      "callees": [
-        "libexif/exif-loader.c:exif_loader_write:162",
-        "libexif/exif-log.c:exif_log:134"
-      ],
-      "externalCalls": [
-        "_",
-        "fclose",
-        "fopen",
-        "fread"
-      ],
+      "callees": ["libexif/exif-loader.c:exif_loader_write:162", "libexif/exif-log.c:exif_log:134"],
+      "externalCalls": ["_", "fclose", "fopen", "fread"],
       "sinks": [],
-      "readsInput": [
-        "fopen",
-        "fread"
-      ],
-      "callers": [
-        "libexif/exif-data.c:exif_data_new_from_file:1062"
-      ],
+      "readsInput": ["fopen", "fread"],
+      "callers": ["libexif/exif-data.c:exif_data_new_from_file:1062"],
       "isEntryPoint": false
     },
     {
@@ -3398,13 +3072,8 @@
       "startLine": 142,
       "endLine": 160,
       "signature": "static unsigned int exif_loader_copy (ExifLoader *eld, unsigned char *buf, unsigned int len)",
-      "callees": [
-        "libexif/exif-loader.c:exif_loader_alloc:100"
-      ],
-      "externalCalls": [
-        "MIN",
-        "memcpy"
-      ],
+      "callees": ["libexif/exif-loader.c:exif_loader_alloc:100"],
+      "externalCalls": ["MIN", "memcpy"],
       "sinks": [
         {
           "sink": "memcpy",
@@ -3416,9 +3085,7 @@
         }
       ],
       "readsInput": [],
-      "callers": [
-        "libexif/exif-loader.c:exif_loader_write:162"
-      ],
+      "callers": ["libexif/exif-loader.c:exif_loader_write:162"],
       "isEntryPoint": false
     },
     {
@@ -3433,13 +3100,7 @@
         "libexif/exif-loader.c:exif_loader_reset:411",
         "libexif/exif-log.c:exif_log:134"
       ],
-      "externalCalls": [
-        "MAX",
-        "MIN",
-        "_",
-        "memcmp",
-        "memcpy"
-      ],
+      "externalCalls": ["MAX", "MIN", "_", "memcmp", "memcpy"],
       "sinks": [
         {
           "sink": "memcpy",
@@ -3451,9 +3112,7 @@
         }
       ],
       "readsInput": [],
-      "callers": [
-        "libexif/exif-loader.c:exif_loader_write_file:116"
-      ],
+      "callers": ["libexif/exif-loader.c:exif_loader_write_file:116"],
       "isEntryPoint": false
     },
     {
@@ -3471,9 +3130,7 @@
       "externalCalls": [],
       "sinks": [],
       "readsInput": [],
-      "callers": [
-        "libexif/exif-data.c:exif_data_new_from_file:1062"
-      ],
+      "callers": ["libexif/exif-data.c:exif_data_new_from_file:1062"],
       "isEntryPoint": false
     },
     {
@@ -3483,16 +3140,11 @@
       "startLine": 361,
       "endLine": 378,
       "signature": "ExifLoader * exif_loader_new_mem (ExifMem *mem)",
-      "callees": [
-        "libexif/exif-mem.c:exif_mem_alloc:78",
-        "libexif/exif-mem.c:exif_mem_ref:53"
-      ],
+      "callees": ["libexif/exif-mem.c:exif_mem_alloc:78", "libexif/exif-mem.c:exif_mem_ref:53"],
       "externalCalls": [],
       "sinks": [],
       "readsInput": [],
-      "callers": [
-        "libexif/exif-loader.c:exif_loader_new:350"
-      ],
+      "callers": ["libexif/exif-loader.c:exif_loader_new:350"],
       "isEntryPoint": false
     },
     {
@@ -3525,9 +3177,7 @@
       "externalCalls": [],
       "sinks": [],
       "readsInput": [],
-      "callers": [
-        "libexif/exif-loader.c:exif_loader_unref:402"
-      ],
+      "callers": ["libexif/exif-loader.c:exif_loader_unref:402"],
       "isEntryPoint": false
     },
     {
@@ -3537,15 +3187,11 @@
       "startLine": 402,
       "endLine": 409,
       "signature": "void exif_loader_unref (ExifLoader *loader)",
-      "callees": [
-        "libexif/exif-loader.c:exif_loader_free:387"
-      ],
+      "callees": ["libexif/exif-loader.c:exif_loader_free:387"],
       "externalCalls": [],
       "sinks": [],
       "readsInput": [],
-      "callers": [
-        "libexif/exif-data.c:exif_data_new_from_file:1062"
-      ],
+      "callers": ["libexif/exif-data.c:exif_data_new_from_file:1062"],
       "isEntryPoint": false
     },
     {
@@ -3555,9 +3201,7 @@
       "startLine": 411,
       "endLine": 422,
       "signature": "void exif_loader_reset (ExifLoader *loader)",
-      "callees": [
-        "libexif/exif-mem.c:exif_mem_free:68"
-      ],
+      "callees": ["libexif/exif-mem.c:exif_mem_free:68"],
       "externalCalls": [],
       "sinks": [],
       "readsInput": [],
@@ -3582,9 +3226,7 @@
       "externalCalls": [],
       "sinks": [],
       "readsInput": [],
-      "callers": [
-        "libexif/exif-data.c:exif_data_new_from_file:1062"
-      ],
+      "callers": ["libexif/exif-data.c:exif_data_new_from_file:1062"],
       "isEntryPoint": false
     },
     {
@@ -3594,9 +3236,7 @@
       "startLine": 440,
       "endLine": 461,
       "signature": "void exif_loader_get_buf (ExifLoader *loader, const unsigned char **buf, unsigned int *buf_size)",
-      "callees": [
-        "libexif/exif-log.c:exif_log:134"
-      ],
+      "callees": ["libexif/exif-log.c:exif_log:134"],
       "externalCalls": [],
       "sinks": [],
       "readsInput": [],
@@ -3610,10 +3250,7 @@
       "startLine": 463,
       "endLine": 471,
       "signature": "void exif_loader_log (ExifLoader *loader, ExifLog *log)",
-      "callees": [
-        "libexif/exif-log.c:exif_log_ref:96",
-        "libexif/exif-log.c:exif_log_unref:103"
-      ],
+      "callees": ["libexif/exif-log.c:exif_log_ref:96", "libexif/exif-log.c:exif_log_unref:103"],
       "externalCalls": [],
       "sinks": [],
       "readsInput": [],
@@ -3628,9 +3265,7 @@
       "endLine": 59,
       "signature": "const char * exif_log_code_get_title (ExifLogCode code)",
       "callees": [],
-      "externalCalls": [
-        "_"
-      ],
+      "externalCalls": ["_"],
       "sinks": [],
       "readsInput": [],
       "callers": [],
@@ -3644,9 +3279,7 @@
       "endLine": 68,
       "signature": "const char * exif_log_code_get_message (ExifLogCode code)",
       "callees": [],
-      "externalCalls": [
-        "_"
-      ],
+      "externalCalls": ["_"],
       "sinks": [],
       "readsInput": [],
       "callers": [],
@@ -3659,16 +3292,11 @@
       "startLine": 70,
       "endLine": 83,
       "signature": "ExifLog * exif_log_new_mem (ExifMem *mem)",
-      "callees": [
-        "libexif/exif-mem.c:exif_mem_alloc:78",
-        "libexif/exif-mem.c:exif_mem_ref:53"
-      ],
+      "callees": ["libexif/exif-mem.c:exif_mem_alloc:78", "libexif/exif-mem.c:exif_mem_ref:53"],
       "externalCalls": [],
       "sinks": [],
       "readsInput": [],
-      "callers": [
-        "libexif/exif-log.c:exif_log_new:85"
-      ],
+      "callers": ["libexif/exif-log.c:exif_log_new:85"],
       "isEntryPoint": false
     },
     {
@@ -3715,9 +3343,7 @@
       "startLine": 103,
       "endLine": 109,
       "signature": "void exif_log_unref (ExifLog *log)",
-      "callees": [
-        "libexif/exif-log.c:exif_log_free:111"
-      ],
+      "callees": ["libexif/exif-log.c:exif_log_free:111"],
       "externalCalls": [],
       "sinks": [],
       "readsInput": [],
@@ -3740,16 +3366,11 @@
       "startLine": 111,
       "endLine": 120,
       "signature": "void exif_log_free (ExifLog *log)",
-      "callees": [
-        "libexif/exif-mem.c:exif_mem_free:68",
-        "libexif/exif-mem.c:exif_mem_unref:60"
-      ],
+      "callees": ["libexif/exif-mem.c:exif_mem_free:68", "libexif/exif-mem.c:exif_mem_unref:60"],
       "externalCalls": [],
       "sinks": [],
       "readsInput": [],
-      "callers": [
-        "libexif/exif-log.c:exif_log_unref:103"
-      ],
+      "callers": ["libexif/exif-log.c:exif_log_unref:103"],
       "isEntryPoint": false
     },
     {
@@ -3773,13 +3394,8 @@
       "startLine": 134,
       "endLine": 143,
       "signature": "void exif_log (ExifLog *log, ExifLogCode code, const char *domain, const char *format, ...)",
-      "callees": [
-        "libexif/exif-log.c:exif_logv:145"
-      ],
-      "externalCalls": [
-        "va_end",
-        "va_start"
-      ],
+      "callees": ["libexif/exif-log.c:exif_logv:145"],
+      "externalCalls": ["va_end", "va_start"],
       "sinks": [],
       "readsInput": [],
       "callers": [
@@ -3814,15 +3430,10 @@
       "endLine": 152,
       "signature": "void exif_logv (ExifLog *log, ExifLogCode code, const char *domain, const char *format, va_list args)",
       "callees": [],
-      "externalCalls": [
-        "func"
-      ],
+      "externalCalls": ["func"],
       "sinks": [],
       "readsInput": [],
-      "callers": [
-        "libexif/exif-entry.c:exif_entry_log:52",
-        "libexif/exif-log.c:exif_log:134"
-      ],
+      "callers": ["libexif/exif-entry.c:exif_entry_log:52", "libexif/exif-log.c:exif_log:134"],
       "isEntryPoint": false
     },
     {
@@ -3833,9 +3444,7 @@
       "endLine": 17,
       "signature": "static void * exif_mem_alloc_func (ExifLong ds)",
       "callees": [],
-      "externalCalls": [
-        "calloc"
-      ],
+      "externalCalls": ["calloc"],
       "sinks": [
         {
           "sink": "calloc",
@@ -3858,9 +3467,7 @@
       "endLine": 24,
       "signature": "static void * exif_mem_realloc_func (void *d, ExifLong ds)",
       "callees": [],
-      "externalCalls": [
-        "realloc"
-      ],
+      "externalCalls": ["realloc"],
       "sinks": [
         {
           "sink": "realloc",
@@ -3883,9 +3490,7 @@
       "endLine": 31,
       "signature": "static void exif_mem_free_func (void *d)",
       "callees": [],
-      "externalCalls": [
-        "free"
-      ],
+      "externalCalls": ["free"],
       "sinks": [
         {
           "sink": "free",
@@ -3908,15 +3513,10 @@
       "endLine": 51,
       "signature": "ExifMem * exif_mem_new (ExifMemAllocFunc alloc_func, ExifMemReallocFunc realloc_func, ExifMemFreeFunc free_func)",
       "callees": [],
-      "externalCalls": [
-        "alloc_func",
-        "realloc_func"
-      ],
+      "externalCalls": ["alloc_func", "realloc_func"],
       "sinks": [],
       "readsInput": [],
-      "callers": [
-        "libexif/exif-mem.c:exif_mem_new_default:94"
-      ],
+      "callers": ["libexif/exif-mem.c:exif_mem_new_default:94"],
       "isEntryPoint": false
     },
     {
@@ -3947,9 +3547,7 @@
       "startLine": 60,
       "endLine": 66,
       "signature": "void exif_mem_unref (ExifMem *mem)",
-      "callees": [
-        "libexif/exif-mem.c:exif_mem_free:68"
-      ],
+      "callees": ["libexif/exif-mem.c:exif_mem_free:68"],
       "externalCalls": [],
       "sinks": [],
       "readsInput": [],
@@ -3976,9 +3574,7 @@
       "endLine": 76,
       "signature": "void exif_mem_free (ExifMem *mem, void *d)",
       "callees": [],
-      "externalCalls": [
-        "free_func"
-      ],
+      "externalCalls": ["free_func"],
       "sinks": [],
       "readsInput": [],
       "callers": [
@@ -4016,10 +3612,7 @@
       "endLine": 86,
       "signature": "void * exif_mem_alloc (ExifMem *mem, ExifLong ds)",
       "callees": [],
-      "externalCalls": [
-        "alloc_func",
-        "realloc_func"
-      ],
+      "externalCalls": ["alloc_func", "realloc_func"],
       "sinks": [],
       "readsInput": [],
       "callers": [
@@ -4058,9 +3651,7 @@
       "endLine": 92,
       "signature": "void * exif_mem_realloc (ExifMem *mem, void *d, ExifLong ds)",
       "callees": [],
-      "externalCalls": [
-        "realloc_func"
-      ],
+      "externalCalls": ["realloc_func"],
       "sinks": [],
       "readsInput": [],
       "callers": [
@@ -4083,9 +3674,7 @@
       "startLine": 94,
       "endLine": 99,
       "signature": "ExifMem * exif_mem_new_default (void)",
-      "callees": [
-        "libexif/exif-mem.c:exif_mem_new:33"
-      ],
+      "callees": ["libexif/exif-mem.c:exif_mem_new:33"],
       "externalCalls": [],
       "sinks": [],
       "readsInput": [],
@@ -4105,10 +3694,7 @@
       "startLine": 34,
       "endLine": 46,
       "signature": "void exif_mnote_data_construct (ExifMnoteData *d, ExifMem *mem)",
-      "callees": [
-        "libexif/exif-mem.c:exif_mem_alloc:78",
-        "libexif/exif-mem.c:exif_mem_ref:53"
-      ],
+      "callees": ["libexif/exif-mem.c:exif_mem_alloc:78", "libexif/exif-mem.c:exif_mem_ref:53"],
       "externalCalls": [],
       "sinks": [],
       "readsInput": [],
@@ -4147,9 +3733,7 @@
         "libexif/exif-mem.c:exif_mem_free:68",
         "libexif/exif-mem.c:exif_mem_unref:60"
       ],
-      "externalCalls": [
-        "free"
-      ],
+      "externalCalls": ["free"],
       "sinks": [
         {
           "sink": "free",
@@ -4161,9 +3745,7 @@
         }
       ],
       "readsInput": [],
-      "callers": [
-        "libexif/exif-mnote-data.c:exif_mnote_data_unref:70"
-      ],
+      "callers": ["libexif/exif-mnote-data.c:exif_mnote_data_unref:70"],
       "isEntryPoint": false
     },
     {
@@ -4173,15 +3755,11 @@
       "startLine": 70,
       "endLine": 77,
       "signature": "void exif_mnote_data_unref (ExifMnoteData *d)",
-      "callees": [
-        "libexif/exif-mnote-data.c:exif_mnote_data_free:54"
-      ],
+      "callees": ["libexif/exif-mnote-data.c:exif_mnote_data_free:54"],
       "externalCalls": [],
       "sinks": [],
       "readsInput": [],
-      "callers": [
-        "libexif/exif-data.c:exif_data_free:1096"
-      ],
+      "callers": ["libexif/exif-data.c:exif_data_free:1096"],
       "isEntryPoint": false
     },
     {
@@ -4192,14 +3770,10 @@
       "endLine": 85,
       "signature": "void exif_mnote_data_load (ExifMnoteData *d, const unsigned char *buf, unsigned int buf_size)",
       "callees": [],
-      "externalCalls": [
-        "load"
-      ],
+      "externalCalls": ["load"],
       "sinks": [],
       "readsInput": [],
-      "callers": [
-        "libexif/exif-data.c:interpret_maker_note:791"
-      ],
+      "callers": ["libexif/exif-data.c:interpret_maker_note:791"],
       "isEntryPoint": false
     },
     {
@@ -4210,14 +3784,10 @@
       "endLine": 93,
       "signature": "void exif_mnote_data_save (ExifMnoteData *d, unsigned char **buf, unsigned int *buf_size)",
       "callees": [],
-      "externalCalls": [
-        "save"
-      ],
+      "externalCalls": ["save"],
       "sinks": [],
       "readsInput": [],
-      "callers": [
-        "libexif/exif-data.c:exif_data_save_data_entry:238"
-      ],
+      "callers": ["libexif/exif-data.c:exif_data_save_data_entry:238"],
       "isEntryPoint": false
     },
     {
@@ -4228,9 +3798,7 @@
       "endLine": 100,
       "signature": "void exif_mnote_data_set_byte_order (ExifMnoteData *d, ExifByteOrder o)",
       "callees": [],
-      "externalCalls": [
-        "set_byte_order"
-      ],
+      "externalCalls": ["set_byte_order"],
       "sinks": [],
       "readsInput": [],
       "callers": [
@@ -4247,9 +3815,7 @@
       "endLine": 107,
       "signature": "void exif_mnote_data_set_offset (ExifMnoteData *d, unsigned int o)",
       "callees": [],
-      "externalCalls": [
-        "set_offset"
-      ],
+      "externalCalls": ["set_offset"],
       "sinks": [],
       "readsInput": [],
       "callers": [
@@ -4266,9 +3832,7 @@
       "endLine": 114,
       "signature": "unsigned int exif_mnote_data_count (ExifMnoteData *d)",
       "callees": [],
-      "externalCalls": [
-        "count"
-      ],
+      "externalCalls": ["count"],
       "sinks": [],
       "readsInput": [],
       "callers": [],
@@ -4282,9 +3846,7 @@
       "endLine": 121,
       "signature": "unsigned int exif_mnote_data_get_id (ExifMnoteData *d, unsigned int n)",
       "callees": [],
-      "externalCalls": [
-        "get_id"
-      ],
+      "externalCalls": ["get_id"],
       "sinks": [],
       "readsInput": [],
       "callers": [],
@@ -4298,9 +3860,7 @@
       "endLine": 128,
       "signature": "const char * exif_mnote_data_get_name (ExifMnoteData *d, unsigned int n)",
       "callees": [],
-      "externalCalls": [
-        "get_name"
-      ],
+      "externalCalls": ["get_name"],
       "sinks": [],
       "readsInput": [],
       "callers": [],
@@ -4314,9 +3874,7 @@
       "endLine": 135,
       "signature": "const char * exif_mnote_data_get_title (ExifMnoteData *d, unsigned int n)",
       "callees": [],
-      "externalCalls": [
-        "get_title"
-      ],
+      "externalCalls": ["get_title"],
       "sinks": [],
       "readsInput": [],
       "callers": [],
@@ -4330,9 +3888,7 @@
       "endLine": 142,
       "signature": "const char * exif_mnote_data_get_description (ExifMnoteData *d, unsigned int n)",
       "callees": [],
-      "externalCalls": [
-        "get_description"
-      ],
+      "externalCalls": ["get_description"],
       "sinks": [],
       "readsInput": [],
       "callers": [],
@@ -4346,9 +3902,7 @@
       "endLine": 149,
       "signature": "char * exif_mnote_data_get_value (ExifMnoteData *d, unsigned int n, char *val, unsigned int maxlen)",
       "callees": [],
-      "externalCalls": [
-        "get_value"
-      ],
+      "externalCalls": ["get_value"],
       "sinks": [],
       "readsInput": [],
       "callers": [],
@@ -4361,16 +3915,11 @@
       "startLine": 151,
       "endLine": 158,
       "signature": "void exif_mnote_data_log (ExifMnoteData *d, ExifLog *log)",
-      "callees": [
-        "libexif/exif-log.c:exif_log_ref:96",
-        "libexif/exif-log.c:exif_log_unref:103"
-      ],
+      "callees": ["libexif/exif-log.c:exif_log_ref:96", "libexif/exif-log.c:exif_log_unref:103"],
       "externalCalls": [],
       "sinks": [],
       "readsInput": [],
-      "callers": [
-        "libexif/exif-data.c:interpret_maker_note:791"
-      ],
+      "callers": ["libexif/exif-data.c:interpret_maker_note:791"],
       "isEntryPoint": false
     },
     {
@@ -4399,15 +3948,11 @@
       "startLine": 979,
       "endLine": 983,
       "signature": "ExifTag exif_tag_table_get_tag (unsigned int n)",
-      "callees": [
-        "libexif/exif-tag.c:exif_tag_table_count:972"
-      ],
+      "callees": ["libexif/exif-tag.c:exif_tag_table_count:972"],
       "externalCalls": [],
       "sinks": [],
       "readsInput": [],
-      "callers": [
-        "libexif/exif-content.c:exif_content_fix:283"
-      ],
+      "callers": ["libexif/exif-content.c:exif_content_fix:283"],
       "isEntryPoint": false
     },
     {
@@ -4417,9 +3962,7 @@
       "startLine": 985,
       "endLine": 989,
       "signature": "const char * exif_tag_table_get_name (unsigned int n)",
-      "callees": [
-        "libexif/exif-tag.c:exif_tag_table_count:972"
-      ],
+      "callees": ["libexif/exif-tag.c:exif_tag_table_count:972"],
       "externalCalls": [],
       "sinks": [],
       "readsInput": [],
@@ -4447,12 +3990,8 @@
       "startLine": 1010,
       "endLine": 1029,
       "signature": "static int exif_tag_table_first(ExifTag tag)",
-      "callees": [
-        "libexif/exif-tag.c:exif_tag_table_count:972"
-      ],
-      "externalCalls": [
-        "bsearch"
-      ],
+      "callees": ["libexif/exif-tag.c:exif_tag_table_count:972"],
+      "externalCalls": ["bsearch"],
       "sinks": [],
       "readsInput": [],
       "callers": [
@@ -4471,9 +4010,7 @@
       "startLine": 1037,
       "endLine": 1057,
       "signature": "const char * exif_tag_get_name_in_ifd (ExifTag tag, ExifIfd ifd)",
-      "callees": [
-        "libexif/exif-tag.c:exif_tag_table_first:1010"
-      ],
+      "callees": ["libexif/exif-tag.c:exif_tag_table_first:1010"],
       "externalCalls": [],
       "sinks": [],
       "readsInput": [],
@@ -4492,13 +4029,8 @@
       "startLine": 1059,
       "endLine": 1080,
       "signature": "const char * exif_tag_get_title_in_ifd (ExifTag tag, ExifIfd ifd)",
-      "callees": [
-        "libexif/exif-tag.c:exif_tag_table_first:1010"
-      ],
-      "externalCalls": [
-        "_",
-        "bindtextdomain"
-      ],
+      "callees": ["libexif/exif-tag.c:exif_tag_table_first:1010"],
+      "externalCalls": ["_", "bindtextdomain"],
       "sinks": [],
       "readsInput": [],
       "callers": [],
@@ -4511,13 +4043,8 @@
       "startLine": 1082,
       "endLine": 1114,
       "signature": "const char * exif_tag_get_description_in_ifd (ExifTag tag, ExifIfd ifd)",
-      "callees": [
-        "libexif/exif-tag.c:exif_tag_table_first:1010"
-      ],
-      "externalCalls": [
-        "_",
-        "bindtextdomain"
-      ],
+      "callees": ["libexif/exif-tag.c:exif_tag_table_first:1010"],
+      "externalCalls": ["_", "bindtextdomain"],
       "sinks": [],
       "readsInput": [],
       "callers": [],
@@ -4531,9 +4058,7 @@
       "endLine": 1143,
       "signature": "static const char * exif_tag_get_stuff (ExifTag tag, get_stuff_func func)",
       "callees": [],
-      "externalCalls": [
-        "func"
-      ],
+      "externalCalls": ["func"],
       "sinks": [],
       "readsInput": [],
       "callers": [
@@ -4550,9 +4075,7 @@
       "startLine": 1146,
       "endLine": 1150,
       "signature": "const char * exif_tag_get_name (ExifTag tag)",
-      "callees": [
-        "libexif/exif-tag.c:exif_tag_get_stuff:1124"
-      ],
+      "callees": ["libexif/exif-tag.c:exif_tag_get_stuff:1124"],
       "externalCalls": [],
       "sinks": [],
       "readsInput": [],
@@ -4570,9 +4093,7 @@
       "startLine": 1152,
       "endLine": 1156,
       "signature": "const char * exif_tag_get_title (ExifTag tag)",
-      "callees": [
-        "libexif/exif-tag.c:exif_tag_get_stuff:1124"
-      ],
+      "callees": ["libexif/exif-tag.c:exif_tag_get_stuff:1124"],
       "externalCalls": [],
       "sinks": [],
       "readsInput": [],
@@ -4586,9 +4107,7 @@
       "startLine": 1158,
       "endLine": 1162,
       "signature": "const char * exif_tag_get_description (ExifTag tag)",
-      "callees": [
-        "libexif/exif-tag.c:exif_tag_get_stuff:1124"
-      ],
+      "callees": ["libexif/exif-tag.c:exif_tag_get_stuff:1124"],
       "externalCalls": [],
       "sinks": [],
       "readsInput": [],
@@ -4603,9 +4122,7 @@
       "endLine": 1180,
       "signature": "ExifTag exif_tag_from_name (const char *name)",
       "callees": [],
-      "externalCalls": [
-        "strcmp"
-      ],
+      "externalCalls": ["strcmp"],
       "sinks": [],
       "readsInput": [],
       "callers": [],
@@ -4618,15 +4135,11 @@
       "startLine": 1191,
       "endLine": 1210,
       "signature": "static inline ExifSupportLevel get_support_level_in_ifd (ExifTag tag, ExifIfd ifd, ExifDataType t)",
-      "callees": [
-        "libexif/exif-tag.c:exif_tag_table_first:1010"
-      ],
+      "callees": ["libexif/exif-tag.c:exif_tag_table_first:1010"],
       "externalCalls": [],
       "sinks": [],
       "readsInput": [],
-      "callers": [
-        "libexif/exif-tag.c:exif_tag_get_support_level_in_ifd:1255"
-      ],
+      "callers": ["libexif/exif-tag.c:exif_tag_get_support_level_in_ifd:1255"],
       "isEntryPoint": false
     },
     {
@@ -4636,15 +4149,11 @@
       "startLine": 1221,
       "endLine": 1253,
       "signature": "static inline ExifSupportLevel get_support_level_any_type (ExifTag tag, ExifIfd ifd)",
-      "callees": [
-        "libexif/exif-tag.c:exif_tag_table_first:1010"
-      ],
+      "callees": ["libexif/exif-tag.c:exif_tag_table_first:1010"],
       "externalCalls": [],
       "sinks": [],
       "readsInput": [],
-      "callers": [
-        "libexif/exif-tag.c:exif_tag_get_support_level_in_ifd:1255"
-      ],
+      "callers": ["libexif/exif-tag.c:exif_tag_get_support_level_in_ifd:1255"],
       "isEntryPoint": false
     },
     {
@@ -4732,9 +4241,7 @@
       "startLine": 101,
       "endLine": 105,
       "signature": "ExifShort exif_get_short (const unsigned char *buf, ExifByteOrder order)",
-      "callees": [
-        "libexif/exif-utils.c:exif_get_sshort:86"
-      ],
+      "callees": ["libexif/exif-utils.c:exif_get_sshort:86"],
       "externalCalls": [],
       "sinks": [],
       "readsInput": [],
@@ -4785,9 +4292,7 @@
       "startLine": 123,
       "endLine": 127,
       "signature": "void exif_set_short (unsigned char *b, ExifByteOrder order, ExifShort value)",
-      "callees": [
-        "libexif/exif-utils.c:exif_set_sshort:107"
-      ],
+      "callees": ["libexif/exif-utils.c:exif_set_sshort:107"],
       "externalCalls": [],
       "sinks": [],
       "readsInput": [],
@@ -4855,9 +4360,7 @@
       "startLine": 164,
       "endLine": 168,
       "signature": "ExifLong exif_get_long (const unsigned char *buf, ExifByteOrder order)",
-      "callees": [
-        "libexif/exif-utils.c:exif_get_slong:129"
-      ],
+      "callees": ["libexif/exif-utils.c:exif_get_slong:129"],
       "externalCalls": [],
       "sinks": [],
       "readsInput": [],
@@ -4888,9 +4391,7 @@
       "startLine": 170,
       "endLine": 174,
       "signature": "void exif_set_long (unsigned char *b, ExifByteOrder order, ExifLong value)",
-      "callees": [
-        "libexif/exif-utils.c:exif_set_slong:144"
-      ],
+      "callees": ["libexif/exif-utils.c:exif_set_slong:144"],
       "externalCalls": [],
       "sinks": [],
       "readsInput": [],
@@ -4914,9 +4415,7 @@
       "startLine": 176,
       "endLine": 185,
       "signature": "ExifSRational exif_get_srational (const unsigned char *buf, ExifByteOrder order)",
-      "callees": [
-        "libexif/exif-utils.c:exif_get_slong:129"
-      ],
+      "callees": ["libexif/exif-utils.c:exif_get_slong:129"],
       "externalCalls": [],
       "sinks": [],
       "readsInput": [],
@@ -4937,9 +4436,7 @@
       "startLine": 187,
       "endLine": 196,
       "signature": "ExifRational exif_get_rational (const unsigned char *buf, ExifByteOrder order)",
-      "callees": [
-        "libexif/exif-utils.c:exif_get_long:164"
-      ],
+      "callees": ["libexif/exif-utils.c:exif_get_long:164"],
       "externalCalls": [],
       "sinks": [],
       "readsInput": [],
@@ -4960,9 +4457,7 @@
       "startLine": 198,
       "endLine": 205,
       "signature": "void exif_set_rational (unsigned char *buf, ExifByteOrder order, ExifRational value)",
-      "callees": [
-        "libexif/exif-utils.c:exif_set_long:170"
-      ],
+      "callees": ["libexif/exif-utils.c:exif_set_long:170"],
       "externalCalls": [],
       "sinks": [],
       "readsInput": [],
@@ -4980,9 +4475,7 @@
       "startLine": 207,
       "endLine": 214,
       "signature": "void exif_set_srational (unsigned char *buf, ExifByteOrder order, ExifSRational value)",
-      "callees": [
-        "libexif/exif-utils.c:exif_set_slong:144"
-      ],
+      "callees": ["libexif/exif-utils.c:exif_set_slong:144"],
       "externalCalls": [],
       "sinks": [],
       "readsInput": [],
@@ -4999,15 +4492,11 @@
       "startLine": 219,
       "endLine": 257,
       "signature": "void exif_convert_utf16_to_utf8 (char *out, const unsigned char *in, int maxlen)",
-      "callees": [
-        "libexif/exif-utils.c:exif_get_short:101"
-      ],
+      "callees": ["libexif/exif-utils.c:exif_get_short:101"],
       "externalCalls": [],
       "sinks": [],
       "readsInput": [],
-      "callers": [
-        "libexif/exif-entry.c:exif_entry_get_value:845"
-      ],
+      "callers": ["libexif/exif-entry.c:exif_entry_get_value:845"],
       "isEntryPoint": false
     },
     {
@@ -5017,9 +4506,7 @@
       "startLine": 37,
       "endLine": 55,
       "signature": "static void exif_mnote_data_fuji_clear (ExifMnoteDataFuji *n)",
-      "callees": [
-        "libexif/exif-mem.c:exif_mem_free:68"
-      ],
+      "callees": ["libexif/exif-mem.c:exif_mem_free:68"],
       "externalCalls": [],
       "sinks": [],
       "readsInput": [],
@@ -5036,9 +4523,7 @@
       "startLine": 57,
       "endLine": 63,
       "signature": "static void exif_mnote_data_fuji_free (ExifMnoteData *n)",
-      "callees": [
-        "libexif/fuji/exif-mnote-data-fuji.c:exif_mnote_data_fuji_clear:37"
-      ],
+      "callees": ["libexif/fuji/exif-mnote-data-fuji.c:exif_mnote_data_fuji_clear:37"],
       "externalCalls": [],
       "sinks": [],
       "readsInput": [],
@@ -5052,9 +4537,7 @@
       "startLine": 65,
       "endLine": 78,
       "signature": "static char * exif_mnote_data_fuji_get_value (ExifMnoteData *d, unsigned int i, char *val, unsigned int maxlen)",
-      "callees": [
-        "libexif/fuji/mnote-fuji-entry.c:mnote_fuji_entry_get_value:189"
-      ],
+      "callees": ["libexif/fuji/mnote-fuji-entry.c:mnote_fuji_entry_get_value:189"],
       "externalCalls": [],
       "sinks": [],
       "readsInput": [],
@@ -5075,10 +4558,7 @@
         "libexif/exif-utils.c:exif_set_long:170",
         "libexif/exif-utils.c:exif_set_short:123"
       ],
-      "externalCalls": [
-        "memcpy",
-        "memset"
-      ],
+      "externalCalls": ["memcpy", "memset"],
       "sinks": [
         {
           "sink": "memcpy",
@@ -5117,12 +4597,7 @@
         "libexif/fuji/exif-mnote-data-fuji.c:exif_mnote_data_fuji_clear:37",
         "libexif/fuji/mnote-fuji-tag.c:mnote_fuji_tag_get_name:71"
       ],
-      "externalCalls": [
-        "CHECKOVERFLOW",
-        "EXIF_LOG_NO_MEMORY",
-        "memcpy",
-        "memset"
-      ],
+      "externalCalls": ["CHECKOVERFLOW", "EXIF_LOG_NO_MEMORY", "memcpy", "memset"],
       "sinks": [
         {
           "sink": "memcpy",
@@ -5172,9 +4647,7 @@
       "startLine": 283,
       "endLine": 291,
       "signature": "static const char * exif_mnote_data_fuji_get_name (ExifMnoteData *d, unsigned int i)",
-      "callees": [
-        "libexif/fuji/mnote-fuji-tag.c:mnote_fuji_tag_get_name:71"
-      ],
+      "callees": ["libexif/fuji/mnote-fuji-tag.c:mnote_fuji_tag_get_name:71"],
       "externalCalls": [],
       "sinks": [],
       "readsInput": [],
@@ -5188,9 +4661,7 @@
       "startLine": 293,
       "endLine": 301,
       "signature": "static const char * exif_mnote_data_fuji_get_title (ExifMnoteData *d, unsigned int i)",
-      "callees": [
-        "libexif/fuji/mnote-fuji-tag.c:mnote_fuji_tag_get_title:81"
-      ],
+      "callees": ["libexif/fuji/mnote-fuji-tag.c:mnote_fuji_tag_get_title:81"],
       "externalCalls": [],
       "sinks": [],
       "readsInput": [],
@@ -5204,9 +4675,7 @@
       "startLine": 303,
       "endLine": 311,
       "signature": "static const char * exif_mnote_data_fuji_get_description (ExifMnoteData *d, unsigned int i)",
-      "callees": [
-        "libexif/fuji/mnote-fuji-tag.c:mnote_fuji_tag_get_description:92"
-      ],
+      "callees": ["libexif/fuji/mnote-fuji-tag.c:mnote_fuji_tag_get_description:92"],
       "externalCalls": [],
       "sinks": [],
       "readsInput": [],
@@ -5252,14 +4721,10 @@
       "endLine": 344,
       "signature": "int exif_mnote_data_fuji_identify (const ExifData *ed, const ExifEntry *e)",
       "callees": [],
-      "externalCalls": [
-        "memcmp"
-      ],
+      "externalCalls": ["memcmp"],
       "sinks": [],
       "readsInput": [],
-      "callers": [
-        "libexif/exif-data.c:interpret_maker_note:791"
-      ],
+      "callers": ["libexif/exif-data.c:interpret_maker_note:791"],
       "isEntryPoint": false
     },
     {
@@ -5276,9 +4741,7 @@
       "externalCalls": [],
       "sinks": [],
       "readsInput": [],
-      "callers": [
-        "libexif/exif-data.c:interpret_maker_note:791"
-      ],
+      "callers": ["libexif/exif-data.c:interpret_maker_note:791"],
       "isEntryPoint": false
     },
     {
@@ -5296,16 +4759,7 @@
         "libexif/exif-utils.c:exif_get_srational:176",
         "libexif/exif-utils.c:exif_get_sshort:86"
       ],
-      "externalCalls": [
-        "CC",
-        "CF",
-        "MIN",
-        "_",
-        "memcpy",
-        "memset",
-        "snprintf",
-        "strncpy"
-      ],
+      "externalCalls": ["CC", "CF", "MIN", "_", "memcpy", "memset", "snprintf", "strncpy"],
       "sinks": [
         {
           "sink": "memcpy",
@@ -5365,9 +4819,7 @@
         }
       ],
       "readsInput": [],
-      "callers": [
-        "libexif/fuji/exif-mnote-data-fuji.c:exif_mnote_data_fuji_get_value:65"
-      ],
+      "callers": ["libexif/fuji/exif-mnote-data-fuji.c:exif_mnote_data_fuji_get_value:65"],
       "isEntryPoint": false
     },
     {
@@ -5395,15 +4847,10 @@
       "endLine": 90,
       "signature": "const char * mnote_fuji_tag_get_title (MnoteFujiTag t)",
       "callees": [],
-      "externalCalls": [
-        "_",
-        "bindtextdomain"
-      ],
+      "externalCalls": ["_", "bindtextdomain"],
       "sinks": [],
       "readsInput": [],
-      "callers": [
-        "libexif/fuji/exif-mnote-data-fuji.c:exif_mnote_data_fuji_get_title:293"
-      ],
+      "callers": ["libexif/fuji/exif-mnote-data-fuji.c:exif_mnote_data_fuji_get_title:293"],
       "isEntryPoint": false
     },
     {
@@ -5414,15 +4861,10 @@
       "endLine": 105,
       "signature": "const char * mnote_fuji_tag_get_description (MnoteFujiTag t)",
       "callees": [],
-      "externalCalls": [
-        "_",
-        "bindtextdomain"
-      ],
+      "externalCalls": ["_", "bindtextdomain"],
       "sinks": [],
       "readsInput": [],
-      "callers": [
-        "libexif/fuji/exif-mnote-data-fuji.c:exif_mnote_data_fuji_get_description:303"
-      ],
+      "callers": ["libexif/fuji/exif-mnote-data-fuji.c:exif_mnote_data_fuji_get_description:303"],
       "isEntryPoint": false
     },
     {
@@ -5432,9 +4874,7 @@
       "startLine": 45,
       "endLine": 63,
       "signature": "static void exif_mnote_data_olympus_clear (ExifMnoteDataOlympus *n)",
-      "callees": [
-        "libexif/exif-mem.c:exif_mem_free:68"
-      ],
+      "callees": ["libexif/exif-mem.c:exif_mem_free:68"],
       "externalCalls": [],
       "sinks": [],
       "readsInput": [],
@@ -5451,9 +4891,7 @@
       "startLine": 65,
       "endLine": 71,
       "signature": "static void exif_mnote_data_olympus_free (ExifMnoteData *n)",
-      "callees": [
-        "libexif/olympus/exif-mnote-data-olympus.c:exif_mnote_data_olympus_clear:45"
-      ],
+      "callees": ["libexif/olympus/exif-mnote-data-olympus.c:exif_mnote_data_olympus_clear:45"],
       "externalCalls": [],
       "sinks": [],
       "readsInput": [],
@@ -5467,9 +4905,7 @@
       "startLine": 73,
       "endLine": 86,
       "signature": "static char * exif_mnote_data_olympus_get_value (ExifMnoteData *d, unsigned int i, char *val, unsigned int maxlen)",
-      "callees": [
-        "libexif/olympus/mnote-olympus-entry.c:mnote_olympus_entry_get_value:272"
-      ],
+      "callees": ["libexif/olympus/mnote-olympus-entry.c:mnote_olympus_entry_get_value:272"],
       "externalCalls": [],
       "sinks": [],
       "readsInput": [],
@@ -5490,12 +4926,7 @@
         "libexif/exif-utils.c:exif_set_long:170",
         "libexif/exif-utils.c:exif_set_short:123"
       ],
-      "externalCalls": [
-        "EXIF_LOG_NO_MEMORY",
-        "memcpy",
-        "memset",
-        "strcpy"
-      ],
+      "externalCalls": ["EXIF_LOG_NO_MEMORY", "memcpy", "memset", "strcpy"],
       "sinks": [
         {
           "sink": "strcpy",
@@ -5551,13 +4982,7 @@
         "libexif/olympus/exif-mnote-data-olympus.c:exif_mnote_data_olympus_identify_variant:587",
         "libexif/olympus/mnote-olympus-tag.c:mnote_olympus_tag_get_name:196"
       ],
-      "externalCalls": [
-        "CHECKOVERFLOW",
-        "EXIF_LOG_NO_MEMORY",
-        "memcpy",
-        "memset",
-        "strncmp"
-      ],
+      "externalCalls": ["CHECKOVERFLOW", "EXIF_LOG_NO_MEMORY", "memcpy", "memset", "strncmp"],
       "sinks": [
         {
           "sink": "memcpy",
@@ -5607,9 +5032,7 @@
       "startLine": 531,
       "endLine": 539,
       "signature": "static const char * exif_mnote_data_olympus_get_name (ExifMnoteData *d, unsigned int i)",
-      "callees": [
-        "libexif/olympus/mnote-olympus-tag.c:mnote_olympus_tag_get_name:196"
-      ],
+      "callees": ["libexif/olympus/mnote-olympus-tag.c:mnote_olympus_tag_get_name:196"],
       "externalCalls": [],
       "sinks": [],
       "readsInput": [],
@@ -5623,9 +5046,7 @@
       "startLine": 541,
       "endLine": 549,
       "signature": "static const char * exif_mnote_data_olympus_get_title (ExifMnoteData *d, unsigned int i)",
-      "callees": [
-        "libexif/olympus/mnote-olympus-tag.c:mnote_olympus_tag_get_title:206"
-      ],
+      "callees": ["libexif/olympus/mnote-olympus-tag.c:mnote_olympus_tag_get_title:206"],
       "externalCalls": [],
       "sinks": [],
       "readsInput": [],
@@ -5639,9 +5060,7 @@
       "startLine": 551,
       "endLine": 559,
       "signature": "static const char * exif_mnote_data_olympus_get_description (ExifMnoteData *d, unsigned int i)",
-      "callees": [
-        "libexif/olympus/mnote-olympus-tag.c:mnote_olympus_tag_get_description:217"
-      ],
+      "callees": ["libexif/olympus/mnote-olympus-tag.c:mnote_olympus_tag_get_description:217"],
       "externalCalls": [],
       "sinks": [],
       "readsInput": [],
@@ -5687,9 +5106,7 @@
       "endLine": 617,
       "signature": "static enum OlympusVersion exif_mnote_data_olympus_identify_variant (const unsigned char *buf, unsigned int buf_size)",
       "callees": [],
-      "externalCalls": [
-        "memcmp"
-      ],
+      "externalCalls": ["memcmp"],
       "sinks": [],
       "readsInput": [],
       "callers": [
@@ -5709,15 +5126,10 @@
         "libexif/exif-entry.c:exif_entry_get_value:845",
         "libexif/olympus/exif-mnote-data-olympus.c:exif_mnote_data_olympus_identify_variant:587"
       ],
-      "externalCalls": [
-        "exif_data_get_entry",
-        "strncmp"
-      ],
+      "externalCalls": ["exif_data_get_entry", "strncmp"],
       "sinks": [],
       "readsInput": [],
-      "callers": [
-        "libexif/exif-data.c:interpret_maker_note:791"
-      ],
+      "callers": ["libexif/exif-data.c:interpret_maker_note:791"],
       "isEntryPoint": false
     },
     {
@@ -5734,9 +5146,7 @@
       "externalCalls": [],
       "sinks": [],
       "readsInput": [],
-      "callers": [
-        "libexif/exif-data.c:interpret_maker_note:791"
-      ],
+      "callers": ["libexif/exif-data.c:interpret_maker_note:791"],
       "isEntryPoint": false
     },
     {
@@ -6342,9 +5752,7 @@
         }
       ],
       "readsInput": [],
-      "callers": [
-        "libexif/olympus/exif-mnote-data-olympus.c:exif_mnote_data_olympus_get_value:73"
-      ],
+      "callers": ["libexif/olympus/exif-mnote-data-olympus.c:exif_mnote_data_olympus_get_value:73"],
       "isEntryPoint": false
     },
     {
@@ -6372,10 +5780,7 @@
       "endLine": 215,
       "signature": "const char * mnote_olympus_tag_get_title (MnoteOlympusTag t)",
       "callees": [],
-      "externalCalls": [
-        "_",
-        "bindtextdomain"
-      ],
+      "externalCalls": ["_", "bindtextdomain"],
       "sinks": [],
       "readsInput": [],
       "callers": [
@@ -6391,10 +5796,7 @@
       "endLine": 230,
       "signature": "const char * mnote_olympus_tag_get_description (MnoteOlympusTag t)",
       "callees": [],
-      "externalCalls": [
-        "_",
-        "bindtextdomain"
-      ],
+      "externalCalls": ["_", "bindtextdomain"],
       "sinks": [],
       "readsInput": [],
       "callers": [
@@ -6409,9 +5811,7 @@
       "startLine": 33,
       "endLine": 51,
       "signature": "static void exif_mnote_data_pentax_clear (ExifMnoteDataPentax *n)",
-      "callees": [
-        "libexif/exif-mem.c:exif_mem_free:68"
-      ],
+      "callees": ["libexif/exif-mem.c:exif_mem_free:68"],
       "externalCalls": [],
       "sinks": [],
       "readsInput": [],
@@ -6428,9 +5828,7 @@
       "startLine": 53,
       "endLine": 59,
       "signature": "static void exif_mnote_data_pentax_free (ExifMnoteData *n)",
-      "callees": [
-        "libexif/pentax/exif-mnote-data-pentax.c:exif_mnote_data_pentax_clear:33"
-      ],
+      "callees": ["libexif/pentax/exif-mnote-data-pentax.c:exif_mnote_data_pentax_clear:33"],
       "externalCalls": [],
       "sinks": [],
       "readsInput": [],
@@ -6444,9 +5842,7 @@
       "startLine": 61,
       "endLine": 69,
       "signature": "static char * exif_mnote_data_pentax_get_value (ExifMnoteData *d, unsigned int i, char *val, unsigned int maxlen)",
-      "callees": [
-        "libexif/pentax/mnote-pentax-entry.c:mnote_pentax_entry_get_value:307"
-      ],
+      "callees": ["libexif/pentax/mnote-pentax-entry.c:mnote_pentax_entry_get_value:307"],
       "externalCalls": [],
       "sinks": [],
       "readsInput": [],
@@ -6468,12 +5864,7 @@
         "libexif/exif-utils.c:exif_set_long:170",
         "libexif/exif-utils.c:exif_set_short:123"
       ],
-      "externalCalls": [
-        "EXIF_LOG_NO_MEMORY",
-        "memcpy",
-        "memset",
-        "strcpy"
-      ],
+      "externalCalls": ["EXIF_LOG_NO_MEMORY", "memcpy", "memset", "strcpy"],
       "sinks": [
         {
           "sink": "strcpy",
@@ -6528,13 +5919,7 @@
         "libexif/pentax/exif-mnote-data-pentax.c:exif_mnote_data_pentax_clear:33",
         "libexif/pentax/mnote-pentax-tag.c:mnote_pentax_tag_get_name:141"
       ],
-      "externalCalls": [
-        "CHECKOVERFLOW",
-        "EXIF_LOG_NO_MEMORY",
-        "memcmp",
-        "memcpy",
-        "memset"
-      ],
+      "externalCalls": ["CHECKOVERFLOW", "EXIF_LOG_NO_MEMORY", "memcmp", "memcpy", "memset"],
       "sinks": [
         {
           "sink": "memcpy",
@@ -6584,9 +5969,7 @@
       "startLine": 367,
       "endLine": 375,
       "signature": "static const char * exif_mnote_data_pentax_get_name (ExifMnoteData *d, unsigned int n)",
-      "callees": [
-        "libexif/pentax/mnote-pentax-tag.c:mnote_pentax_tag_get_name:141"
-      ],
+      "callees": ["libexif/pentax/mnote-pentax-tag.c:mnote_pentax_tag_get_name:141"],
       "externalCalls": [],
       "sinks": [],
       "readsInput": [],
@@ -6600,9 +5983,7 @@
       "startLine": 377,
       "endLine": 385,
       "signature": "static const char * exif_mnote_data_pentax_get_title (ExifMnoteData *d, unsigned int n)",
-      "callees": [
-        "libexif/pentax/mnote-pentax-tag.c:mnote_pentax_tag_get_title:151"
-      ],
+      "callees": ["libexif/pentax/mnote-pentax-tag.c:mnote_pentax_tag_get_title:151"],
       "externalCalls": [],
       "sinks": [],
       "readsInput": [],
@@ -6616,9 +5997,7 @@
       "startLine": 387,
       "endLine": 395,
       "signature": "static const char * exif_mnote_data_pentax_get_description (ExifMnoteData *d, unsigned int n)",
-      "callees": [
-        "libexif/pentax/mnote-pentax-tag.c:mnote_pentax_tag_get_description:162"
-      ],
+      "callees": ["libexif/pentax/mnote-pentax-tag.c:mnote_pentax_tag_get_description:162"],
       "externalCalls": [],
       "sinks": [],
       "readsInput": [],
@@ -6664,14 +6043,10 @@
       "endLine": 445,
       "signature": "int exif_mnote_data_pentax_identify (const ExifData *ed, const ExifEntry *e)",
       "callees": [],
-      "externalCalls": [
-        "memcmp"
-      ],
+      "externalCalls": ["memcmp"],
       "sinks": [],
       "readsInput": [],
-      "callers": [
-        "libexif/exif-data.c:interpret_maker_note:791"
-      ],
+      "callers": ["libexif/exif-data.c:interpret_maker_note:791"],
       "isEntryPoint": false
     },
     {
@@ -6688,9 +6063,7 @@
       "externalCalls": [],
       "sinks": [],
       "readsInput": [],
-      "callers": [
-        "libexif/exif-data.c:interpret_maker_note:791"
-      ],
+      "callers": ["libexif/exif-data.c:interpret_maker_note:791"],
       "isEntryPoint": false
     },
     {
@@ -6706,17 +6079,7 @@
         "libexif/exif-utils.c:exif_get_slong:129",
         "libexif/exif-utils.c:exif_get_sshort:86"
       ],
-      "externalCalls": [
-        "CC",
-        "CC2",
-        "CF",
-        "MIN",
-        "_",
-        "memset",
-        "snprintf",
-        "strlen",
-        "strncpy"
-      ],
+      "externalCalls": ["CC", "CC2", "CF", "MIN", "_", "memset", "snprintf", "strlen", "strncpy"],
       "sinks": [
         {
           "sink": "snprintf",
@@ -6800,9 +6163,7 @@
         }
       ],
       "readsInput": [],
-      "callers": [
-        "libexif/pentax/exif-mnote-data-pentax.c:exif_mnote_data_pentax_get_value:61"
-      ],
+      "callers": ["libexif/pentax/exif-mnote-data-pentax.c:exif_mnote_data_pentax_get_value:61"],
       "isEntryPoint": false
     },
     {
@@ -6830,15 +6191,10 @@
       "endLine": 160,
       "signature": "const char * mnote_pentax_tag_get_title (MnotePentaxTag t)",
       "callees": [],
-      "externalCalls": [
-        "_",
-        "bindtextdomain"
-      ],
+      "externalCalls": ["_", "bindtextdomain"],
       "sinks": [],
       "readsInput": [],
-      "callers": [
-        "libexif/pentax/exif-mnote-data-pentax.c:exif_mnote_data_pentax_get_title:377"
-      ],
+      "callers": ["libexif/pentax/exif-mnote-data-pentax.c:exif_mnote_data_pentax_get_title:377"],
       "isEntryPoint": false
     },
     {
@@ -6849,10 +6205,7 @@
       "endLine": 175,
       "signature": "const char * mnote_pentax_tag_get_description (MnotePentaxTag t)",
       "callees": [],
-      "externalCalls": [
-        "_",
-        "bindtextdomain"
-      ],
+      "externalCalls": ["_", "bindtextdomain"],
       "sinks": [],
       "readsInput": [],
       "callers": [
@@ -6861,9 +6214,7 @@
       "isEntryPoint": false
     }
   ],
-  "ambiguousNames": [
-    "fix_func"
-  ],
+  "ambiguousNames": ["fix_func"],
   "tools": [],
   "leads": [
     {
@@ -6872,13 +6223,7 @@
       "name": "mnote_olympus_entry_get_value",
       "line": 272,
       "score": 62.5,
-      "cwes": [
-        "CWE-120",
-        "CWE-134",
-        "CWE-170",
-        "CWE-193",
-        "CWE-787"
-      ],
+      "cwes": ["CWE-120", "CWE-134", "CWE-170", "CWE-193", "CWE-787"],
       "sinks": [
         {
           "sink": "memcpy",
@@ -7531,12 +6876,7 @@
       "name": "exif_entry_get_value",
       "line": 845,
       "score": 32.75,
-      "cwes": [
-        "CWE-134",
-        "CWE-170",
-        "CWE-193",
-        "CWE-787"
-      ],
+      "cwes": ["CWE-134", "CWE-170", "CWE-193", "CWE-787"],
       "sinks": [
         {
           "sink": "snprintf",
@@ -8054,10 +7394,7 @@
       "name": "exif_mnote_data_olympus_save",
       "line": 98,
       "score": 14.5,
-      "cwes": [
-        "CWE-120",
-        "CWE-787"
-      ],
+      "cwes": ["CWE-120", "CWE-787"],
       "sinks": [
         {
           "sink": "strcpy",
@@ -8108,10 +7445,7 @@
       "name": "exif_mnote_data_pentax_save",
       "line": 78,
       "score": 14.5,
-      "cwes": [
-        "CWE-120",
-        "CWE-787"
-      ],
+      "cwes": ["CWE-120", "CWE-787"],
       "sinks": [
         {
           "sink": "strcpy",
@@ -8162,11 +7496,7 @@
       "name": "exif_entry_initialize",
       "line": 1458,
       "score": 13,
-      "cwes": [
-        "CWE-120",
-        "CWE-170",
-        "CWE-787"
-      ],
+      "cwes": ["CWE-120", "CWE-170", "CWE-787"],
       "sinks": [
         {
           "sink": "strncpy",
@@ -8225,11 +7555,7 @@
       "name": "mnote_canon_entry_get_value",
       "line": 548,
       "score": 10,
-      "cwes": [
-        "CWE-134",
-        "CWE-170",
-        "CWE-193"
-      ],
+      "cwes": ["CWE-134", "CWE-170", "CWE-193"],
       "sinks": [
         {
           "sink": "strncpy",
@@ -8360,11 +7686,7 @@
       "name": "mnote_fuji_entry_get_value",
       "line": 189,
       "score": 9.5,
-      "cwes": [
-        "CWE-134",
-        "CWE-170",
-        "CWE-787"
-      ],
+      "cwes": ["CWE-134", "CWE-170", "CWE-787"],
       "sinks": [
         {
           "sink": "memcpy",
@@ -8441,10 +7763,7 @@
       "name": "mnote_pentax_entry_get_value",
       "line": 307,
       "score": 7.5,
-      "cwes": [
-        "CWE-134",
-        "CWE-170"
-      ],
+      "cwes": ["CWE-134", "CWE-170"],
       "sinks": [
         {
           "sink": "snprintf",
@@ -8548,9 +7867,7 @@
       "name": "exif_entry_fix",
       "line": 204,
       "score": 6.75,
-      "cwes": [
-        "CWE-787"
-      ],
+      "cwes": ["CWE-787"],
       "sinks": [
         {
           "sink": "memcpy",
@@ -8618,9 +7935,7 @@
       "name": "exif_loader_copy",
       "line": 142,
       "score": 5.2,
-      "cwes": [
-        "CWE-787"
-      ],
+      "cwes": ["CWE-787"],
       "sinks": [
         {
           "sink": "memcpy",
@@ -8631,11 +7946,7 @@
           "args": "eld->buf + eld->bytes_read, buf, len"
         }
       ],
-      "inputPath": [
-        "exif_loader_write_file",
-        "exif_loader_write",
-        "exif_loader_copy"
-      ],
+      "inputPath": ["exif_loader_write_file", "exif_loader_write", "exif_loader_copy"],
       "reasons": [
         "memcpy() at line 156: copy size uses parameter len (len)",
         "reachable from input: exif_loader_write_file -> exif_loader_write -> exif_loader_copy"
@@ -8648,10 +7959,7 @@
       "name": "exif_entry_format_value",
       "line": 450,
       "score": 4.25,
-      "cwes": [
-        "CWE-134",
-        "CWE-170"
-      ],
+      "cwes": ["CWE-134", "CWE-170"],
       "sinks": [
         {
           "sink": "snprintf",
@@ -8692,9 +8000,7 @@
       "name": "exif_mnote_data_apple_load",
       "line": 56,
       "score": 4,
-      "cwes": [
-        "CWE-787"
-      ],
+      "cwes": ["CWE-787"],
       "sinks": [
         {
           "sink": "memcpy",
@@ -8718,9 +8024,7 @@
       "name": "exif_mnote_data_canon_save",
       "line": 121,
       "score": 4,
-      "cwes": [
-        "CWE-787"
-      ],
+      "cwes": ["CWE-787"],
       "sinks": [
         {
           "sink": "memcpy",
@@ -8744,9 +8048,7 @@
       "name": "exif_mnote_data_canon_load",
       "line": 203,
       "score": 4,
-      "cwes": [
-        "CWE-787"
-      ],
+      "cwes": ["CWE-787"],
       "sinks": [
         {
           "sink": "memcpy",
@@ -8770,9 +8072,7 @@
       "name": "exif_content_remove_entry",
       "line": 162,
       "score": 4,
-      "cwes": [
-        "CWE-787"
-      ],
+      "cwes": ["CWE-787"],
       "sinks": [
         {
           "sink": "memmove",
@@ -8795,9 +8095,7 @@
       "name": "exif_data_load_data_entry",
       "line": 163,
       "score": 4,
-      "cwes": [
-        "CWE-787"
-      ],
+      "cwes": ["CWE-787"],
       "sinks": [
         {
           "sink": "memcpy",
@@ -8820,9 +8118,7 @@
       "name": "exif_data_save_data_entry",
       "line": 238,
       "score": 4,
-      "cwes": [
-        "CWE-787"
-      ],
+      "cwes": ["CWE-787"],
       "sinks": [
         {
           "sink": "memcpy",
@@ -8834,9 +8130,7 @@
         }
       ],
       "inputPath": [],
-      "reasons": [
-        "memcpy() at line 316: copy size uses parameter e (len = e->size)"
-      ],
+      "reasons": ["memcpy() at line 316: copy size uses parameter e (len = e->size)"],
       "evidence": []
     },
     {
@@ -8845,9 +8139,7 @@
       "name": "exif_data_load_data_thumbnail",
       "line": 324,
       "score": 4,
-      "cwes": [
-        "CWE-787"
-      ],
+      "cwes": ["CWE-787"],
       "sinks": [
         {
           "sink": "memcpy",
@@ -8859,9 +8151,7 @@
         }
       ],
       "inputPath": [],
-      "reasons": [
-        "memcpy() at line 345: copy size uses parameter s (s)"
-      ],
+      "reasons": ["memcpy() at line 345: copy size uses parameter s (s)"],
       "evidence": []
     },
     {
@@ -8870,9 +8160,7 @@
       "name": "exif_data_save_data_content",
       "line": 563,
       "score": 4,
-      "cwes": [
-        "CWE-787"
-      ],
+      "cwes": ["CWE-787"],
       "sinks": [
         {
           "sink": "memcpy",
@@ -8884,9 +8172,7 @@
         }
       ],
       "inputPath": [],
-      "reasons": [
-        "memcpy() at line 735: copy size uses parameter data (data->size)"
-      ],
+      "reasons": ["memcpy() at line 735: copy size uses parameter data (data->size)"],
       "evidence": []
     },
     {
@@ -8895,9 +8181,7 @@
       "name": "exif_entry_initialize_gps",
       "line": 1421,
       "score": 4,
-      "cwes": [
-        "CWE-787"
-      ],
+      "cwes": ["CWE-787"],
       "sinks": [
         {
           "sink": "memcpy",
@@ -8920,9 +8204,7 @@
       "name": "exif_mnote_data_fuji_load",
       "line": 153,
       "score": 4,
-      "cwes": [
-        "CWE-787"
-      ],
+      "cwes": ["CWE-787"],
       "sinks": [
         {
           "sink": "memcpy",
@@ -8946,9 +8228,7 @@
       "name": "exif_mnote_data_olympus_load",
       "line": 236,
       "score": 4,
-      "cwes": [
-        "CWE-787"
-      ],
+      "cwes": ["CWE-787"],
       "sinks": [
         {
           "sink": "memcpy",
@@ -8972,9 +8252,7 @@
       "name": "exif_mnote_data_pentax_load",
       "line": 215,
       "score": 4,
-      "cwes": [
-        "CWE-787"
-      ],
+      "cwes": ["CWE-787"],
       "sinks": [
         {
           "sink": "memcpy",
@@ -8998,9 +8276,7 @@
       "name": "canon_search_table_value",
       "line": 439,
       "score": 3,
-      "cwes": [
-        "CWE-170"
-      ],
+      "cwes": ["CWE-170"],
       "sinks": [
         {
           "sink": "strncpy",
@@ -9012,9 +8288,7 @@
         }
       ],
       "inputPath": [],
-      "reasons": [
-        "strncpy() at line 454: copy size uses parameter maxlen (maxlen)"
-      ],
+      "reasons": ["strncpy() at line 454: copy size uses parameter maxlen (maxlen)"],
       "evidence": []
     },
     {
@@ -9023,9 +8297,7 @@
       "name": "exif_mem_realloc_func",
       "line": 20,
       "score": 3,
-      "cwes": [
-        "CWE-190"
-      ],
+      "cwes": ["CWE-190"],
       "sinks": [
         {
           "sink": "realloc",
@@ -9049,9 +8321,7 @@
       "name": "exif_mem_alloc_func",
       "line": 13,
       "score": 2,
-      "cwes": [
-        "CWE-190"
-      ],
+      "cwes": ["CWE-190"],
       "sinks": [
         {
           "sink": "calloc",
@@ -9075,9 +8345,7 @@
       "name": "exif_mem_free_func",
       "line": 27,
       "score": 2,
-      "cwes": [
-        "CWE-416"
-      ],
+      "cwes": ["CWE-416"],
       "sinks": [
         {
           "sink": "free",
@@ -9101,9 +8369,7 @@
       "name": "exif_mnote_data_free",
       "line": 54,
       "score": 2,
-      "cwes": [
-        "CWE-416"
-      ],
+      "cwes": ["CWE-416"],
       "sinks": [
         {
           "sink": "free",
@@ -9115,9 +8381,7 @@
         }
       ],
       "inputPath": [],
-      "reasons": [
-        "free() at line 61: free() call; later uses of this pointer were not tracked"
-      ],
+      "reasons": ["free() at line 61: free() call; later uses of this pointer were not tracked"],
       "evidence": []
     },
     {
@@ -9126,9 +8390,7 @@
       "name": "exif_mnote_data_fuji_save",
       "line": 80,
       "score": 2,
-      "cwes": [
-        "CWE-787"
-      ],
+      "cwes": ["CWE-787"],
       "sinks": [
         {
           "sink": "memcpy",
@@ -9161,9 +8423,7 @@
       "name": "canon_search_table_bitfield",
       "line": 461,
       "score": 1.88,
-      "cwes": [
-        "CWE-193"
-      ],
+      "cwes": ["CWE-193"],
       "sinks": [
         {
           "sink": "strncat",
@@ -9195,9 +8455,7 @@
       "name": "exif_data_save_data",
       "line": 1017,
       "score": 1.5,
-      "cwes": [
-        "CWE-787"
-      ],
+      "cwes": ["CWE-787"],
       "sinks": [
         {
           "sink": "memcpy",
@@ -9239,9 +8497,7 @@
       "name": "exif_loader_write",
       "line": 162,
       "score": 1.3,
-      "cwes": [
-        "CWE-787"
-      ],
+      "cwes": ["CWE-787"],
       "sinks": [
         {
           "sink": "memcpy",
@@ -9252,10 +8508,7 @@
           "args": "&eld->b[eld->b_len], buf, i"
         }
       ],
-      "inputPath": [
-        "exif_loader_write_file",
-        "exif_loader_write"
-      ],
+      "inputPath": ["exif_loader_write_file", "exif_loader_write"],
       "reasons": [
         "memcpy() at line 208: copy size is a constant (i = 0), not input",
         "reachable from input: exif_loader_write_file -> exif_loader_write"
