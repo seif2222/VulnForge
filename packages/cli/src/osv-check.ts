@@ -1,3 +1,4 @@
+import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { basename, resolve } from 'node:path';
 
@@ -152,7 +153,76 @@ export function projectNames(root: string, extra: readonly string[] = []): reado
   return [...names];
 }
 
+function git(root: string, args: readonly string[]): boolean | string | null {
+  try {
+    return execFileSync('git', ['-C', root, ...args], {
+      encoding: 'utf8',
+      stdio: ['ignore', 'pipe', 'ignore'],
+    }).trim();
+  } catch {
+    return null;
+  }
+}
+
+/** The commit a scanned checkout is at, or null when it is not a git checkout. */
+export function gitHead(root: string): string | null {
+  const head = git(root, ['rev-parse', 'HEAD']);
+  return typeof head === 'string' && /^[0-9a-f]{40}$/.test(head) ? head : null;
+}
+
+function isAncestor(root: string, commit: string, head: string): boolean | null {
+  if (!/^[0-9a-f]{7,40}$/.test(commit)) return null;
+  try {
+    execFileSync('git', ['-C', root, 'merge-base', '--is-ancestor', commit, head], {
+      stdio: 'ignore',
+    });
+    return true;
+  } catch (error) {
+    const status = (error as { status?: number }).status;
+    return status === 1 ? false : null;
+  }
+}
+
+/**
+ * Whether the checkout at `head` lies inside the advisory's GIT range. The range is
+ * introduced-and-not-yet-fixed: the introducing commit must be an ancestor of the checkout and no
+ * fixing commit may be. null means it could not be decided (no git range, or a commit this clone
+ * does not hold), and the caller keeps the advisory rather than dropping it on a guess.
+ */
+export function affectsCheckout(
+  vulnerability: OsvVulnerability,
+  root: string,
+  head: string | null,
+): boolean | null {
+  if (head === null) return null;
+  let sawRange = false;
+  for (const affected of vulnerability.affected ?? []) {
+    for (const range of affected.ranges ?? []) {
+      if (range.type !== 'GIT') continue;
+      sawRange = true;
+      let introduced: boolean | null = false;
+      let fixed: boolean | null = false;
+      for (const event of range.events ?? []) {
+        const e = event as { introduced?: string; fixed?: string };
+        if (e.introduced !== undefined) {
+          introduced = e.introduced === '0' ? true : isAncestor(root, e.introduced, head);
+        }
+        if (e.fixed !== undefined) {
+          const f = isAncestor(root, e.fixed, head);
+          if (f === null) fixed = null;
+          else if (f) fixed = fixed === null ? null : true;
+        }
+      }
+      if (introduced === null || fixed === null) return null;
+      if (introduced && !fixed) return true;
+    }
+  }
+  return sawRange ? false : null;
+}
+
 export interface OsvCheckOptions {
+  /** The scanned folder; when it is a git checkout, advisories outside its commit are not matched. */
+  readonly root?: string;
   readonly names: readonly string[];
   readonly ecosystem?: string;
   readonly http?: OsvHttp;
@@ -197,6 +267,7 @@ export async function checkFindingsAgainstOsv(
     };
   }
 
+  const head = options.root === undefined ? null : gitHead(options.root);
   const queried: { ecosystem: string; name: string; advisories: number }[] = [];
   const advisories = new Map<string, AuditOsvAdvisory>();
   const texts: AdvisoryText[] = [];
@@ -208,7 +279,16 @@ export async function checkFindingsAgainstOsv(
         const id = vuln.id;
         if (id === undefined || id === '' || advisories.has(id)) continue;
         const functions = advisoryFunctionNames(vuln);
-        advisories.set(id, { id, summary: vuln.summary ?? '', url: osvUrl(id), functions });
+        const inRange =
+          options.root === undefined ? null : affectsCheckout(vuln, options.root, head);
+        advisories.set(id, {
+          id,
+          summary: vuln.summary ?? '',
+          url: osvUrl(id),
+          functions,
+          inRange,
+        });
+        if (inRange === false) continue;
         texts.push({
           id,
           functions,

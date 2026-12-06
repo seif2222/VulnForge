@@ -131,6 +131,7 @@ async function runAuditForDashboard(options: {
       ...(forgeScores === undefined ? {} : { forgeScores }),
       osvCheck: (findings) =>
         checkFindingsAgainstOsv(findings, {
+          root: options.root,
           names: projectNames(options.root),
           signal: options.signal,
         }),
