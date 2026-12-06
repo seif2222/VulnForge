@@ -195,3 +195,25 @@ describe('imported Forge scores', () => {
     expect(renderAuditMarkdown(report)).toContain('scores imported from a file');
   });
 });
+
+describe('runAudit languages', () => {
+  it('reads a Python-only project and names what it read and skipped', async () => {
+    const py = mkdtempSync(join(dir, 'py-'));
+    writeFileSync(
+      join(py, 'app.py'),
+      'import pickle, subprocess\ndef load(b):\n    return pickle.loads(b)\ndef run(c):\n    subprocess.call(c, shell=True)\n',
+    );
+    const { report } = await runAudit(py, { workDir: join(dir, 'wpy') });
+    expect(report.languages.read).toEqual([{ language: 'Python', files: 1, functions: 2 }]);
+    expect(report.languages.skipped.map((s) => s.language)).toEqual(['C/C++']);
+    expect(report.pythonLeads.length).toBeGreaterThanOrEqual(2);
+    const md = renderAuditMarkdown(report);
+    expect(md).toContain('Skipped: C/C++');
+    expect(md).toContain('unconfirmed');
+    expect(report.summary.confirmed).toBe(0);
+  });
+  it('says Python was skipped when a C project has none', async () => {
+    const { report } = await runAudit(root, { workDir: join(dir, 'wc') });
+    expect(report.languages.skipped.map((s) => s.language)).toContain('Python');
+  });
+});

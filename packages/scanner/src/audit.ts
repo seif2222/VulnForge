@@ -16,6 +16,7 @@ import {
   type ForgeScoreResult,
   type ScoredLead,
 } from './forge-score.js';
+import { auditPython, type PyLead } from './python.js';
 import { buildProjectIndex, type ProjectIndex } from './project-map.js';
 import { rankLeads, type Lead } from './rank.js';
 
@@ -129,6 +130,17 @@ export interface AuditReport {
   /** null when the run never asked osv.dev. */
   readonly osv: AuditOsv | null;
   readonly findings: readonly AuditFinding[];
+  /** Which languages the audit read and which it could not, so a quiet language is not read as clean. */
+  readonly languages: {
+    readonly read: readonly {
+      readonly language: string;
+      readonly files: number;
+      readonly functions: number;
+    }[];
+    readonly skipped: readonly { readonly language: string; readonly reason: string }[];
+  };
+  /** Python leads: places to look. Never fuzzed, never confirmed. */
+  readonly pythonLeads: readonly PyLead[];
   readonly notes: readonly string[];
 }
 
@@ -316,6 +328,36 @@ export async function runAudit(
     };
   });
 
+  const py = auditPython(root, options.includeTests === true);
+  const languages: AuditReport['languages'] = {
+    read: [
+      ...(index.map.files.length > 0
+        ? [
+            {
+              language: 'C/C++',
+              files: index.map.files.length,
+              functions: index.map.functions.length,
+            },
+          ]
+        : []),
+      ...(py.files.length > 0
+        ? [{ language: 'Python', files: py.files.length, functions: py.functions.length }]
+        : []),
+    ],
+    skipped: [
+      ...(index.map.files.length === 0
+        ? [{ language: 'C/C++', reason: 'no C/C++ files under this path' }]
+        : []),
+      ...(py.files.length === 0
+        ? [{ language: 'Python', reason: py.skipped ?? 'no Python files under this path' }]
+        : []),
+    ],
+  };
+  if (py.files.length > 0)
+    notes.push(
+      `Python was read by pattern rules only (${py.leads.length} leads). Nothing in Python is fuzzed or confirmed, so a lead is a place to look and an empty list is not proof of safety.`,
+    );
+
   const edges = index.map.functions.reduce((a, f) => a + f.callees.length, 0);
 
   let osv: AuditOsv | null = null;
@@ -378,6 +420,8 @@ export async function runAudit(
             : { status: forge.status, modelId: forge.modelId, source: 'endpoint' },
       osv,
       findings: labelled,
+      languages,
+      pythonLeads: py.leads,
       notes,
     },
   };
@@ -443,6 +487,19 @@ export function renderAuditMarkdown(report: AuditReport): string {
     byStatus('unchecked'),
   );
 
+  lines.push('## Languages', '');
+  for (const l of report.languages.read)
+    lines.push(`- Read: ${l.language}, ${l.files} files, ${l.functions} functions`);
+  for (const l of report.languages.skipped) lines.push(`- Skipped: ${l.language} (${l.reason})`);
+  lines.push('');
+  if (report.pythonLeads.length > 0) {
+    lines.push(`## Python leads (${report.pythonLeads.length}, unconfirmed)`, '');
+    for (const l of report.pythonLeads)
+      lines.push(
+        `- ${l.file}:${l.line} ${l.rule} (${l.cwe})${l.functionName === null ? '' : ` in ${l.functionName}()`}: ${l.why}`,
+      );
+    lines.push('');
+  }
   lines.push('## Notes', '');
   for (const n of report.notes) lines.push(`- ${n}`);
   lines.push('');

@@ -4,6 +4,7 @@ import { join, relative, sep } from 'node:path';
 import { extractFunctions, type FunctionDef } from './extract.js';
 import { findIndexReads } from './index-read.js';
 import { findLoopExitReads } from './loop-exit-read.js';
+import { pythonFiles } from './python.js';
 import { formatIsLiteral, readSize } from './sink-evidence.js';
 import { INPUT_SOURCES, SINK_BY_NAME } from './sinks.js';
 
@@ -255,6 +256,9 @@ export function projectProblem(root: string, index: ProjectIndex): string | null
   if (!statSync(root).isDirectory()) return `the path is a file, not a project folder: ${root}`;
   const unreadable = index.map.skipped.find((s) => s.reason === 'cannot read directory');
   if (index.map.files.length === 0) {
+    // A Python tree is not an empty tree: the Python audit reads it, so this is
+    // something to work with, just not something the C path can map.
+    if (pythonFiles(root).length > 0) return null;
     return unreadable === undefined
       ? `no C/C++ files (.c .h .cc .cpp .cxx .hpp) found under ${root}. Test and example folders are skipped; add --include-tests to read them.`
       : `could not read the folder ${root}`;

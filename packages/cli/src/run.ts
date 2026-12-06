@@ -197,8 +197,15 @@ async function runAnalyze(flags: AnalyzeFlags, io: CliIo, deps: CliDeps): Promis
         io.stderr(`source findings: vulnforge audit ${flags.path}\n`);
         return EXIT_CODES.usage;
       }
+      if (detection.pyFiles > 0) {
+        io.stderr(
+          `no dependency manifest found; this is a Python project (${String(detection.pyFiles)} .py files). The source audit reads it, but leads there are unconfirmed.\n`,
+        );
+        io.stderr(`source findings: vulnforge audit ${flags.path}\n`);
+        return EXIT_CODES.usage;
+      }
       io.stderr(
-        'no dependency manifest found (package.json, package-lock.json or requirements.txt), and no C/C++ sources under this path either\n',
+        'no dependency manifest found (package.json, package-lock.json or requirements.txt), and no C/C++ or Python sources under this path either\n',
       );
       return EXIT_CODES.usage;
     }
