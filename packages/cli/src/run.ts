@@ -409,6 +409,7 @@ export async function runCli(
             parsed.flags.osv && !parsed.flags.offline
               ? (findings) =>
                   checkFindingsAgainstOsv(findings, {
+                    root,
                     names: projectNames(root, parsed.flags.osvNames),
                     ...(deps.http === undefined ? {} : { http: deps.http }),
                     ...(deps.signal === undefined ? {} : { signal: deps.signal }),

@@ -45,6 +45,11 @@ export interface AuditOsvAdvisory {
   readonly url: string;
   /** Function names the advisory names in its summary or crash state. */
   readonly functions: readonly string[];
+  /**
+   * Whether the scanned checkout lies inside the advisory's git range: false when the bug was
+   * fixed before this commit or introduced after it, null when that could not be decided.
+   */
+  readonly inRange?: boolean | null;
 }
 
 /** What the osv.dev check asked and what came back. */
@@ -377,8 +382,20 @@ export async function runAudit(
         `osv.dev could not be checked (${osv.detail ?? 'unknown error'}); findings are unclassified, not Forge-only.`,
       );
     } else if (osv.status === 'checked' && osv.advisories.length > 0) {
+      const outside = osv.advisories.filter((a) => a.inRange === false).length;
+      const undecided = osv.advisories.filter(
+        (a) => a.inRange === null || a.inRange === undefined,
+      ).length;
       notes.push(
-        `osv.dev holds ${osv.advisories.length} advisory(ies) for this project; only an advisory that names a flagged function counts as known.`,
+        `osv.dev holds ${osv.advisories.length} advisory(ies) for this project; only an advisory that names a flagged function counts as known.${
+          outside > 0
+            ? ` ${outside} were fixed before, or introduced after, the scanned commit and were not matched.`
+            : ''
+        }${
+          undecided > 0
+            ? ` ${undecided} could not be placed against the scanned commit (not a git checkout, or no git range), so they were matched without a version check.`
+            : ''
+        }`,
       );
     }
   } else {

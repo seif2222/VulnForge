@@ -1,3 +1,4 @@
+import { execFileSync } from 'node:child_process';
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -7,6 +8,7 @@ import { OsvError, type OsvHttp, type OsvQuery, type OsvVulnerability } from '@v
 
 import {
   advisoryFunctionNames,
+  affectsCheckout,
   checkFindingsAgainstOsv,
   gitRemoteName,
   matchFinding,
@@ -191,5 +193,38 @@ describe('osvUrl and skippedOsvCheck', () => {
       queried: [],
       advisories: [],
     });
+  });
+});
+
+describe('affectsCheckout', () => {
+  const sh = (cwd: string, ...a: string[]): string =>
+    execFileSync('git', ['-C', cwd, '-c', 'user.email=t@t', '-c', 'user.name=t', ...a], {
+      encoding: 'utf8',
+    }).trim();
+  it('is true between introduced and fixed, false after the fix and before the intro', () => {
+    const repo = mkdtempSync(join(tmpdir(), 'vf-git-'));
+    try {
+      sh(repo, 'init', '-q');
+      const commit = (n: string): string => {
+        writeFileSync(join(repo, 'f'), n);
+        sh(repo, 'add', '.');
+        sh(repo, 'commit', '-qm', n);
+        return sh(repo, 'rev-parse', 'HEAD');
+      };
+      const c1 = commit('1');
+      const c2 = commit('2');
+      const c3 = commit('3');
+      const vuln = {
+        id: 'X',
+        affected: [{ ranges: [{ type: 'GIT', events: [{ introduced: c2 }, { fixed: c3 }] }] }],
+      };
+      expect(affectsCheckout(vuln, repo, c1)).toBe(false);
+      expect(affectsCheckout(vuln, repo, c2)).toBe(true);
+      expect(affectsCheckout(vuln, repo, c3)).toBe(false);
+      expect(affectsCheckout(vuln, repo, null)).toBeNull();
+      expect(affectsCheckout({ id: 'Y' }, repo, c2)).toBeNull();
+    } finally {
+      rmSync(repo, { recursive: true, force: true });
+    }
   });
 });
