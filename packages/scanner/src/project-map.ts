@@ -264,6 +264,7 @@ export function projectProblem(root: string, index: ProjectIndex): string | null
       : `could not read the folder ${root}`;
   }
   if (index.map.functions.length === 0) {
+    if (pythonFiles(root).length > 0) return null;
     return `found ${index.map.files.length} C/C++ file(s) under ${root} but no function definitions in them`;
   }
   return null;
