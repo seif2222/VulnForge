@@ -1,8 +1,9 @@
 # Scores the libexif functions with the Forge v2 adapter on a Windows laptop (NVIDIA GPU, 4-bit).
 # Writes forge-scores.json next to this script. Nothing is sent anywhere.
-# Usage (PowerShell):  .\forge-libexif.ps1            (GPU, 4-bit)
+# Usage (PowerShell):  .\forge-libexif.ps1            (GPU, 4-bit, libexif)
+#                      .\forge-libexif.ps1 -Project md4c
 #                      .\forge-libexif.ps1 -Cpu       (no GPU: scores 40 functions only, slow)
-param([switch]$Cpu)
+param([switch]$Cpu, [ValidateSet('libexif', 'md4c')][string]$Project = 'libexif')
 $ErrorActionPreference = 'Stop'
 $work = Join-Path $PSScriptRoot 'forge-run'  # the folder the script is run from
 New-Item -ItemType Directory -Force $work | Out-Null
@@ -30,10 +31,14 @@ else      { & $p -m pip install -q torch --index-url https://download.pytorch.or
 # 3. Code: the scorer, and libexif at the vulnerable commit (no line-ending conversion)
 if (-not (Test-Path VulnForge)) { git clone -q https://github.com/seif2222/VulnForge.git }
 git -C VulnForge pull -q
-if (-not (Test-Path libexif)) { git -c core.autocrlf=false clone -q https://github.com/libexif/libexif.git }
-git -C libexif -c advice.detachedHead=false checkout -q d0ebd6eac1f67c9a7b970179c0a88ea2b229c300
-$head = git -C libexif rev-parse HEAD
-if ($head -ne 'd0ebd6eac1f67c9a7b970179c0a88ea2b229c300') { throw "libexif is at $head, expected d0ebd6e" }
+$cfg = @{
+  libexif = @{ url = 'https://github.com/libexif/libexif.git'; sha = 'd0ebd6eac1f67c9a7b970179c0a88ea2b229c300'; map = 'datasets\forge-libexif\libexif-d0ebd6e-map.json'; limit = 255; out = 'forge-scores.json' }
+  md4c    = @{ url = 'https://github.com/mity/md4c.git'; sha = 'f9e5eb232b95b737373ae706648cb75bd259ed1a'; map = 'datasets\forge-md4c\md4c-f9e5eb2-map.json'; limit = 200; out = 'forge-scores-md4c.json' }
+}[$Project]
+if (-not (Test-Path $Project)) { git -c core.autocrlf=false clone -q $cfg.url $Project }
+git -C $Project -c advice.detachedHead=false checkout -q $cfg.sha
+$head = git -C $Project rev-parse HEAD
+if ($head -ne $cfg.sha) { throw "$Project is at $head, expected $($cfg.sha)" }
 
 # 4. The v2 adapter from Drive (two files: config + weights)
 New-Item -ItemType Directory -Force adapter | Out-Null
@@ -42,10 +47,10 @@ New-Item -ItemType Directory -Force adapter | Out-Null
 
 # 5. Score. The adapter fingerprint must be de152648...e0b10 (it is printed in the output file).
 $device = if ($Cpu) { 'cpu' } else { 'cuda' }
-$limit  = if ($Cpu) { 40 } else { 255 }
+$limit  = if ($Cpu) { 40 } else { $cfg.limit }
 Set-Location (Join-Path $work 'VulnForge\scripts')
-& $p forge_score_functions.py --project (Join-Path $work 'libexif') `
-  --map (Join-Path $work 'VulnForge\datasets\forge-libexif\libexif-d0ebd6e-map.json') `
-  --adapter (Join-Path $work 'adapter') --out (Join-Path $PSScriptRoot 'forge-scores.json') `
+& $p forge_score_functions.py --project (Join-Path $work $Project) `
+  --map (Join-Path $work (Join-Path 'VulnForge' $cfg.map)) `
+  --adapter (Join-Path $work 'adapter') --out (Join-Path $PSScriptRoot $cfg.out) `
   --device $device --limit $limit
-Write-Host "Done. Send forge-scores.json"
+Write-Host "Done. Send $($cfg.out)"

@@ -1,0 +1,4782 @@
+{
+  "schema": "vulnforge.project-map/1",
+  "root": "/tmp/cand/md4c",
+  "files": [
+    "md2html/cmdline.c",
+    "md2html/cmdline.h",
+    "md2html/md2html.c",
+    "src/entity.c",
+    "src/entity.h",
+    "src/md4c-html.c",
+    "src/md4c-html.h",
+    "src/md4c.c",
+    "src/md4c.h"
+  ],
+  "skipped": [],
+  "functions": [
+    {
+      "id": "md2html/cmdline.c:cmdline_handle_short_opt_group:41",
+      "name": "cmdline_handle_short_opt_group",
+      "file": "md2html/cmdline.c",
+      "startLine": 41,
+      "endLine": 73,
+      "signature": "static int cmdline_handle_short_opt_group(const CMDLINE_OPTION* options, const char* arggroup, int (*callback)(int /*optval*/, const char* /*arg*/, void* /*userdata*/), void* userdata)",
+      "callees": [],
+      "externalCalls": ["callback"],
+      "sinks": [],
+      "readsInput": [],
+      "callers": ["md2html/cmdline.c:cmdline_read:75"],
+      "isEntryPoint": false
+    },
+    {
+      "id": "md2html/cmdline.c:cmdline_read:75",
+      "name": "cmdline_read",
+      "file": "md2html/cmdline.c",
+      "startLine": 75,
+      "endLine": 204,
+      "signature": "int cmdline_read(const CMDLINE_OPTION* options, int argc, char** argv, int (*callback)(int /*optval*/, const char* /*arg*/, void* /*userdata*/), void* userdata)",
+      "callees": ["md2html/cmdline.c:cmdline_handle_short_opt_group:41"],
+      "externalCalls": ["callback", "snprintf", "strchr", "strcmp", "strlen", "strncmp", "strncpy"],
+      "sinks": [
+        {
+          "sink": "strncpy",
+          "cwe": "CWE-170",
+          "line": 187,
+          "why": "copy size is computed locally (len = CMDLINE_AUXBUF_SIZE); the audit did not trace where it comes from",
+          "weight": 3,
+          "args": "auxbuf, badoptname, len"
+        }
+      ],
+      "readsInput": [],
+      "callers": ["md2html/md2html.c:main:434"],
+      "isEntryPoint": false
+    },
+    {
+      "id": "md2html/md2html.c:membuf_init:68",
+      "name": "membuf_init",
+      "file": "md2html/md2html.c",
+      "startLine": 68,
+      "endLine": 78,
+      "signature": "static void membuf_init(struct membuffer* buf, MD_SIZE new_asize)",
+      "callees": [],
+      "externalCalls": ["exit", "fprintf", "malloc"],
+      "sinks": [
+        {
+          "sink": "malloc",
+          "cwe": "CWE-190",
+          "line": 73,
+          "why": "allocation size uses parameter buf (buf->asize)",
+          "weight": 2,
+          "args": "buf->asize"
+        }
+      ],
+      "readsInput": [],
+      "callers": ["md2html/md2html.c:process_file:126"],
+      "isEntryPoint": false
+    },
+    {
+      "id": "md2html/md2html.c:membuf_fini:80",
+      "name": "membuf_fini",
+      "file": "md2html/md2html.c",
+      "startLine": 80,
+      "endLine": 85,
+      "signature": "static void membuf_fini(struct membuffer* buf)",
+      "callees": [],
+      "externalCalls": ["free"],
+      "sinks": [
+        {
+          "sink": "free",
+          "cwe": "CWE-416",
+          "line": 84,
+          "why": "free() call; later uses of this pointer were not tracked",
+          "weight": 2,
+          "args": "buf->data"
+        }
+      ],
+      "readsInput": [],
+      "callers": ["md2html/md2html.c:process_file:126"],
+      "isEntryPoint": false
+    },
+    {
+      "id": "md2html/md2html.c:membuf_grow:87",
+      "name": "membuf_grow",
+      "file": "md2html/md2html.c",
+      "startLine": 87,
+      "endLine": 96,
+      "signature": "static void membuf_grow(struct membuffer* buf, size_t new_asize)",
+      "callees": [],
+      "externalCalls": ["exit", "fprintf", "realloc"],
+      "sinks": [
+        {
+          "sink": "realloc",
+          "cwe": "CWE-190",
+          "line": 90,
+          "why": "allocation size uses parameter new_asize (new_asize)",
+          "weight": 3,
+          "args": "buf->data, new_asize"
+        }
+      ],
+      "readsInput": [],
+      "callers": ["md2html/md2html.c:membuf_append:98", "md2html/md2html.c:process_file:126"],
+      "isEntryPoint": false
+    },
+    {
+      "id": "md2html/md2html.c:membuf_append:98",
+      "name": "membuf_append",
+      "file": "md2html/md2html.c",
+      "startLine": 98,
+      "endLine": 113,
+      "signature": "static void membuf_append(struct membuffer* buf, const char* data, MD_SIZE size)",
+      "callees": ["md2html/md2html.c:membuf_grow:87"],
+      "externalCalls": ["exit", "fprintf", "memcpy"],
+      "sinks": [
+        {
+          "sink": "memcpy",
+          "cwe": "CWE-787",
+          "line": 111,
+          "why": "copy size uses parameter size (size)",
+          "weight": 4,
+          "args": "buf->data + buf->size, data, size"
+        }
+      ],
+      "readsInput": [],
+      "callers": ["md2html/md2html.c:process_output:120"],
+      "isEntryPoint": false
+    },
+    {
+      "id": "md2html/md2html.c:process_output:120",
+      "name": "process_output",
+      "file": "md2html/md2html.c",
+      "startLine": 120,
+      "endLine": 124,
+      "signature": "static void process_output(const MD_CHAR* text, MD_SIZE size, void* userdata)",
+      "callees": ["md2html/md2html.c:membuf_append:98"],
+      "externalCalls": [],
+      "sinks": [],
+      "readsInput": [],
+      "callers": ["src/md4c-html.c:render_verbatim:71"],
+      "isEntryPoint": false
+    },
+    {
+      "id": "md2html/md2html.c:process_file:126",
+      "name": "process_file",
+      "file": "md2html/md2html.c",
+      "startLine": 126,
+      "endLine": 236,
+      "signature": "static int process_file(const char* in_path, FILE* in, FILE* out)",
+      "callees": [
+        "md2html/md2html.c:membuf_fini:80",
+        "md2html/md2html.c:membuf_grow:87",
+        "md2html/md2html.c:membuf_init:68",
+        "src/md4c-html.c:md_html:617"
+      ],
+      "externalCalls": ["clock", "fprintf", "fread", "fwrite", "memmove"],
+      "sinks": [
+        {
+          "sink": "memmove",
+          "cwe": "CWE-787",
+          "line": 169,
+          "why": "copy size is computed locally (buf_in.size - 2 * sizeof(unsigned)); the audit did not trace where it comes from",
+          "weight": 4,
+          "args": "buf_in.data, buf_in.data + 2 * sizeof(unsigned), buf_in.size - 2 * sizeof(unsigned)"
+        }
+      ],
+      "readsInput": ["fread"],
+      "callers": ["md2html/md2html.c:main:434"],
+      "isEntryPoint": false
+    },
+    {
+      "id": "md2html/md2html.c:usage:288",
+      "name": "usage",
+      "file": "md2html/md2html.c",
+      "startLine": 288,
+      "endLine": 357,
+      "signature": "static void usage(void)",
+      "callees": [],
+      "externalCalls": ["printf"],
+      "sinks": [],
+      "readsInput": [],
+      "callers": ["md2html/md2html.c:cmdline_callback:368", "md2html/md2html.c:main:434"],
+      "isEntryPoint": false
+    },
+    {
+      "id": "md2html/md2html.c:version:359",
+      "name": "version",
+      "file": "md2html/md2html.c",
+      "startLine": 359,
+      "endLine": 363,
+      "signature": "static void version(void)",
+      "callees": [],
+      "externalCalls": ["printf"],
+      "sinks": [],
+      "readsInput": [],
+      "callers": ["md2html/md2html.c:cmdline_callback:368"],
+      "isEntryPoint": false
+    },
+    {
+      "id": "md2html/md2html.c:cmdline_callback:368",
+      "name": "cmdline_callback",
+      "file": "md2html/md2html.c",
+      "startLine": 368,
+      "endLine": 432,
+      "signature": "static int cmdline_callback(int opt, char const* value, void* data)",
+      "callees": ["md2html/md2html.c:usage:288", "md2html/md2html.c:version:359"],
+      "externalCalls": ["exit", "fprintf"],
+      "sinks": [],
+      "readsInput": [],
+      "callers": [],
+      "isEntryPoint": true
+    },
+    {
+      "id": "md2html/md2html.c:main:434",
+      "name": "main",
+      "file": "md2html/md2html.c",
+      "startLine": 434,
+      "endLine": 468,
+      "signature": "int main(int argc, char** argv)",
+      "callees": [
+        "md2html/cmdline.c:cmdline_read:75",
+        "md2html/md2html.c:process_file:126",
+        "md2html/md2html.c:usage:288"
+      ],
+      "externalCalls": ["exit", "fclose", "fopen", "fprintf", "strcmp"],
+      "sinks": [],
+      "readsInput": ["argv", "fopen"],
+      "callers": [],
+      "isEntryPoint": true
+    },
+    {
+      "id": "src/entity.c:entity_cmp:2167",
+      "name": "entity_cmp",
+      "file": "src/entity.c",
+      "startLine": 2167,
+      "endLine": 2174,
+      "signature": "static int entity_cmp(const void* p_key, const void* p_entity)",
+      "callees": [],
+      "externalCalls": ["strncmp"],
+      "sinks": [],
+      "readsInput": [],
+      "callers": [],
+      "isEntryPoint": true
+    },
+    {
+      "id": "src/entity.c:entity_lookup:2176",
+      "name": "entity_lookup",
+      "file": "src/entity.c",
+      "startLine": 2176,
+      "endLine": 2186,
+      "signature": "const ENTITY* entity_lookup(const char* name, size_t name_size)",
+      "callees": [],
+      "externalCalls": ["bsearch"],
+      "sinks": [],
+      "readsInput": [],
+      "callers": ["src/md4c-html.c:render_entity:205"],
+      "isEntryPoint": false
+    },
+    {
+      "id": "src/md4c-html.c:render_verbatim:71",
+      "name": "render_verbatim",
+      "file": "src/md4c-html.c",
+      "startLine": 71,
+      "endLine": 75,
+      "signature": "static inline void render_verbatim(MD_HTML* r, const MD_CHAR* text, MD_SIZE size)",
+      "callees": ["md2html/md2html.c:process_output:120"],
+      "externalCalls": [],
+      "sinks": [],
+      "readsInput": [],
+      "callers": [
+        "src/md4c-html.c:render_close_footnote_def_block:410",
+        "src/md4c-html.c:render_entity:205",
+        "src/md4c-html.c:render_html_escaped:83",
+        "src/md4c-html.c:render_open_footnote_def_block:401",
+        "src/md4c-html.c:render_open_footnote_ref_span:391",
+        "src/md4c-html.c:render_url_escaped:119",
+        "src/md4c-html.c:text_callback:580"
+      ],
+      "isEntryPoint": false
+    },
+    {
+      "id": "src/md4c-html.c:render_html_escaped:83",
+      "name": "render_html_escaped",
+      "file": "src/md4c-html.c",
+      "startLine": 83,
+      "endLine": 117,
+      "signature": "static void render_html_escaped(MD_HTML* r, const MD_CHAR* data, MD_SIZE size)",
+      "callees": ["src/md4c-html.c:render_verbatim:71"],
+      "externalCalls": ["NEED_HTML_ESC", "RENDER_VERBATIM"],
+      "sinks": [],
+      "readsInput": [],
+      "callers": ["src/md4c-html.c:text_callback:580"],
+      "isEntryPoint": false
+    },
+    {
+      "id": "src/md4c-html.c:render_url_escaped:119",
+      "name": "render_url_escaped",
+      "file": "src/md4c-html.c",
+      "startLine": 119,
+      "endLine": 154,
+      "signature": "static void render_url_escaped(MD_HTML* r, const MD_CHAR* data, MD_SIZE size)",
+      "callees": ["src/md4c-html.c:render_verbatim:71"],
+      "externalCalls": ["NEED_URL_ESC", "RENDER_VERBATIM"],
+      "sinks": [],
+      "readsInput": [],
+      "callers": [],
+      "isEntryPoint": true
+    },
+    {
+      "id": "src/md4c-html.c:hex_val:156",
+      "name": "hex_val",
+      "file": "src/md4c-html.c",
+      "startLine": 156,
+      "endLine": 165,
+      "signature": "static unsigned hex_val(char ch)",
+      "callees": [],
+      "externalCalls": [],
+      "sinks": [],
+      "readsInput": [],
+      "callers": ["src/md4c-html.c:render_entity:205"],
+      "isEntryPoint": false
+    },
+    {
+      "id": "src/md4c-html.c:render_utf8_codepoint:167",
+      "name": "render_utf8_codepoint",
+      "file": "src/md4c-html.c",
+      "startLine": 167,
+      "endLine": 201,
+      "signature": "static void render_utf8_codepoint(MD_HTML* r, unsigned codepoint, void (*fn_append)(MD_HTML*, const MD_CHAR*, MD_SIZE))",
+      "callees": [],
+      "externalCalls": ["fn_append"],
+      "sinks": [],
+      "readsInput": [],
+      "callers": [
+        "src/md4c-html.c:render_attribute:248",
+        "src/md4c-html.c:render_entity:205",
+        "src/md4c-html.c:text_callback:580"
+      ],
+      "isEntryPoint": false
+    },
+    {
+      "id": "src/md4c-html.c:render_entity:205",
+      "name": "render_entity",
+      "file": "src/md4c-html.c",
+      "startLine": 205,
+      "endLine": 246,
+      "signature": "static void render_entity(MD_HTML* r, const MD_CHAR* text, MD_SIZE size, void (*fn_append)(MD_HTML*, const MD_CHAR*, MD_SIZE))",
+      "callees": [
+        "src/entity.c:entity_lookup:2176",
+        "src/md4c-html.c:hex_val:156",
+        "src/md4c-html.c:render_utf8_codepoint:167",
+        "src/md4c-html.c:render_verbatim:71"
+      ],
+      "externalCalls": ["fn_append"],
+      "sinks": [],
+      "readsInput": [],
+      "callers": ["src/md4c-html.c:render_attribute:248", "src/md4c-html.c:text_callback:580"],
+      "isEntryPoint": false
+    },
+    {
+      "id": "src/md4c-html.c:render_attribute:248",
+      "name": "render_attribute",
+      "file": "src/md4c-html.c",
+      "startLine": 248,
+      "endLine": 266,
+      "signature": "static void render_attribute(MD_HTML* r, const MD_ATTRIBUTE* attr, void (*fn_append)(MD_HTML*, const MD_CHAR*, MD_SIZE))",
+      "callees": ["src/md4c-html.c:render_entity:205", "src/md4c-html.c:render_utf8_codepoint:167"],
+      "externalCalls": ["fn_append"],
+      "sinks": [],
+      "readsInput": [],
+      "callers": [
+        "src/md4c-html.c:render_close_img_span:366",
+        "src/md4c-html.c:render_open_a_span:343",
+        "src/md4c-html.c:render_open_admonition_block:332",
+        "src/md4c-html.c:render_open_code_block:300",
+        "src/md4c-html.c:render_open_img_span:357",
+        "src/md4c-html.c:render_open_wikilink_span:377"
+      ],
+      "isEntryPoint": false
+    },
+    {
+      "id": "src/md4c-html.c:render_open_ol_block:269",
+      "name": "render_open_ol_block",
+      "file": "src/md4c-html.c",
+      "startLine": 269,
+      "endLine": 281,
+      "signature": "static void render_open_ol_block(MD_HTML* r, const MD_BLOCK_OL_DETAIL* det)",
+      "callees": [],
+      "externalCalls": ["RENDER_VERBATIM", "snprintf"],
+      "sinks": [],
+      "readsInput": [],
+      "callers": ["src/md4c-html.c:enter_block_callback:437"],
+      "isEntryPoint": false
+    },
+    {
+      "id": "src/md4c-html.c:render_open_li_block:283",
+      "name": "render_open_li_block",
+      "file": "src/md4c-html.c",
+      "startLine": 283,
+      "endLine": 298,
+      "signature": "static void render_open_li_block(MD_HTML* r, const MD_BLOCK_LI_DETAIL* det)",
+      "callees": [],
+      "externalCalls": ["RENDER_VERBATIM"],
+      "sinks": [],
+      "readsInput": [],
+      "callers": ["src/md4c-html.c:enter_block_callback:437"],
+      "isEntryPoint": false
+    },
+    {
+      "id": "src/md4c-html.c:render_open_code_block:300",
+      "name": "render_open_code_block",
+      "file": "src/md4c-html.c",
+      "startLine": 300,
+      "endLine": 316,
+      "signature": "static void render_open_code_block(MD_HTML* r, const MD_BLOCK_CODE_DETAIL* det)",
+      "callees": ["src/md4c-html.c:render_attribute:248"],
+      "externalCalls": ["RENDER_VERBATIM", "strncmp"],
+      "sinks": [],
+      "readsInput": [],
+      "callers": ["src/md4c-html.c:enter_block_callback:437"],
+      "isEntryPoint": false
+    },
+    {
+      "id": "src/md4c-html.c:render_open_td_block:318",
+      "name": "render_open_td_block",
+      "file": "src/md4c-html.c",
+      "startLine": 318,
+      "endLine": 330,
+      "signature": "static void render_open_td_block(MD_HTML* r, const MD_CHAR* cell_type, const MD_BLOCK_TD_DETAIL* det)",
+      "callees": [],
+      "externalCalls": ["RENDER_VERBATIM"],
+      "sinks": [],
+      "readsInput": [],
+      "callers": ["src/md4c-html.c:enter_block_callback:437"],
+      "isEntryPoint": false
+    },
+    {
+      "id": "src/md4c-html.c:render_open_admonition_block:332",
+      "name": "render_open_admonition_block",
+      "file": "src/md4c-html.c",
+      "startLine": 332,
+      "endLine": 341,
+      "signature": "static void render_open_admonition_block(MD_HTML* r, const MD_BLOCK_ADMONITION_DETAIL* det)",
+      "callees": ["src/md4c-html.c:render_attribute:248"],
+      "externalCalls": ["RENDER_VERBATIM"],
+      "sinks": [],
+      "readsInput": [],
+      "callers": ["src/md4c-html.c:enter_block_callback:437"],
+      "isEntryPoint": false
+    },
+    {
+      "id": "src/md4c-html.c:render_open_a_span:343",
+      "name": "render_open_a_span",
+      "file": "src/md4c-html.c",
+      "startLine": 343,
+      "endLine": 355,
+      "signature": "static void render_open_a_span(MD_HTML* r, const MD_SPAN_A_DETAIL* det)",
+      "callees": ["src/md4c-html.c:render_attribute:248"],
+      "externalCalls": ["RENDER_VERBATIM"],
+      "sinks": [],
+      "readsInput": [],
+      "callers": ["src/md4c-html.c:enter_span_callback:501"],
+      "isEntryPoint": false
+    },
+    {
+      "id": "src/md4c-html.c:render_open_img_span:357",
+      "name": "render_open_img_span",
+      "file": "src/md4c-html.c",
+      "startLine": 357,
+      "endLine": 364,
+      "signature": "static void render_open_img_span(MD_HTML* r, const MD_SPAN_IMG_DETAIL* det)",
+      "callees": ["src/md4c-html.c:render_attribute:248"],
+      "externalCalls": ["RENDER_VERBATIM"],
+      "sinks": [],
+      "readsInput": [],
+      "callers": ["src/md4c-html.c:enter_span_callback:501"],
+      "isEntryPoint": false
+    },
+    {
+      "id": "src/md4c-html.c:render_close_img_span:366",
+      "name": "render_close_img_span",
+      "file": "src/md4c-html.c",
+      "startLine": 366,
+      "endLine": 375,
+      "signature": "static void render_close_img_span(MD_HTML* r, const MD_SPAN_IMG_DETAIL* det)",
+      "callees": ["src/md4c-html.c:render_attribute:248"],
+      "externalCalls": ["RENDER_VERBATIM"],
+      "sinks": [],
+      "readsInput": [],
+      "callers": ["src/md4c-html.c:leave_span_callback:548"],
+      "isEntryPoint": false
+    },
+    {
+      "id": "src/md4c-html.c:render_open_wikilink_span:377",
+      "name": "render_open_wikilink_span",
+      "file": "src/md4c-html.c",
+      "startLine": 377,
+      "endLine": 384,
+      "signature": "static void render_open_wikilink_span(MD_HTML* r, const MD_SPAN_WIKILINK_DETAIL* det)",
+      "callees": ["src/md4c-html.c:render_attribute:248"],
+      "externalCalls": ["RENDER_VERBATIM"],
+      "sinks": [],
+      "readsInput": [],
+      "callers": ["src/md4c-html.c:enter_span_callback:501"],
+      "isEntryPoint": false
+    },
+    {
+      "id": "src/md4c-html.c:render_open_footnote_ref_span:391",
+      "name": "render_open_footnote_ref_span",
+      "file": "src/md4c-html.c",
+      "startLine": 391,
+      "endLine": 399,
+      "signature": "static void render_open_footnote_ref_span(MD_HTML* r, const MD_SPAN_FOOTNOTE_REF_DETAIL* det)",
+      "callees": ["src/md4c-html.c:render_verbatim:71"],
+      "externalCalls": ["snprintf", "strlen"],
+      "sinks": [],
+      "readsInput": [],
+      "callers": ["src/md4c-html.c:enter_span_callback:501"],
+      "isEntryPoint": false
+    },
+    {
+      "id": "src/md4c-html.c:render_open_footnote_def_block:401",
+      "name": "render_open_footnote_def_block",
+      "file": "src/md4c-html.c",
+      "startLine": 401,
+      "endLine": 408,
+      "signature": "static void render_open_footnote_def_block(MD_HTML* r, const MD_BLOCK_FOOTNOTE_DEF_DETAIL* det)",
+      "callees": ["src/md4c-html.c:render_verbatim:71"],
+      "externalCalls": ["snprintf", "strlen"],
+      "sinks": [],
+      "readsInput": [],
+      "callers": ["src/md4c-html.c:enter_block_callback:437"],
+      "isEntryPoint": false
+    },
+    {
+      "id": "src/md4c-html.c:render_close_footnote_def_block:410",
+      "name": "render_close_footnote_def_block",
+      "file": "src/md4c-html.c",
+      "startLine": 410,
+      "endLine": 425,
+      "signature": "static void render_close_footnote_def_block(MD_HTML* r, const MD_BLOCK_FOOTNOTE_DEF_DETAIL* det)",
+      "callees": ["src/md4c-html.c:render_verbatim:71"],
+      "externalCalls": ["RENDER_VERBATIM", "snprintf", "strlen"],
+      "sinks": [],
+      "readsInput": [],
+      "callers": ["src/md4c-html.c:leave_block_callback:469"],
+      "isEntryPoint": false
+    },
+    {
+      "id": "src/md4c-html.c:render_blank_block:427",
+      "name": "render_blank_block",
+      "file": "src/md4c-html.c",
+      "startLine": 427,
+      "endLine": 435,
+      "signature": "static void render_blank_block(MD_HTML* r, const MD_BLOCK_BLANK_DETAIL* det)",
+      "callees": [],
+      "externalCalls": ["RENDER_VERBATIM"],
+      "sinks": [],
+      "readsInput": [],
+      "callers": ["src/md4c-html.c:enter_block_callback:437"],
+      "isEntryPoint": false
+    },
+    {
+      "id": "src/md4c-html.c:enter_block_callback:437",
+      "name": "enter_block_callback",
+      "file": "src/md4c-html.c",
+      "startLine": 437,
+      "endLine": 467,
+      "signature": "static int enter_block_callback(MD_BLOCKTYPE type, void* detail, void* userdata)",
+      "callees": [
+        "src/md4c-html.c:render_blank_block:427",
+        "src/md4c-html.c:render_open_admonition_block:332",
+        "src/md4c-html.c:render_open_code_block:300",
+        "src/md4c-html.c:render_open_footnote_def_block:401",
+        "src/md4c-html.c:render_open_li_block:283",
+        "src/md4c-html.c:render_open_ol_block:269",
+        "src/md4c-html.c:render_open_td_block:318"
+      ],
+      "externalCalls": ["RENDER_VERBATIM"],
+      "sinks": [],
+      "readsInput": [],
+      "callers": [],
+      "isEntryPoint": true
+    },
+    {
+      "id": "src/md4c-html.c:leave_block_callback:469",
+      "name": "leave_block_callback",
+      "file": "src/md4c-html.c",
+      "startLine": 469,
+      "endLine": 499,
+      "signature": "static int leave_block_callback(MD_BLOCKTYPE type, void* detail, void* userdata)",
+      "callees": ["src/md4c-html.c:render_close_footnote_def_block:410"],
+      "externalCalls": ["RENDER_VERBATIM"],
+      "sinks": [],
+      "readsInput": [],
+      "callers": [],
+      "isEntryPoint": true
+    },
+    {
+      "id": "src/md4c-html.c:enter_span_callback:501",
+      "name": "enter_span_callback",
+      "file": "src/md4c-html.c",
+      "startLine": 501,
+      "endLine": 546,
+      "signature": "static int enter_span_callback(MD_SPANTYPE type, void* detail, void* userdata)",
+      "callees": [
+        "src/md4c-html.c:render_open_a_span:343",
+        "src/md4c-html.c:render_open_footnote_ref_span:391",
+        "src/md4c-html.c:render_open_img_span:357",
+        "src/md4c-html.c:render_open_wikilink_span:377"
+      ],
+      "externalCalls": ["RENDER_VERBATIM"],
+      "sinks": [],
+      "readsInput": [],
+      "callers": [],
+      "isEntryPoint": true
+    },
+    {
+      "id": "src/md4c-html.c:leave_span_callback:548",
+      "name": "leave_span_callback",
+      "file": "src/md4c-html.c",
+      "startLine": 548,
+      "endLine": 578,
+      "signature": "static int leave_span_callback(MD_SPANTYPE type, void* detail, void* userdata)",
+      "callees": ["src/md4c-html.c:render_close_img_span:366"],
+      "externalCalls": ["MD_FALLTHROUGH", "RENDER_VERBATIM"],
+      "sinks": [],
+      "readsInput": [],
+      "callers": [],
+      "isEntryPoint": true
+    },
+    {
+      "id": "src/md4c-html.c:text_callback:580",
+      "name": "text_callback",
+      "file": "src/md4c-html.c",
+      "startLine": 580,
+      "endLine": 607,
+      "signature": "static int text_callback(MD_TEXTTYPE type, const MD_CHAR* text, MD_SIZE size, void* userdata)",
+      "callees": [
+        "src/md4c-html.c:render_entity:205",
+        "src/md4c-html.c:render_html_escaped:83",
+        "src/md4c-html.c:render_utf8_codepoint:167",
+        "src/md4c-html.c:render_verbatim:71"
+      ],
+      "externalCalls": ["RENDER_VERBATIM"],
+      "sinks": [],
+      "readsInput": [],
+      "callers": [],
+      "isEntryPoint": true
+    },
+    {
+      "id": "src/md4c-html.c:debug_log_callback:609",
+      "name": "debug_log_callback",
+      "file": "src/md4c-html.c",
+      "startLine": 609,
+      "endLine": 615,
+      "signature": "static void debug_log_callback(const char* msg, void* userdata)",
+      "callees": [],
+      "externalCalls": ["fprintf"],
+      "sinks": [],
+      "readsInput": [],
+      "callers": [],
+      "isEntryPoint": true
+    },
+    {
+      "id": "src/md4c-html.c:md_html:617",
+      "name": "md_html",
+      "file": "src/md4c-html.c",
+      "startLine": 617,
+      "endLine": 658,
+      "signature": "int md_html(const MD_CHAR* input, MD_SIZE input_size, void (*process_output)(const MD_CHAR*, MD_SIZE, void*), void* userdata, unsigned parser_flags, unsigned renderer_flags)",
+      "callees": ["src/md4c.c:md_parse:7418"],
+      "externalCalls": ["ISALNUM", "memcmp", "strchr"],
+      "sinks": [],
+      "readsInput": [],
+      "callers": ["md2html/md2html.c:process_file:126"],
+      "isEntryPoint": false
+    },
+    {
+      "id": "src/md4c.c:md_ascii_case_eq:388",
+      "name": "md_ascii_case_eq",
+      "file": "src/md4c.c",
+      "startLine": 388,
+      "endLine": 404,
+      "signature": "static inline int md_ascii_case_eq(const CHAR* s1, const CHAR* s2, SZ n)",
+      "callees": [],
+      "externalCalls": ["ISLOWER_"],
+      "sinks": [],
+      "readsInput": [],
+      "callers": [
+        "src/md4c.c:md_analyze_line:6678",
+        "src/md4c.c:md_is_html_block_end_condition:6411",
+        "src/md4c.c:md_is_html_block_start_condition:6297"
+      ],
+      "isEntryPoint": false
+    },
+    {
+      "id": "src/md4c.c:md_ascii_eq:406",
+      "name": "md_ascii_eq",
+      "file": "src/md4c.c",
+      "startLine": 406,
+      "endLine": 410,
+      "signature": "static inline int md_ascii_eq(const CHAR* s1, const CHAR* s2, SZ n)",
+      "callees": [],
+      "externalCalls": ["memcmp"],
+      "sinks": [],
+      "readsInput": [],
+      "callers": [
+        "src/md4c.c:md_analyze_permissive_autolink:4458",
+        "src/md4c.c:md_collect_marks:3267",
+        "src/md4c.c:md_is_html_block_start_condition:6297",
+        "src/md4c.c:md_scan_for_html_closer:1230"
+      ],
+      "isEntryPoint": false
+    },
+    {
+      "id": "src/md4c.c:md_text_with_null_replacement:412",
+      "name": "md_text_with_null_replacement",
+      "file": "src/md4c.c",
+      "startLine": 412,
+      "endLine": 440,
+      "signature": "static int md_text_with_null_replacement(MD_CTX* ctx, MD_TEXTTYPE type, const CHAR* str, SZ size)",
+      "callees": [],
+      "externalCalls": ["_T", "text"],
+      "sinks": [],
+      "readsInput": [],
+      "callers": [],
+      "isEntryPoint": true
+    },
+    {
+      "id": "src/md4c.c:md_lookup_line:531",
+      "name": "md_lookup_line",
+      "file": "src/md4c.c",
+      "startLine": 531,
+      "endLine": 561,
+      "signature": "static const MD_LINE* md_lookup_line(OFF off, const MD_LINE* lines, MD_SIZE n_lines, MD_SIZE* p_line_index)",
+      "callees": [],
+      "externalCalls": [],
+      "sinks": [],
+      "readsInput": [],
+      "callers": [
+        "src/md4c.c:md_collect_marks:3267",
+        "src/md4c.c:md_is_inline_link_spec:2602",
+        "src/md4c.c:md_is_link_reference:2542"
+      ],
+      "isEntryPoint": false
+    },
+    {
+      "id": "src/md4c.c:md_unicode_bsearch__:582",
+      "name": "md_unicode_bsearch__",
+      "file": "src/md4c.c",
+      "startLine": 582,
+      "endLine": 607,
+      "signature": "static int md_unicode_bsearch__(unsigned codepoint, const unsigned* map, size_t map_size)",
+      "callees": [],
+      "externalCalls": [],
+      "sinks": [],
+      "readsInput": [],
+      "callers": [
+        "src/md4c.c:md_get_unicode_fold_info:712",
+        "src/md4c.c:md_is_unicode_punct__:630",
+        "src/md4c.c:md_is_unicode_whitespace__:609"
+      ],
+      "isEntryPoint": false
+    },
+    {
+      "id": "src/md4c.c:md_is_unicode_whitespace__:609",
+      "name": "md_is_unicode_whitespace__",
+      "file": "src/md4c.c",
+      "startLine": 609,
+      "endLine": 628,
+      "signature": "static int md_is_unicode_whitespace__(unsigned codepoint)",
+      "callees": ["src/md4c.c:md_unicode_bsearch__:582"],
+      "externalCalls": ["ISWHITESPACE_", "R", "S", "SIZEOF_ARRAY"],
+      "sinks": [],
+      "readsInput": [],
+      "callers": [],
+      "isEntryPoint": true
+    },
+    {
+      "id": "src/md4c.c:md_is_unicode_punct__:630",
+      "name": "md_is_unicode_punct__",
+      "file": "src/md4c.c",
+      "startLine": 630,
+      "endLine": 710,
+      "signature": "static int md_is_unicode_punct__(unsigned codepoint)",
+      "callees": ["src/md4c.c:md_unicode_bsearch__:582"],
+      "externalCalls": ["ISPUNCT_", "R", "S", "SIZEOF_ARRAY"],
+      "sinks": [],
+      "readsInput": [],
+      "callers": [],
+      "isEntryPoint": true
+    },
+    {
+      "id": "src/md4c.c:md_get_unicode_fold_info:712",
+      "name": "md_get_unicode_fold_info",
+      "file": "src/md4c.c",
+      "startLine": 712,
+      "endLine": 863,
+      "signature": "static void md_get_unicode_fold_info(unsigned codepoint, MD_UNICODE_FOLD_INFO* info)",
+      "callees": ["src/md4c.c:md_unicode_bsearch__:582"],
+      "externalCalls": ["ISUPPER_", "R", "S", "SIZEOF_ARRAY", "memcpy"],
+      "sinks": [
+        {
+          "sink": "memcpy",
+          "cwe": "CWE-787",
+          "line": 841,
+          "why": "copy size is computed locally (sizeof(unsigned) * n_codepoints); the audit did not trace where it comes from",
+          "weight": 4,
+          "args": "info->codepoints, codepoints, sizeof(unsigned) * n_codepoints"
+        }
+      ],
+      "readsInput": [],
+      "callers": ["src/md4c.c:md_label_cmp_load_fold_info:1664", "src/md4c.c:md_label_hash:1633"],
+      "isEntryPoint": false
+    },
+    {
+      "id": "src/md4c.c:md_decode_utf16le__:872",
+      "name": "md_decode_utf16le__",
+      "file": "src/md4c.c",
+      "startLine": 872,
+      "endLine": 886,
+      "signature": "static unsigned md_decode_utf16le__(const CHAR* str, SZ str_size, SZ* p_size)",
+      "callees": [],
+      "externalCalls": ["IS_UTF16_SURROGATE_HI", "IS_UTF16_SURROGATE_LO", "UTF16_DECODE_SURROGATE"],
+      "sinks": [],
+      "readsInput": [],
+      "callers": ["src/md4c.c:md_decode_unicode:905"],
+      "isEntryPoint": false
+    },
+    {
+      "id": "src/md4c.c:md_decode_utf16le_before__:888",
+      "name": "md_decode_utf16le_before__",
+      "file": "src/md4c.c",
+      "startLine": 888,
+      "endLine": 895,
+      "signature": "static unsigned md_decode_utf16le_before__(MD_CTX* ctx, OFF off)",
+      "callees": [],
+      "externalCalls": [
+        "CH",
+        "IS_UTF16_SURROGATE_HI",
+        "IS_UTF16_SURROGATE_LO",
+        "UTF16_DECODE_SURROGATE"
+      ],
+      "sinks": [],
+      "readsInput": [],
+      "callers": [],
+      "isEntryPoint": true
+    },
+    {
+      "id": "src/md4c.c:md_decode_unicode:905",
+      "name": "md_decode_unicode",
+      "file": "src/md4c.c",
+      "startLine": 905,
+      "endLine": 909,
+      "signature": "static inline int md_decode_unicode(const CHAR* str, OFF off, SZ str_size, SZ* p_char_size)",
+      "callees": ["src/md4c.c:md_decode_utf16le__:872"],
+      "externalCalls": [],
+      "sinks": [],
+      "readsInput": [],
+      "callers": [
+        "src/md4c.c:md_analyze_permissive_autolink:4458",
+        "src/md4c.c:md_is_link_label:2201",
+        "src/md4c.c:md_label_cmp_load_fold_info:1664",
+        "src/md4c.c:md_label_hash:1633",
+        "src/md4c.c:md_skip_unicode_whitespace:1085"
+      ],
+      "isEntryPoint": false
+    },
+    {
+      "id": "src/md4c.c:md_decode_utf8__:917",
+      "name": "md_decode_utf8__",
+      "file": "src/md4c.c",
+      "startLine": 917,
+      "endLine": 954,
+      "signature": "static unsigned md_decode_utf8__(const CHAR* str, SZ str_size, SZ* p_size)",
+      "callees": [],
+      "externalCalls": [
+        "IS_UTF8_LEAD1",
+        "IS_UTF8_LEAD2",
+        "IS_UTF8_LEAD3",
+        "IS_UTF8_LEAD4",
+        "IS_UTF8_TAIL"
+      ],
+      "sinks": [],
+      "readsInput": [],
+      "callers": ["src/md4c.c:md_decode_unicode:986"],
+      "isEntryPoint": false
+    },
+    {
+      "id": "src/md4c.c:md_decode_utf8_before__:956",
+      "name": "md_decode_utf8_before__",
+      "file": "src/md4c.c",
+      "startLine": 956,
+      "endLine": 977,
+      "signature": "static unsigned md_decode_utf8_before__(MD_CTX* ctx, OFF off)",
+      "callees": [],
+      "externalCalls": [
+        "CH",
+        "IS_UTF8_LEAD1",
+        "IS_UTF8_LEAD2",
+        "IS_UTF8_LEAD3",
+        "IS_UTF8_LEAD4",
+        "IS_UTF8_TAIL"
+      ],
+      "sinks": [],
+      "readsInput": [],
+      "callers": [],
+      "isEntryPoint": true
+    },
+    {
+      "id": "src/md4c.c:md_decode_unicode:986",
+      "name": "md_decode_unicode",
+      "file": "src/md4c.c",
+      "startLine": 986,
+      "endLine": 990,
+      "signature": "static inline unsigned md_decode_unicode(const CHAR* str, OFF off, SZ str_size, SZ* p_char_size)",
+      "callees": ["src/md4c.c:md_decode_utf8__:917"],
+      "externalCalls": [],
+      "sinks": [],
+      "readsInput": [],
+      "callers": [
+        "src/md4c.c:md_analyze_permissive_autolink:4458",
+        "src/md4c.c:md_is_link_label:2201",
+        "src/md4c.c:md_label_cmp_load_fold_info:1664",
+        "src/md4c.c:md_label_hash:1633",
+        "src/md4c.c:md_skip_unicode_whitespace:1085"
+      ],
+      "isEntryPoint": false
+    },
+    {
+      "id": "src/md4c.c:md_get_unicode_fold_info:999",
+      "name": "md_get_unicode_fold_info",
+      "file": "src/md4c.c",
+      "startLine": 999,
+      "endLine": 1006,
+      "signature": "static inline void md_get_unicode_fold_info(unsigned codepoint, MD_UNICODE_FOLD_INFO* info)",
+      "callees": [],
+      "externalCalls": ["ISUPPER_"],
+      "sinks": [],
+      "readsInput": [],
+      "callers": ["src/md4c.c:md_label_cmp_load_fold_info:1664", "src/md4c.c:md_label_hash:1633"],
+      "isEntryPoint": false
+    },
+    {
+      "id": "src/md4c.c:md_decode_unicode:1008",
+      "name": "md_decode_unicode",
+      "file": "src/md4c.c",
+      "startLine": 1008,
+      "endLine": 1014,
+      "signature": "static inline unsigned md_decode_unicode(const CHAR* str, OFF off, SZ str_size, SZ* p_size)",
+      "callees": [],
+      "externalCalls": ["MD_UNUSED"],
+      "sinks": [],
+      "readsInput": [],
+      "callers": [
+        "src/md4c.c:md_analyze_permissive_autolink:4458",
+        "src/md4c.c:md_is_link_label:2201",
+        "src/md4c.c:md_label_cmp_load_fold_info:1664",
+        "src/md4c.c:md_label_hash:1633",
+        "src/md4c.c:md_skip_unicode_whitespace:1085"
+      ],
+      "isEntryPoint": false
+    },
+    {
+      "id": "src/md4c.c:md_merge_lines:1029",
+      "name": "md_merge_lines",
+      "file": "src/md4c.c",
+      "startLine": 1029,
+      "endLine": 1062,
+      "signature": "static void md_merge_lines(MD_CTX* ctx, OFF beg, OFF end, const MD_LINE* lines, MD_SIZE n_lines, CHAR line_break_replacement_char, CHAR* buffer, SZ* p_size)",
+      "callees": [],
+      "externalCalls": ["CH", "MD_UNUSED"],
+      "sinks": [],
+      "readsInput": [],
+      "callers": ["src/md4c.c:md_merge_lines_alloc:1066"],
+      "isEntryPoint": false
+    },
+    {
+      "id": "src/md4c.c:md_merge_lines_alloc:1066",
+      "name": "md_merge_lines_alloc",
+      "file": "src/md4c.c",
+      "startLine": 1066,
+      "endLine": 1083,
+      "signature": "static int md_merge_lines_alloc(MD_CTX* ctx, OFF beg, OFF end, const MD_LINE* lines, MD_SIZE n_lines, CHAR line_break_replacement_char, CHAR** p_str, SZ* p_size)",
+      "callees": ["src/md4c.c:md_merge_lines:1029"],
+      "externalCalls": ["MD_LOG", "malloc"],
+      "sinks": [
+        {
+          "sink": "malloc",
+          "cwe": "CWE-190",
+          "line": 1072,
+          "why": "allocation size uses parameter beg (sizeof(CHAR) * (end - beg))",
+          "weight": 2,
+          "args": "sizeof(CHAR) * (end - beg)"
+        }
+      ],
+      "readsInput": [],
+      "callers": [
+        "src/md4c.c:md_is_inline_link_spec:2602",
+        "src/md4c.c:md_is_link_reference:2542",
+        "src/md4c.c:md_is_link_reference_definition:2428"
+      ],
+      "isEntryPoint": false
+    },
+    {
+      "id": "src/md4c.c:md_skip_unicode_whitespace:1085",
+      "name": "md_skip_unicode_whitespace",
+      "file": "src/md4c.c",
+      "startLine": 1085,
+      "endLine": 1099,
+      "signature": "static OFF md_skip_unicode_whitespace(const CHAR* label, OFF off, SZ size)",
+      "callees": [
+        "src/md4c.c:md_decode_unicode:1008",
+        "src/md4c.c:md_decode_unicode:905",
+        "src/md4c.c:md_decode_unicode:986"
+      ],
+      "externalCalls": ["ISNEWLINE_", "ISUNICODEWHITESPACE_"],
+      "sinks": [],
+      "readsInput": [],
+      "callers": [
+        "src/md4c.c:md_label_cmp:1693",
+        "src/md4c.c:md_label_cmp_load_fold_info:1664",
+        "src/md4c.c:md_label_hash:1633"
+      ],
+      "isEntryPoint": false
+    },
+    {
+      "id": "src/md4c.c:md_is_html_tag:1113",
+      "name": "md_is_html_tag",
+      "file": "src/md4c.c",
+      "startLine": 1113,
+      "endLine": 1228,
+      "signature": "static int md_is_html_tag(MD_CTX* ctx, const MD_LINE* lines, MD_SIZE n_lines, OFF beg, OFF max_end, OFF* p_end)",
+      "callees": [],
+      "externalCalls": [
+        "CH",
+        "ISALNUM",
+        "ISALPHA",
+        "ISANYOF",
+        "ISBLANK",
+        "ISNEWLINE",
+        "ISWHITESPACE",
+        "MD_ASSERT",
+        "_T"
+      ],
+      "sinks": [],
+      "readsInput": [],
+      "callers": [
+        "src/md4c.c:md_is_html_any:1341",
+        "src/md4c.c:md_is_html_block_start_condition:6297"
+      ],
+      "isEntryPoint": false
+    },
+    {
+      "id": "src/md4c.c:md_scan_for_html_closer:1230",
+      "name": "md_scan_for_html_closer",
+      "file": "src/md4c.c",
+      "startLine": 1230,
+      "endLine": 1264,
+      "signature": "static int md_scan_for_html_closer(MD_CTX* ctx, const MD_CHAR* str, MD_SIZE len, const MD_LINE* lines, MD_SIZE n_lines, OFF beg, OFF max_end, OFF* p_end, OFF* p_scan_horizon)",
+      "callees": ["src/md4c.c:md_ascii_eq:406"],
+      "externalCalls": ["STR"],
+      "sinks": [],
+      "readsInput": [],
+      "callers": [
+        "src/md4c.c:md_is_html_cdata:1323",
+        "src/md4c.c:md_is_html_comment:1266",
+        "src/md4c.c:md_is_html_declaration:1301",
+        "src/md4c.c:md_is_html_processing_instruction:1286"
+      ],
+      "isEntryPoint": false
+    },
+    {
+      "id": "src/md4c.c:md_is_html_comment:1266",
+      "name": "md_is_html_comment",
+      "file": "src/md4c.c",
+      "startLine": 1266,
+      "endLine": 1284,
+      "signature": "static int md_is_html_comment(MD_CTX* ctx, const MD_LINE* lines, MD_SIZE n_lines, OFF beg, OFF max_end, OFF* p_end)",
+      "callees": ["src/md4c.c:md_scan_for_html_closer:1230"],
+      "externalCalls": ["CH", "MD_ASSERT", "_T"],
+      "sinks": [],
+      "readsInput": [],
+      "callers": ["src/md4c.c:md_is_html_any:1341"],
+      "isEntryPoint": false
+    },
+    {
+      "id": "src/md4c.c:md_is_html_processing_instruction:1286",
+      "name": "md_is_html_processing_instruction",
+      "file": "src/md4c.c",
+      "startLine": 1286,
+      "endLine": 1299,
+      "signature": "static int md_is_html_processing_instruction(MD_CTX* ctx, const MD_LINE* lines, MD_SIZE n_lines, OFF beg, OFF max_end, OFF* p_end)",
+      "callees": ["src/md4c.c:md_scan_for_html_closer:1230"],
+      "externalCalls": ["CH", "_T"],
+      "sinks": [],
+      "readsInput": [],
+      "callers": ["src/md4c.c:md_is_html_any:1341"],
+      "isEntryPoint": false
+    },
+    {
+      "id": "src/md4c.c:md_is_html_declaration:1301",
+      "name": "md_is_html_declaration",
+      "file": "src/md4c.c",
+      "startLine": 1301,
+      "endLine": 1321,
+      "signature": "static int md_is_html_declaration(MD_CTX* ctx, const MD_LINE* lines, MD_SIZE n_lines, OFF beg, OFF max_end, OFF* p_end)",
+      "callees": ["src/md4c.c:md_scan_for_html_closer:1230"],
+      "externalCalls": ["CH", "ISALPHA", "_T"],
+      "sinks": [],
+      "readsInput": [],
+      "callers": ["src/md4c.c:md_is_html_any:1341"],
+      "isEntryPoint": false
+    },
+    {
+      "id": "src/md4c.c:md_is_html_cdata:1323",
+      "name": "md_is_html_cdata",
+      "file": "src/md4c.c",
+      "startLine": 1323,
+      "endLine": 1339,
+      "signature": "static int md_is_html_cdata(MD_CTX* ctx, const MD_LINE* lines, MD_SIZE n_lines, OFF beg, OFF max_end, OFF* p_end)",
+      "callees": ["src/md4c.c:md_scan_for_html_closer:1230"],
+      "externalCalls": ["SIZEOF_ARRAY", "STR", "_T", "memcmp"],
+      "sinks": [],
+      "readsInput": [],
+      "callers": ["src/md4c.c:md_is_html_any:1341"],
+      "isEntryPoint": false
+    },
+    {
+      "id": "src/md4c.c:md_is_html_any:1341",
+      "name": "md_is_html_any",
+      "file": "src/md4c.c",
+      "startLine": 1341,
+      "endLine": 1350,
+      "signature": "static int md_is_html_any(MD_CTX* ctx, const MD_LINE* lines, MD_SIZE n_lines, OFF beg, OFF max_end, OFF* p_end)",
+      "callees": [
+        "src/md4c.c:md_is_html_cdata:1323",
+        "src/md4c.c:md_is_html_comment:1266",
+        "src/md4c.c:md_is_html_declaration:1301",
+        "src/md4c.c:md_is_html_processing_instruction:1286",
+        "src/md4c.c:md_is_html_tag:1113"
+      ],
+      "externalCalls": ["CH", "MD_ASSERT", "_T"],
+      "sinks": [],
+      "readsInput": [],
+      "callers": ["src/md4c.c:md_collect_marks:3267"],
+      "isEntryPoint": false
+    },
+    {
+      "id": "src/md4c.c:md_is_hex_entity_contents:1357",
+      "name": "md_is_hex_entity_contents",
+      "file": "src/md4c.c",
+      "startLine": 1357,
+      "endLine": 1372,
+      "signature": "static int md_is_hex_entity_contents(MD_CTX* ctx, const CHAR* text, OFF beg, OFF max_end, OFF* p_end)",
+      "callees": [],
+      "externalCalls": ["ISXDIGIT_", "MD_UNUSED"],
+      "sinks": [],
+      "readsInput": [],
+      "callers": ["src/md4c.c:md_is_entity_str:1413"],
+      "isEntryPoint": false
+    },
+    {
+      "id": "src/md4c.c:md_is_dec_entity_contents:1374",
+      "name": "md_is_dec_entity_contents",
+      "file": "src/md4c.c",
+      "startLine": 1374,
+      "endLine": 1389,
+      "signature": "static int md_is_dec_entity_contents(MD_CTX* ctx, const CHAR* text, OFF beg, OFF max_end, OFF* p_end)",
+      "callees": [],
+      "externalCalls": ["ISDIGIT_", "MD_UNUSED"],
+      "sinks": [],
+      "readsInput": [],
+      "callers": ["src/md4c.c:md_is_entity_str:1413"],
+      "isEntryPoint": false
+    },
+    {
+      "id": "src/md4c.c:md_is_named_entity_contents:1391",
+      "name": "md_is_named_entity_contents",
+      "file": "src/md4c.c",
+      "startLine": 1391,
+      "endLine": 1411,
+      "signature": "static int md_is_named_entity_contents(MD_CTX* ctx, const CHAR* text, OFF beg, OFF max_end, OFF* p_end)",
+      "callees": [],
+      "externalCalls": ["ISALNUM_", "ISALPHA_", "MD_UNUSED"],
+      "sinks": [],
+      "readsInput": [],
+      "callers": ["src/md4c.c:md_is_entity_str:1413"],
+      "isEntryPoint": false
+    },
+    {
+      "id": "src/md4c.c:md_is_entity_str:1413",
+      "name": "md_is_entity_str",
+      "file": "src/md4c.c",
+      "startLine": 1413,
+      "endLine": 1435,
+      "signature": "static int md_is_entity_str(MD_CTX* ctx, const CHAR* text, OFF beg, OFF max_end, OFF* p_end)",
+      "callees": [
+        "src/md4c.c:md_is_dec_entity_contents:1374",
+        "src/md4c.c:md_is_hex_entity_contents:1357",
+        "src/md4c.c:md_is_named_entity_contents:1391"
+      ],
+      "externalCalls": ["MD_ASSERT", "_T"],
+      "sinks": [],
+      "readsInput": [],
+      "callers": ["src/md4c.c:md_build_attribute:1521", "src/md4c.c:md_is_entity:1437"],
+      "isEntryPoint": false
+    },
+    {
+      "id": "src/md4c.c:md_is_entity:1437",
+      "name": "md_is_entity",
+      "file": "src/md4c.c",
+      "startLine": 1437,
+      "endLine": 1441,
+      "signature": "static inline int md_is_entity(MD_CTX* ctx, OFF beg, OFF max_end, OFF* p_end)",
+      "callees": ["src/md4c.c:md_is_entity_str:1413"],
+      "externalCalls": [],
+      "sinks": [],
+      "readsInput": [],
+      "callers": ["src/md4c.c:md_analyze_entity:4149"],
+      "isEntryPoint": false
+    },
+    {
+      "id": "src/md4c.c:md_build_attr_append_substr:1462",
+      "name": "md_build_attr_append_substr",
+      "file": "src/md4c.c",
+      "startLine": 1462,
+      "endLine": 1496,
+      "signature": "static int md_build_attr_append_substr(MD_CTX* ctx, MD_ATTRIBUTE_BUILD* build, MD_TEXTTYPE type, OFF off)",
+      "callees": [],
+      "externalCalls": ["MD_LOG", "realloc"],
+      "sinks": [
+        {
+          "sink": "realloc",
+          "cwe": "CWE-190",
+          "line": 1473,
+          "why": "allocation size is computed locally (new_alloc * sizeof(MD_TEXTTYPE)); the audit did not trace where it comes from",
+          "weight": 3,
+          "args": "build->substr_types, new_alloc * sizeof(MD_TEXTTYPE)"
+        },
+        {
+          "sink": "realloc",
+          "cwe": "CWE-190",
+          "line": 1482,
+          "why": "allocation size is computed locally ((new_alloc+1) * sizeof(OFF)); the audit did not trace where it comes from",
+          "weight": 3,
+          "args": "build->substr_offsets, (new_alloc+1) * sizeof(OFF)"
+        }
+      ],
+      "readsInput": [],
+      "callers": ["src/md4c.c:md_build_attribute:1521"],
+      "isEntryPoint": false
+    },
+    {
+      "id": "src/md4c.c:md_free_attribute:1498",
+      "name": "md_free_attribute",
+      "file": "src/md4c.c",
+      "startLine": 1498,
+      "endLine": 1519,
+      "signature": "static void md_free_attribute(MD_CTX* ctx, MD_ATTRIBUTE_BUILD* build)",
+      "callees": [],
+      "externalCalls": ["MD_UNUSED", "free"],
+      "sinks": [
+        {
+          "sink": "free",
+          "cwe": "CWE-416",
+          "line": 1510,
+          "why": "free() call; later uses of this pointer were not tracked",
+          "weight": 2,
+          "args": "build->text"
+        },
+        {
+          "sink": "free",
+          "cwe": "CWE-416",
+          "line": 1511,
+          "why": "free() call; later uses of this pointer were not tracked",
+          "weight": 2,
+          "args": "build->substr_types"
+        },
+        {
+          "sink": "free",
+          "cwe": "CWE-416",
+          "line": 1512,
+          "why": "free() call; later uses of this pointer were not tracked",
+          "weight": 2,
+          "args": "build->substr_offsets"
+        }
+      ],
+      "readsInput": [],
+      "callers": [
+        "src/md4c.c:md_build_attribute:1521",
+        "src/md4c.c:md_enter_leave_span_a:4796",
+        "src/md4c.c:md_enter_leave_span_footnote_ref:4845",
+        "src/md4c.c:md_enter_leave_span_wikilink:4825",
+        "src/md4c.c:md_process_footnote_def:7289",
+        "src/md4c.c:md_process_leaf_block:5544"
+      ],
+      "isEntryPoint": false
+    },
+    {
+      "id": "src/md4c.c:md_build_attribute:1521",
+      "name": "md_build_attribute",
+      "file": "src/md4c.c",
+      "startLine": 1521,
+      "endLine": 1604,
+      "signature": "static int md_build_attribute(MD_CTX* ctx, const CHAR* raw_text, SZ raw_size, unsigned flags, MD_ATTRIBUTE* attr, MD_ATTRIBUTE_BUILD* build)",
+      "callees": [
+        "src/md4c.c:md_build_attr_append_substr:1462",
+        "src/md4c.c:md_free_attribute:1498",
+        "src/md4c.c:md_is_entity_str:1413"
+      ],
+      "externalCalls": [
+        "ISANYOF3_",
+        "ISNEWLINE_",
+        "ISPUNCT_",
+        "MD_CHECK",
+        "MD_LOG",
+        "_T",
+        "malloc",
+        "memcpy",
+        "memset"
+      ],
+      "sinks": [
+        {
+          "sink": "malloc",
+          "cwe": "CWE-190",
+          "line": 1552,
+          "why": "allocation size uses parameter raw_size (raw_size * sizeof(CHAR))",
+          "weight": 2,
+          "args": "raw_size * sizeof(CHAR)"
+        },
+        {
+          "sink": "memcpy",
+          "cwe": "CWE-787",
+          "line": 1564,
+          "why": "copy size is computed locally (sizeof(CHAR)); the audit did not trace where it comes from",
+          "weight": 4,
+          "args": "build->text + off, raw_text + raw_off, sizeof(CHAR)"
+        },
+        {
+          "sink": "memcpy",
+          "cwe": "CWE-787",
+          "line": 1575,
+          "why": "copy size is computed locally ((ent_end - raw_off) * sizeof(CHAR)); the audit did not trace where it comes from",
+          "weight": 4,
+          "args": "build->text + off, raw_text + raw_off, (ent_end - raw_off) * sizeof(CHAR)"
+        }
+      ],
+      "readsInput": [],
+      "callers": [
+        "src/md4c.c:md_enter_leave_span_a:4796",
+        "src/md4c.c:md_enter_leave_span_footnote_ref:4845",
+        "src/md4c.c:md_enter_leave_span_wikilink:4825",
+        "src/md4c.c:md_process_footnote_def:7289",
+        "src/md4c.c:md_setup_fenced_code_detail:5507"
+      ],
+      "isEntryPoint": false
+    },
+    {
+      "id": "src/md4c.c:md_fnv1a:1614",
+      "name": "md_fnv1a",
+      "file": "src/md4c.c",
+      "startLine": 1614,
+      "endLine": 1627,
+      "signature": "static inline unsigned md_fnv1a(unsigned base, const void* data, size_t n)",
+      "callees": [],
+      "externalCalls": [],
+      "sinks": [],
+      "readsInput": [],
+      "callers": ["src/md4c.c:md_label_hash:1633"],
+      "isEntryPoint": false
+    },
+    {
+      "id": "src/md4c.c:md_label_hash:1633",
+      "name": "md_label_hash",
+      "file": "src/md4c.c",
+      "startLine": 1633,
+      "endLine": 1662,
+      "signature": "static unsigned md_label_hash(const CHAR* label, SZ size)",
+      "callees": [
+        "src/md4c.c:md_decode_unicode:1008",
+        "src/md4c.c:md_decode_unicode:905",
+        "src/md4c.c:md_decode_unicode:986",
+        "src/md4c.c:md_fnv1a:1614",
+        "src/md4c.c:md_get_unicode_fold_info:712",
+        "src/md4c.c:md_get_unicode_fold_info:999",
+        "src/md4c.c:md_skip_unicode_whitespace:1085"
+      ],
+      "externalCalls": ["ISNEWLINE_", "ISUNICODEWHITESPACE_"],
+      "sinks": [],
+      "readsInput": [],
+      "callers": ["src/md4c.c:md_add_label_def:1959", "src/md4c.c:md_lookup_label_hashtable:1916"],
+      "isEntryPoint": false
+    },
+    {
+      "id": "src/md4c.c:md_label_cmp_load_fold_info:1664",
+      "name": "md_label_cmp_load_fold_info",
+      "file": "src/md4c.c",
+      "startLine": 1664,
+      "endLine": 1691,
+      "signature": "static OFF md_label_cmp_load_fold_info(const CHAR* label, OFF off, SZ size, MD_UNICODE_FOLD_INFO* fold_info)",
+      "callees": [
+        "src/md4c.c:md_decode_unicode:1008",
+        "src/md4c.c:md_decode_unicode:905",
+        "src/md4c.c:md_decode_unicode:986",
+        "src/md4c.c:md_get_unicode_fold_info:712",
+        "src/md4c.c:md_get_unicode_fold_info:999",
+        "src/md4c.c:md_skip_unicode_whitespace:1085"
+      ],
+      "externalCalls": ["ISUNICODEWHITESPACE_", "_T"],
+      "sinks": [],
+      "readsInput": [],
+      "callers": ["src/md4c.c:md_label_cmp:1693"],
+      "isEntryPoint": false
+    },
+    {
+      "id": "src/md4c.c:md_label_cmp:1693",
+      "name": "md_label_cmp",
+      "file": "src/md4c.c",
+      "startLine": 1693,
+      "endLine": 1728,
+      "signature": "static int md_label_cmp(const CHAR* a_label, SZ a_size, const CHAR* b_label, SZ b_size)",
+      "callees": [
+        "src/md4c.c:md_label_cmp_load_fold_info:1664",
+        "src/md4c.c:md_skip_unicode_whitespace:1085"
+      ],
+      "externalCalls": [],
+      "sinks": [],
+      "readsInput": [],
+      "callers": [
+        "src/md4c.c:md_build_label_hashtable:1783",
+        "src/md4c.c:md_label_hash_entry_cmp:1737",
+        "src/md4c.c:md_lookup_label_hashtable:1916"
+      ],
+      "isEntryPoint": false
+    },
+    {
+      "id": "src/md4c.c:md_label_hash_entry_cmp:1737",
+      "name": "md_label_hash_entry_cmp",
+      "file": "src/md4c.c",
+      "startLine": 1737,
+      "endLine": 1750,
+      "signature": "static int md_label_hash_entry_cmp(const void* a, const void* b)",
+      "callees": ["src/md4c.c:md_label_cmp:1693"],
+      "externalCalls": [],
+      "sinks": [],
+      "readsInput": [],
+      "callers": [
+        "src/md4c.c:md_build_label_hashtable:1783",
+        "src/md4c.c:md_label_hash_entry_cmp_for_sort:1752"
+      ],
+      "isEntryPoint": false
+    },
+    {
+      "id": "src/md4c.c:md_label_hash_entry_cmp_for_sort:1752",
+      "name": "md_label_hash_entry_cmp_for_sort",
+      "file": "src/md4c.c",
+      "startLine": 1752,
+      "endLine": 1771,
+      "signature": "static int md_label_hash_entry_cmp_for_sort(const void* a, const void* b)",
+      "callees": ["src/md4c.c:md_label_hash_entry_cmp:1737"],
+      "externalCalls": [],
+      "sinks": [],
+      "readsInput": [],
+      "callers": [],
+      "isEntryPoint": true
+    },
+    {
+      "id": "src/md4c.c:md_is_complex_label_bucket:1773",
+      "name": "md_is_complex_label_bucket",
+      "file": "src/md4c.c",
+      "startLine": 1773,
+      "endLine": 1781,
+      "signature": "static int md_is_complex_label_bucket(MD_LABEL_HASH_TABLE* table, void* bucket)",
+      "callees": [],
+      "externalCalls": [],
+      "sinks": [],
+      "readsInput": [],
+      "callers": [
+        "src/md4c.c:md_build_label_hashtable:1783",
+        "src/md4c.c:md_free_label_hashtable:1898",
+        "src/md4c.c:md_lookup_label_hashtable:1916"
+      ],
+      "isEntryPoint": false
+    },
+    {
+      "id": "src/md4c.c:md_build_label_hashtable:1783",
+      "name": "md_build_label_hashtable",
+      "file": "src/md4c.c",
+      "startLine": 1783,
+      "endLine": 1896,
+      "signature": "static int md_build_label_hashtable(MD_CTX* ctx, MD_LABEL_HASH_TABLE* table)",
+      "callees": [
+        "src/md4c.c:md_is_complex_label_bucket:1773",
+        "src/md4c.c:md_label_cmp:1693",
+        "src/md4c.c:md_label_hash_entry_cmp:1737"
+      ],
+      "externalCalls": ["MD_LOG", "malloc", "memset", "qsort", "realloc"],
+      "sinks": [
+        {
+          "sink": "malloc",
+          "cwe": "CWE-190",
+          "line": 1792,
+          "why": "allocation size uses parameter table (table->n_buckets * sizeof(void*))",
+          "weight": 2,
+          "args": "table->n_buckets * sizeof(void*)"
+        },
+        {
+          "sink": "malloc",
+          "cwe": "CWE-190",
+          "line": 1829,
+          "why": "allocation size is computed locally (sizeof(MD_LABEL_HASH_LIST) + 2 * sizeof(MD_LABEL_HASH_ENTRY*)); the audit did not trace where it comes from",
+          "weight": 2,
+          "args": "sizeof(MD_LABEL_HASH_LIST) + 2 * sizeof(MD_LABEL_HASH_ENTRY*)"
+        },
+        {
+          "sink": "realloc",
+          "cwe": "CWE-190",
+          "line": 1852,
+          "why": "allocation size is computed locally (sizeof(MD_LABEL_HASH_LIST) + alloc_entries * sizeof(MD_LABEL_HASH_ENTRY*)); the audit did not trace where it comes from",
+          "weight": 3,
+          "args": "list, sizeof(MD_LABEL_HASH_LIST) + alloc_entries * sizeof(MD_LABEL_HASH_ENTRY*)"
+        }
+      ],
+      "readsInput": [],
+      "callers": [
+        "src/md4c.c:md_build_footnote_def_hashtable:2163",
+        "src/md4c.c:md_build_ref_def_hashtable:2007"
+      ],
+      "isEntryPoint": false
+    },
+    {
+      "id": "src/md4c.c:md_free_label_hashtable:1898",
+      "name": "md_free_label_hashtable",
+      "file": "src/md4c.c",
+      "startLine": 1898,
+      "endLine": 1914,
+      "signature": "static void md_free_label_hashtable(MD_CTX* ctx, MD_LABEL_HASH_TABLE* table)",
+      "callees": ["src/md4c.c:md_is_complex_label_bucket:1773"],
+      "externalCalls": ["MD_UNUSED", "free"],
+      "sinks": [
+        {
+          "sink": "free",
+          "cwe": "CWE-416",
+          "line": 1909,
+          "why": "free() call; later uses of this pointer were not tracked",
+          "weight": 2,
+          "args": "bucket"
+        },
+        {
+          "sink": "free",
+          "cwe": "CWE-416",
+          "line": 1912,
+          "why": "free() call; later uses of this pointer were not tracked",
+          "weight": 2,
+          "args": "table->buckets"
+        }
+      ],
+      "readsInput": [],
+      "callers": ["src/md4c.c:md_free_footnote_defs:2169", "src/md4c.c:md_free_ref_defs:2698"],
+      "isEntryPoint": false
+    },
+    {
+      "id": "src/md4c.c:md_lookup_label_hashtable:1916",
+      "name": "md_lookup_label_hashtable",
+      "file": "src/md4c.c",
+      "startLine": 1916,
+      "endLine": 1957,
+      "signature": "static const MD_LABEL_HASH_ENTRY* md_lookup_label_hashtable(MD_CTX* ctx, MD_LABEL_HASH_TABLE* table, const CHAR* label, SZ label_size)",
+      "callees": [
+        "src/md4c.c:md_is_complex_label_bucket:1773",
+        "src/md4c.c:md_label_cmp:1693",
+        "src/md4c.c:md_label_hash:1633"
+      ],
+      "externalCalls": ["MD_UNUSED", "bsearch"],
+      "sinks": [],
+      "readsInput": [],
+      "callers": ["src/md4c.c:md_lookup_footnote_def:2156", "src/md4c.c:md_lookup_ref_def:2013"],
+      "isEntryPoint": false
+    },
+    {
+      "id": "src/md4c.c:md_add_label_def:1959",
+      "name": "md_add_label_def",
+      "file": "src/md4c.c",
+      "startLine": 1959,
+      "endLine": 1990,
+      "signature": "static void* md_add_label_def(MD_CTX* ctx, MD_LABEL_HASH_TABLE* table, const CHAR* label, SZ label_size)",
+      "callees": ["src/md4c.c:md_label_hash:1633"],
+      "externalCalls": ["MD_LOG", "memset", "realloc"],
+      "sinks": [
+        {
+          "sink": "realloc",
+          "cwe": "CWE-190",
+          "line": 1971,
+          "why": "allocation size uses parameter table (new_alloc_defs * table->def_size)",
+          "weight": 3,
+          "args": "table->defs, new_alloc_defs * table->def_size"
+        }
+      ],
+      "readsInput": [],
+      "callers": [
+        "src/md4c.c:md_is_footnote_definition:2058",
+        "src/md4c.c:md_is_link_reference_definition:2428"
+      ],
+      "isEntryPoint": false
+    },
+    {
+      "id": "src/md4c.c:md_build_ref_def_hashtable:2007",
+      "name": "md_build_ref_def_hashtable",
+      "file": "src/md4c.c",
+      "startLine": 2007,
+      "endLine": 2011,
+      "signature": "static int md_build_ref_def_hashtable(MD_CTX* ctx)",
+      "callees": ["src/md4c.c:md_build_label_hashtable:1783"],
+      "externalCalls": [],
+      "sinks": [],
+      "readsInput": [],
+      "callers": ["src/md4c.c:md_process_doc:7349"],
+      "isEntryPoint": false
+    },
+    {
+      "id": "src/md4c.c:md_lookup_ref_def:2013",
+      "name": "md_lookup_ref_def",
+      "file": "src/md4c.c",
+      "startLine": 2013,
+      "endLine": 2018,
+      "signature": "static const MD_REF_DEF* md_lookup_ref_def(MD_CTX* ctx, const CHAR* label, SZ label_size)",
+      "callees": ["src/md4c.c:md_lookup_label_hashtable:1916"],
+      "externalCalls": [],
+      "sinks": [],
+      "readsInput": [],
+      "callers": ["src/md4c.c:md_is_link_reference:2542"],
+      "isEntryPoint": false
+    },
+    {
+      "id": "src/md4c.c:md_is_footnote_label:2033",
+      "name": "md_is_footnote_label",
+      "file": "src/md4c.c",
+      "startLine": 2033,
+      "endLine": 2051,
+      "signature": "static int md_is_footnote_label(MD_CTX* ctx, OFF beg, OFF* p_end)",
+      "callees": [],
+      "externalCalls": ["CH", "ISANYOF2", "ISWHITESPACE", "_T"],
+      "sinks": [],
+      "readsInput": [],
+      "callers": [
+        "src/md4c.c:md_is_footnote_definition:2058",
+        "src/md4c.c:md_resolve_bracket_footnote:3854"
+      ],
+      "isEntryPoint": false
+    },
+    {
+      "id": "src/md4c.c:md_is_footnote_definition:2058",
+      "name": "md_is_footnote_definition",
+      "file": "src/md4c.c",
+      "startLine": 2058,
+      "endLine": 2154,
+      "signature": "static int md_is_footnote_definition(MD_CTX* ctx, const MD_LINE* lines, MD_SIZE n_lines)",
+      "callees": ["src/md4c.c:md_add_label_def:1959", "src/md4c.c:md_is_footnote_label:2033"],
+      "externalCalls": [
+        "CH",
+        "ISWHITESPACE",
+        "MD_ASSERT",
+        "MD_LOG",
+        "STR",
+        "_T",
+        "free",
+        "malloc",
+        "memcpy"
+      ],
+      "sinks": [
+        {
+          "sink": "malloc",
+          "cwe": "CWE-190",
+          "line": 2124,
+          "why": "allocation size is computed locally (n_content_lines * sizeof(MD_LINE)); the audit did not trace where it comes from",
+          "weight": 2,
+          "args": "n_content_lines * sizeof(MD_LINE)"
+        },
+        {
+          "sink": "memcpy",
+          "cwe": "CWE-787",
+          "line": 2132,
+          "why": "copy size is computed locally (n_content_lines * sizeof(MD_LINE)); the audit did not trace where it comes from",
+          "weight": 4,
+          "args": "content_lines, lines + 1, n_content_lines * sizeof(MD_LINE)"
+        },
+        {
+          "sink": "memcpy",
+          "cwe": "CWE-787",
+          "line": 2137,
+          "why": "copy size is computed locally ((n - 1) * sizeof(MD_LINE)); the audit did not trace where it comes from",
+          "weight": 4,
+          "args": "content_lines + 1, lines + 1, (n - 1) * sizeof(MD_LINE)"
+        },
+        {
+          "sink": "free",
+          "cwe": "CWE-416",
+          "line": 2152,
+          "why": "free() call; later uses of this pointer were not tracked",
+          "weight": 2,
+          "args": "content_lines"
+        }
+      ],
+      "readsInput": [],
+      "callers": ["src/md4c.c:md_consume_link_reference_definitions:5856"],
+      "isEntryPoint": false
+    },
+    {
+      "id": "src/md4c.c:md_lookup_footnote_def:2156",
+      "name": "md_lookup_footnote_def",
+      "file": "src/md4c.c",
+      "startLine": 2156,
+      "endLine": 2161,
+      "signature": "static MD_FOOTNOTE_DEF* md_lookup_footnote_def(MD_CTX* ctx, const CHAR* label, SZ label_size)",
+      "callees": ["src/md4c.c:md_lookup_label_hashtable:1916"],
+      "externalCalls": [],
+      "sinks": [],
+      "readsInput": [],
+      "callers": ["src/md4c.c:md_resolve_bracket_footnote:3854"],
+      "isEntryPoint": false
+    },
+    {
+      "id": "src/md4c.c:md_build_footnote_def_hashtable:2163",
+      "name": "md_build_footnote_def_hashtable",
+      "file": "src/md4c.c",
+      "startLine": 2163,
+      "endLine": 2167,
+      "signature": "static int md_build_footnote_def_hashtable(MD_CTX* ctx)",
+      "callees": ["src/md4c.c:md_build_label_hashtable:1783"],
+      "externalCalls": [],
+      "sinks": [],
+      "readsInput": [],
+      "callers": ["src/md4c.c:md_process_doc:7349"],
+      "isEntryPoint": false
+    },
+    {
+      "id": "src/md4c.c:md_free_footnote_defs:2169",
+      "name": "md_free_footnote_defs",
+      "file": "src/md4c.c",
+      "startLine": 2169,
+      "endLine": 2179,
+      "signature": "static void md_free_footnote_defs(MD_CTX* ctx)",
+      "callees": ["src/md4c.c:md_free_label_hashtable:1898"],
+      "externalCalls": ["free"],
+      "sinks": [
+        {
+          "sink": "free",
+          "cwe": "CWE-416",
+          "line": 2177,
+          "why": "free() call; later uses of this pointer were not tracked",
+          "weight": 2,
+          "args": "ctx->footnote_hashtable.footnote_defs[i].content_lines"
+        },
+        {
+          "sink": "free",
+          "cwe": "CWE-416",
+          "line": 2178,
+          "why": "free() call; later uses of this pointer were not tracked",
+          "weight": 2,
+          "args": "ctx->footnote_hashtable.footnote_defs"
+        }
+      ],
+      "readsInput": [],
+      "callers": ["src/md4c.c:md_parse:7418"],
+      "isEntryPoint": false
+    },
+    {
+      "id": "src/md4c.c:md_is_link_label:2201",
+      "name": "md_is_link_label",
+      "file": "src/md4c.c",
+      "startLine": 2201,
+      "endLine": 2273,
+      "signature": "static int md_is_link_label(MD_CTX* ctx, const MD_LINE* lines, MD_SIZE n_lines, OFF beg, OFF* p_end, MD_SIZE* p_beg_line_index, MD_SIZE* p_end_line_index, OFF* p_contents_beg, OFF* p_contents_end)",
+      "callees": [
+        "src/md4c.c:md_decode_unicode:1008",
+        "src/md4c.c:md_decode_unicode:905",
+        "src/md4c.c:md_decode_unicode:986"
+      ],
+      "externalCalls": ["CH", "ISNEWLINE", "ISPUNCT", "ISUNICODEWHITESPACE_", "_T"],
+      "sinks": [],
+      "readsInput": [],
+      "callers": ["src/md4c.c:md_is_link_reference_definition:2428"],
+      "isEntryPoint": false
+    },
+    {
+      "id": "src/md4c.c:md_is_link_destination_A:2275",
+      "name": "md_is_link_destination_A",
+      "file": "src/md4c.c",
+      "startLine": 2275,
+      "endLine": 2306,
+      "signature": "static int md_is_link_destination_A(MD_CTX* ctx, OFF beg, OFF max_end, OFF* p_end, OFF* p_contents_beg, OFF* p_contents_end)",
+      "callees": [],
+      "externalCalls": ["CH", "ISNEWLINE", "ISPUNCT", "_T"],
+      "sinks": [],
+      "readsInput": [],
+      "callers": ["src/md4c.c:md_is_link_destination:2350"],
+      "isEntryPoint": false
+    },
+    {
+      "id": "src/md4c.c:md_is_link_destination_B:2308",
+      "name": "md_is_link_destination_B",
+      "file": "src/md4c.c",
+      "startLine": 2308,
+      "endLine": 2348,
+      "signature": "static int md_is_link_destination_B(MD_CTX* ctx, OFF beg, OFF max_end, OFF* p_end, OFF* p_contents_beg, OFF* p_contents_end)",
+      "callees": [],
+      "externalCalls": ["CH", "ISCNTRLORWHITESPACE", "ISPUNCT", "_T"],
+      "sinks": [],
+      "readsInput": [],
+      "callers": ["src/md4c.c:md_is_link_destination:2350"],
+      "isEntryPoint": false
+    },
+    {
+      "id": "src/md4c.c:md_is_link_destination:2350",
+      "name": "md_is_link_destination",
+      "file": "src/md4c.c",
+      "startLine": 2350,
+      "endLine": 2358,
+      "signature": "static inline int md_is_link_destination(MD_CTX* ctx, OFF beg, OFF max_end, OFF* p_end, OFF* p_contents_beg, OFF* p_contents_end)",
+      "callees": [
+        "src/md4c.c:md_is_link_destination_A:2275",
+        "src/md4c.c:md_is_link_destination_B:2308"
+      ],
+      "externalCalls": ["CH", "_T"],
+      "sinks": [],
+      "readsInput": [],
+      "callers": [
+        "src/md4c.c:md_is_inline_link_spec:2602",
+        "src/md4c.c:md_is_link_reference_definition:2428"
+      ],
+      "isEntryPoint": false
+    },
+    {
+      "id": "src/md4c.c:md_is_link_title:2360",
+      "name": "md_is_link_title",
+      "file": "src/md4c.c",
+      "startLine": 2360,
+      "endLine": 2418,
+      "signature": "static int md_is_link_title(MD_CTX* ctx, const MD_LINE* lines, MD_SIZE n_lines, OFF beg, OFF* p_end, MD_SIZE* p_beg_line_index, MD_SIZE* p_end_line_index, OFF* p_contents_beg, OFF* p_contents_end)",
+      "callees": [],
+      "externalCalls": ["CH", "ISNEWLINE", "ISPUNCT", "ISWHITESPACE", "_T"],
+      "sinks": [],
+      "readsInput": [],
+      "callers": [
+        "src/md4c.c:md_is_inline_link_spec:2602",
+        "src/md4c.c:md_is_link_reference_definition:2428"
+      ],
+      "isEntryPoint": false
+    },
+    {
+      "id": "src/md4c.c:md_is_link_reference_definition:2428",
+      "name": "md_is_link_reference_definition",
+      "file": "src/md4c.c",
+      "startLine": 2428,
+      "endLine": 2540,
+      "signature": "static int md_is_link_reference_definition(MD_CTX* ctx, const MD_LINE* lines, MD_SIZE n_lines)",
+      "callees": [
+        "src/md4c.c:md_add_label_def:1959",
+        "src/md4c.c:md_is_link_destination:2350",
+        "src/md4c.c:md_is_link_label:2201",
+        "src/md4c.c:md_is_link_title:2360",
+        "src/md4c.c:md_merge_lines_alloc:1066"
+      ],
+      "externalCalls": ["CH", "ISWHITESPACE", "MD_CHECK", "STR", "_T", "free"],
+      "sinks": [
+        {
+          "sink": "free",
+          "cwe": "CWE-416",
+          "line": 2506,
+          "why": "free() call; later uses of this pointer were not tracked",
+          "weight": 2,
+          "args": "label"
+        }
+      ],
+      "readsInput": [],
+      "callers": ["src/md4c.c:md_consume_link_reference_definitions:5856"],
+      "isEntryPoint": false
+    },
+    {
+      "id": "src/md4c.c:md_is_link_reference:2542",
+      "name": "md_is_link_reference",
+      "file": "src/md4c.c",
+      "startLine": 2542,
+      "endLine": 2600,
+      "signature": "static int md_is_link_reference(MD_CTX* ctx, const MD_LINE* lines, MD_SIZE n_lines, OFF beg, OFF end, MD_LINK_ATTR* attr)",
+      "callees": [
+        "src/md4c.c:md_lookup_line:531",
+        "src/md4c.c:md_lookup_ref_def:2013",
+        "src/md4c.c:md_merge_lines_alloc:1066"
+      ],
+      "externalCalls": ["CH", "MD_ASSERT", "MD_CHECK", "MD_LOG", "STR", "_T", "free"],
+      "sinks": [
+        {
+          "sink": "free",
+          "cwe": "CWE-416",
+          "line": 2584,
+          "why": "free() call; later uses of this pointer were not tracked",
+          "weight": 2,
+          "args": "label"
+        }
+      ],
+      "readsInput": [],
+      "callers": ["src/md4c.c:md_resolve_bracket_link:3911"],
+      "isEntryPoint": false
+    },
+    {
+      "id": "src/md4c.c:md_is_inline_link_spec:2602",
+      "name": "md_is_inline_link_spec",
+      "file": "src/md4c.c",
+      "startLine": 2602,
+      "endLine": 2696,
+      "signature": "static int md_is_inline_link_spec(MD_CTX* ctx, const MD_LINE* lines, MD_SIZE n_lines, OFF beg, OFF* p_end, MD_LINK_ATTR* attr)",
+      "callees": [
+        "src/md4c.c:md_is_link_destination:2350",
+        "src/md4c.c:md_is_link_title:2360",
+        "src/md4c.c:md_lookup_line:531",
+        "src/md4c.c:md_merge_lines_alloc:1066"
+      ],
+      "externalCalls": ["CH", "ISNEWLINE", "ISWHITESPACE", "MD_ASSERT", "MD_CHECK", "STR", "_T"],
+      "sinks": [],
+      "readsInput": [],
+      "callers": ["src/md4c.c:md_resolve_bracket_link:3911"],
+      "isEntryPoint": false
+    },
+    {
+      "id": "src/md4c.c:md_free_ref_defs:2698",
+      "name": "md_free_ref_defs",
+      "file": "src/md4c.c",
+      "startLine": 2698,
+      "endLine": 2715,
+      "signature": "static void md_free_ref_defs(MD_CTX* ctx)",
+      "callees": ["src/md4c.c:md_free_label_hashtable:1898"],
+      "externalCalls": ["free"],
+      "sinks": [
+        {
+          "sink": "free",
+          "cwe": "CWE-416",
+          "line": 2709,
+          "why": "free() call; later uses of this pointer were not tracked",
+          "weight": 2,
+          "args": "(void*) def->entry.label"
+        },
+        {
+          "sink": "free",
+          "cwe": "CWE-416",
+          "line": 2711,
+          "why": "free() call; later uses of this pointer were not tracked",
+          "weight": 2,
+          "args": "def->title"
+        },
+        {
+          "sink": "free",
+          "cwe": "CWE-416",
+          "line": 2714,
+          "why": "free() call; later uses of this pointer were not tracked",
+          "weight": 2,
+          "args": "ctx->ref_def_hashtable.ref_defs"
+        }
+      ],
+      "readsInput": [],
+      "callers": ["src/md4c.c:md_parse:7418"],
+      "isEntryPoint": false
+    },
+    {
+      "id": "src/md4c.c:md_emph_stack:2828",
+      "name": "md_emph_stack",
+      "file": "src/md4c.c",
+      "startLine": 2828,
+      "endLine": 2850,
+      "signature": "static MD_MARKSTACK* md_emph_stack(MD_CTX* ctx, MD_CHAR ch, unsigned flags)",
+      "callees": [],
+      "externalCalls": ["MD_UNREACHABLE"],
+      "sinks": [],
+      "readsInput": [],
+      "callers": ["src/md4c.c:md_analyze_emph:4220", "src/md4c.c:md_opener_stack:2852"],
+      "isEntryPoint": false
+    },
+    {
+      "id": "src/md4c.c:md_opener_stack:2852",
+      "name": "md_opener_stack",
+      "file": "src/md4c.c",
+      "startLine": 2852,
+      "endLine": 2870,
+      "signature": "static MD_MARKSTACK* md_opener_stack(MD_CTX* ctx, int mark_index)",
+      "callees": ["src/md4c.c:md_emph_stack:2828"],
+      "externalCalls": ["MD_UNREACHABLE", "_T"],
+      "sinks": [],
+      "readsInput": [],
+      "callers": ["src/md4c.c:md_analyze_emph:4220", "src/md4c.c:md_analyze_generic:4284"],
+      "isEntryPoint": false
+    },
+    {
+      "id": "src/md4c.c:md_add_mark:2872",
+      "name": "md_add_mark",
+      "file": "src/md4c.c",
+      "startLine": 2872,
+      "endLine": 2891,
+      "signature": "static MD_MARK* md_add_mark(MD_CTX* ctx)",
+      "callees": [],
+      "externalCalls": ["MD_LOG", "realloc"],
+      "sinks": [
+        {
+          "sink": "realloc",
+          "cwe": "CWE-190",
+          "line": 2881,
+          "why": "allocation size uses parameter ctx (ctx->alloc_marks * sizeof(MD_MARK))",
+          "weight": 3,
+          "args": "ctx->marks, ctx->alloc_marks * sizeof(MD_MARK)"
+        }
+      ],
+      "readsInput": [],
+      "callers": [],
+      "isEntryPoint": true
+    },
+    {
+      "id": "src/md4c.c:md_mark_stack_push:2914",
+      "name": "md_mark_stack_push",
+      "file": "src/md4c.c",
+      "startLine": 2914,
+      "endLine": 2919,
+      "signature": "static inline void md_mark_stack_push(MD_CTX* ctx, MD_MARKSTACK* stack, int mark_index)",
+      "callees": [],
+      "externalCalls": [],
+      "sinks": [],
+      "readsInput": [],
+      "callers": [
+        "src/md4c.c:md_analyze_bracket:3696",
+        "src/md4c.c:md_analyze_dollar:4302",
+        "src/md4c.c:md_analyze_emph:4220",
+        "src/md4c.c:md_analyze_generic:4284",
+        "src/md4c.c:md_resolve_bracket_link:3911"
+      ],
+      "isEntryPoint": false
+    },
+    {
+      "id": "src/md4c.c:md_mark_stack_pop:2921",
+      "name": "md_mark_stack_pop",
+      "file": "src/md4c.c",
+      "startLine": 2921,
+      "endLine": 2928,
+      "signature": "static inline int md_mark_stack_pop(MD_CTX* ctx, MD_MARKSTACK* stack)",
+      "callees": [],
+      "externalCalls": [],
+      "sinks": [],
+      "readsInput": [],
+      "callers": ["src/md4c.c:md_analyze_bracket:3696", "src/md4c.c:md_pop_openers:2962"],
+      "isEntryPoint": false
+    },
+    {
+      "id": "src/md4c.c:md_mark_store_ptr:2932",
+      "name": "md_mark_store_ptr",
+      "file": "src/md4c.c",
+      "startLine": 2932,
+      "endLine": 2937,
+      "signature": "static inline void md_mark_store_ptr(MD_CTX* ctx, int mark_index, void* ptr)",
+      "callees": [],
+      "externalCalls": ["MD_ASSERT"],
+      "sinks": [],
+      "readsInput": [],
+      "callers": ["src/md4c.c:md_resolve_bracket_link:3911"],
+      "isEntryPoint": false
+    },
+    {
+      "id": "src/md4c.c:md_mark_get_ptr:2939",
+      "name": "md_mark_get_ptr",
+      "file": "src/md4c.c",
+      "startLine": 2939,
+      "endLine": 2944,
+      "signature": "static inline void* md_mark_get_ptr(MD_CTX* ctx, int mark_index)",
+      "callees": [],
+      "externalCalls": ["MD_ASSERT"],
+      "sinks": [],
+      "readsInput": [],
+      "callers": [
+        "src/md4c.c:md_process_inlines:4869",
+        "src/md4c.c:md_process_normal_block_contents:5420"
+      ],
+      "isEntryPoint": false
+    },
+    {
+      "id": "src/md4c.c:md_resolve_range:2946",
+      "name": "md_resolve_range",
+      "file": "src/md4c.c",
+      "startLine": 2946,
+      "endLine": 2958,
+      "signature": "static inline void md_resolve_range(MD_CTX* ctx, int opener_index, int closer_index)",
+      "callees": [],
+      "externalCalls": [],
+      "sinks": [],
+      "readsInput": [],
+      "callers": [
+        "src/md4c.c:md_analyze_dollar:4302",
+        "src/md4c.c:md_analyze_emph:4220",
+        "src/md4c.c:md_analyze_entity:4149",
+        "src/md4c.c:md_analyze_generic:4284",
+        "src/md4c.c:md_analyze_permissive_autolink:4458",
+        "src/md4c.c:md_collect_marks:3267",
+        "src/md4c.c:md_resolve_bracket_wikilink:3770"
+      ],
+      "isEntryPoint": false
+    },
+    {
+      "id": "src/md4c.c:md_pop_openers:2962",
+      "name": "md_pop_openers",
+      "file": "src/md4c.c",
+      "startLine": 2962,
+      "endLine": 2972,
+      "signature": "static void md_pop_openers(MD_CTX* ctx, int opener_index)",
+      "callees": ["src/md4c.c:md_mark_stack_pop:2921"],
+      "externalCalls": ["SIZEOF_ARRAY"],
+      "sinks": [],
+      "readsInput": [],
+      "callers": [
+        "src/md4c.c:md_analyze_dollar:4302",
+        "src/md4c.c:md_analyze_emph:4220",
+        "src/md4c.c:md_analyze_generic:4284",
+        "src/md4c.c:md_resolve_bracket_wikilink:3770"
+      ],
+      "isEntryPoint": false
+    },
+    {
+      "id": "src/md4c.c:md_disable_marks:2974",
+      "name": "md_disable_marks",
+      "file": "src/md4c.c",
+      "startLine": 2974,
+      "endLine": 2985,
+      "signature": "static void md_disable_marks(MD_CTX* ctx, int mark_index0, int mark_index1)",
+      "callees": [],
+      "externalCalls": [],
+      "sinks": [],
+      "readsInput": [],
+      "callers": [
+        "src/md4c.c:md_analyze_dollar:4302",
+        "src/md4c.c:md_resolve_bracket_link:3911",
+        "src/md4c.c:md_resolve_bracket_wikilink:3770"
+      ],
+      "isEntryPoint": false
+    },
+    {
+      "id": "src/md4c.c:md_build_mark_char_map:2987",
+      "name": "md_build_mark_char_map",
+      "file": "src/md4c.c",
+      "startLine": 2987,
+      "endLine": 3041,
+      "signature": "static void md_build_mark_char_map(MD_CTX* ctx)",
+      "callees": [],
+      "externalCalls": ["ISWHITESPACE_", "memset"],
+      "sinks": [],
+      "readsInput": [],
+      "callers": ["src/md4c.c:md_parse:7418"],
+      "isEntryPoint": false
+    },
+    {
+      "id": "src/md4c.c:md_is_code_span:3043",
+      "name": "md_is_code_span",
+      "file": "src/md4c.c",
+      "startLine": 3043,
+      "endLine": 3162,
+      "signature": "static int md_is_code_span(MD_CTX* ctx, const MD_LINE* lines, MD_SIZE n_lines, OFF beg, MD_MARK* opener, MD_MARK* closer, OFF last_potential_closers[CODESPAN_MARK_MAXLEN], int* p_reached_paragraph_end)",
+      "callees": [],
+      "externalCalls": ["CH", "ISBLANK", "_T"],
+      "sinks": [],
+      "readsInput": [],
+      "callers": ["src/md4c.c:md_collect_marks:3267"],
+      "isEntryPoint": false
+    },
+    {
+      "id": "src/md4c.c:md_is_autolink_uri:3164",
+      "name": "md_is_autolink_uri",
+      "file": "src/md4c.c",
+      "startLine": 3164,
+      "endLine": 3200,
+      "signature": "static int md_is_autolink_uri(MD_CTX* ctx, OFF beg, OFF max_end, OFF* p_end)",
+      "callees": [],
+      "externalCalls": ["CH", "ISALNUM", "ISCNTRLORWHITESPACE", "MD_ASSERT", "_T"],
+      "sinks": [],
+      "readsInput": [],
+      "callers": ["src/md4c.c:md_is_autolink:3251"],
+      "isEntryPoint": false
+    },
+    {
+      "id": "src/md4c.c:md_is_autolink_email:3202",
+      "name": "md_is_autolink_email",
+      "file": "src/md4c.c",
+      "startLine": 3202,
+      "endLine": 3249,
+      "signature": "static int md_is_autolink_email(MD_CTX* ctx, OFF beg, OFF max_end, OFF* p_end)",
+      "callees": [],
+      "externalCalls": ["CH", "ISALNUM", "ISANYOF", "MD_ASSERT", "_T"],
+      "sinks": [],
+      "readsInput": [],
+      "callers": ["src/md4c.c:md_is_autolink:3251"],
+      "isEntryPoint": false
+    },
+    {
+      "id": "src/md4c.c:md_is_autolink:3251",
+      "name": "md_is_autolink",
+      "file": "src/md4c.c",
+      "startLine": 3251,
+      "endLine": 3265,
+      "signature": "static int md_is_autolink(MD_CTX* ctx, OFF beg, OFF max_end, OFF* p_end, int* p_missing_mailto)",
+      "callees": ["src/md4c.c:md_is_autolink_email:3202", "src/md4c.c:md_is_autolink_uri:3164"],
+      "externalCalls": [],
+      "sinks": [],
+      "readsInput": [],
+      "callers": ["src/md4c.c:md_collect_marks:3267"],
+      "isEntryPoint": false
+    },
+    {
+      "id": "src/md4c.c:md_collect_marks:3267",
+      "name": "md_collect_marks",
+      "file": "src/md4c.c",
+      "startLine": 3267,
+      "endLine": 3694,
+      "signature": "static int md_collect_marks(MD_CTX* ctx, const MD_LINE* lines, MD_SIZE n_lines, int table_mode)",
+      "callees": [
+        "src/md4c.c:md_ascii_eq:406",
+        "src/md4c.c:md_is_autolink:3251",
+        "src/md4c.c:md_is_code_span:3043",
+        "src/md4c.c:md_is_html_any:1341",
+        "src/md4c.c:md_lookup_line:531",
+        "src/md4c.c:md_resolve_range:2946"
+      ],
+      "externalCalls": [
+        "ADD_MARK",
+        "CH",
+        "ISALNUM",
+        "ISANYOF2_",
+        "ISANYOF3_",
+        "ISNEWLINE",
+        "ISPUNCT",
+        "ISUNICODEPUNCT",
+        "ISUNICODEPUNCTBEFORE",
+        "ISUNICODEWHITESPACE",
+        "ISUNICODEWHITESPACEBEFORE",
+        "ISWHITESPACE",
+        "ISWHITESPACE_",
+        "IS_MARK_CHAR",
+        "SIZEOF_ARRAY",
+        "STR",
+        "_T"
+      ],
+      "sinks": [],
+      "readsInput": [],
+      "callers": ["src/md4c.c:md_analyze_inlines:4712"],
+      "isEntryPoint": false
+    },
+    {
+      "id": "src/md4c.c:md_analyze_bracket:3696",
+      "name": "md_analyze_bracket",
+      "file": "src/md4c.c",
+      "startLine": 3696,
+      "endLine": 3741,
+      "signature": "static void md_analyze_bracket(MD_CTX* ctx, int mark_index)",
+      "callees": ["src/md4c.c:md_mark_stack_pop:2921", "src/md4c.c:md_mark_stack_push:2914"],
+      "externalCalls": [],
+      "sinks": [],
+      "readsInput": [],
+      "callers": ["src/md4c.c:md_analyze_marks:4638"],
+      "isEntryPoint": false
+    },
+    {
+      "id": "src/md4c.c:md_bracket_opener:3745",
+      "name": "md_bracket_opener",
+      "file": "src/md4c.c",
+      "startLine": 3745,
+      "endLine": 3761,
+      "signature": "static int md_bracket_opener(MD_CTX* ctx, int opener_index)",
+      "callees": [],
+      "externalCalls": ["_T"],
+      "sinks": [],
+      "readsInput": [],
+      "callers": ["src/md4c.c:md_resolve_brackets:4060"],
+      "isEntryPoint": false
+    },
+    {
+      "id": "src/md4c.c:md_resolve_bracket_wikilink:3770",
+      "name": "md_resolve_bracket_wikilink",
+      "file": "src/md4c.c",
+      "startLine": 3770,
+      "endLine": 3851,
+      "signature": "static int md_resolve_bracket_wikilink(MD_CTX* ctx, const MD_LINE* lines, MD_SIZE n_lines, int opener_index, int closer_index, MD_MARK* opener, MD_MARK* closer, MD_MARK* next_opener, MD_MARK* next_closer, OFF* last_link_beg, OFF* last_link_end, int* p_closer_index)",
+      "callees": [
+        "src/md4c.c:md_analyze_link_contents:4749",
+        "src/md4c.c:md_disable_marks:2974",
+        "src/md4c.c:md_pop_openers:2962",
+        "src/md4c.c:md_resolve_range:2946"
+      ],
+      "externalCalls": ["ISNEWLINE", "_T"],
+      "sinks": [],
+      "readsInput": [],
+      "callers": ["src/md4c.c:md_resolve_brackets:4060"],
+      "isEntryPoint": false
+    },
+    {
+      "id": "src/md4c.c:md_resolve_bracket_footnote:3854",
+      "name": "md_resolve_bracket_footnote",
+      "file": "src/md4c.c",
+      "startLine": 3854,
+      "endLine": 3907,
+      "signature": "static int md_resolve_bracket_footnote(MD_CTX* ctx, MD_MARK* opener, MD_MARK* closer, OFF* last_link_beg, OFF* last_link_end, int* p_closer_index)",
+      "callees": ["src/md4c.c:md_is_footnote_label:2033", "src/md4c.c:md_lookup_footnote_def:2156"],
+      "externalCalls": ["CH", "MD_ASSERT", "STR", "_T"],
+      "sinks": [],
+      "readsInput": [],
+      "callers": ["src/md4c.c:md_resolve_brackets:4060"],
+      "isEntryPoint": false
+    },
+    {
+      "id": "src/md4c.c:md_resolve_bracket_link:3911",
+      "name": "md_resolve_bracket_link",
+      "file": "src/md4c.c",
+      "startLine": 3911,
+      "endLine": 4057,
+      "signature": "static int md_resolve_bracket_link(MD_CTX* ctx, const MD_LINE* lines, MD_SIZE n_lines, int opener_index, int closer_index, MD_MARK* opener, MD_MARK* closer, MD_MARK* next_opener, MD_MARK* next_closer, int* p_next_index, OFF* last_link_beg, OFF* last_link_end, OFF* last_img_beg, OFF* last_img_end)",
+      "callees": [
+        "src/md4c.c:md_analyze_link_contents:4749",
+        "src/md4c.c:md_disable_marks:2974",
+        "src/md4c.c:md_is_inline_link_spec:2602",
+        "src/md4c.c:md_is_link_reference:2542",
+        "src/md4c.c:md_mark_stack_push:2914",
+        "src/md4c.c:md_mark_store_ptr:2932"
+      ],
+      "externalCalls": ["CH", "ISANYOF_", "MD_ASSERT", "_T", "free"],
+      "sinks": [
+        {
+          "sink": "free",
+          "cwe": "CWE-416",
+          "line": 3972,
+          "why": "free() call; later uses of this pointer were not tracked",
+          "weight": 2,
+          "args": "attr.title"
+        }
+      ],
+      "readsInput": [],
+      "callers": ["src/md4c.c:md_resolve_brackets:4060"],
+      "isEntryPoint": false
+    },
+    {
+      "id": "src/md4c.c:md_resolve_brackets:4060",
+      "name": "md_resolve_brackets",
+      "file": "src/md4c.c",
+      "startLine": 4060,
+      "endLine": 4145,
+      "signature": "static int md_resolve_brackets(MD_CTX* ctx, const MD_LINE* lines, MD_SIZE n_lines)",
+      "callees": [
+        "src/md4c.c:md_bracket_opener:3745",
+        "src/md4c.c:md_resolve_bracket_footnote:3854",
+        "src/md4c.c:md_resolve_bracket_link:3911",
+        "src/md4c.c:md_resolve_bracket_wikilink:3770"
+      ],
+      "externalCalls": ["_T"],
+      "sinks": [],
+      "readsInput": [],
+      "callers": ["src/md4c.c:md_analyze_inlines:4712"],
+      "isEntryPoint": false
+    },
+    {
+      "id": "src/md4c.c:md_analyze_entity:4149",
+      "name": "md_analyze_entity",
+      "file": "src/md4c.c",
+      "startLine": 4149,
+      "endLine": 4175,
+      "signature": "static void md_analyze_entity(MD_CTX* ctx, int mark_index)",
+      "callees": ["src/md4c.c:md_is_entity:1437", "src/md4c.c:md_resolve_range:2946"],
+      "externalCalls": ["MD_ASSERT"],
+      "sinks": [],
+      "readsInput": [],
+      "callers": ["src/md4c.c:md_analyze_marks:4638"],
+      "isEntryPoint": false
+    },
+    {
+      "id": "src/md4c.c:md_analyze_table_cell_boundary:4177",
+      "name": "md_analyze_table_cell_boundary",
+      "file": "src/md4c.c",
+      "startLine": 4177,
+      "endLine": 4197,
+      "signature": "static void md_analyze_table_cell_boundary(MD_CTX* ctx, int mark_index)",
+      "callees": [],
+      "externalCalls": [],
+      "sinks": [],
+      "readsInput": [],
+      "callers": ["src/md4c.c:md_analyze_inlines:4712"],
+      "isEntryPoint": false
+    },
+    {
+      "id": "src/md4c.c:md_split_emph_mark:4203",
+      "name": "md_split_emph_mark",
+      "file": "src/md4c.c",
+      "startLine": 4203,
+      "endLine": 4218,
+      "signature": "static int md_split_emph_mark(MD_CTX* ctx, int mark_index, SZ n)",
+      "callees": [],
+      "externalCalls": ["MD_ASSERT", "memcpy"],
+      "sinks": [
+        {
+          "sink": "memcpy",
+          "cwe": "CWE-787",
+          "line": 4213,
+          "why": "copy size is computed locally (sizeof(MD_MARK)); the audit did not trace where it comes from",
+          "weight": 4,
+          "args": "dummy, mark, sizeof(MD_MARK)"
+        }
+      ],
+      "readsInput": [],
+      "callers": ["src/md4c.c:md_analyze_emph:4220"],
+      "isEntryPoint": false
+    },
+    {
+      "id": "src/md4c.c:md_analyze_emph:4220",
+      "name": "md_analyze_emph",
+      "file": "src/md4c.c",
+      "startLine": 4220,
+      "endLine": 4282,
+      "signature": "static void md_analyze_emph(MD_CTX* ctx, int mark_index)",
+      "callees": [
+        "src/md4c.c:md_emph_stack:2828",
+        "src/md4c.c:md_mark_stack_push:2914",
+        "src/md4c.c:md_opener_stack:2852",
+        "src/md4c.c:md_pop_openers:2962",
+        "src/md4c.c:md_resolve_range:2946",
+        "src/md4c.c:md_split_emph_mark:4203"
+      ],
+      "externalCalls": [],
+      "sinks": [],
+      "readsInput": [],
+      "callers": ["src/md4c.c:md_analyze_marks:4638"],
+      "isEntryPoint": false
+    },
+    {
+      "id": "src/md4c.c:md_analyze_generic:4284",
+      "name": "md_analyze_generic",
+      "file": "src/md4c.c",
+      "startLine": 4284,
+      "endLine": 4300,
+      "signature": "static void md_analyze_generic(MD_CTX* ctx, int mark_index)",
+      "callees": [
+        "src/md4c.c:md_mark_stack_push:2914",
+        "src/md4c.c:md_opener_stack:2852",
+        "src/md4c.c:md_pop_openers:2962",
+        "src/md4c.c:md_resolve_range:2946"
+      ],
+      "externalCalls": [],
+      "sinks": [],
+      "readsInput": [],
+      "callers": ["src/md4c.c:md_analyze_marks:4638"],
+      "isEntryPoint": false
+    },
+    {
+      "id": "src/md4c.c:md_analyze_dollar:4302",
+      "name": "md_analyze_dollar",
+      "file": "src/md4c.c",
+      "startLine": 4302,
+      "endLine": 4329,
+      "signature": "static void md_analyze_dollar(MD_CTX* ctx, int mark_index)",
+      "callees": [
+        "src/md4c.c:md_disable_marks:2974",
+        "src/md4c.c:md_mark_stack_push:2914",
+        "src/md4c.c:md_pop_openers:2962",
+        "src/md4c.c:md_resolve_range:2946"
+      ],
+      "externalCalls": [],
+      "sinks": [],
+      "readsInput": [],
+      "callers": ["src/md4c.c:md_analyze_marks:4638"],
+      "isEntryPoint": false
+    },
+    {
+      "id": "src/md4c.c:md_scan_left_for_resolved_mark:4331",
+      "name": "md_scan_left_for_resolved_mark",
+      "file": "src/md4c.c",
+      "startLine": 4331,
+      "endLine": 4351,
+      "signature": "static MD_MARK* md_scan_left_for_resolved_mark(MD_CTX* ctx, MD_MARK* mark_from, OFF off, MD_MARK** p_cursor)",
+      "callees": [],
+      "externalCalls": [],
+      "sinks": [],
+      "readsInput": [],
+      "callers": [
+        "src/md4c.c:md_analyze_permissive_autolink:4458",
+        "src/md4c.c:md_analyze_permissive_autolink_segment:4375"
+      ],
+      "isEntryPoint": false
+    },
+    {
+      "id": "src/md4c.c:md_scan_right_for_resolved_mark:4353",
+      "name": "md_scan_right_for_resolved_mark",
+      "file": "src/md4c.c",
+      "startLine": 4353,
+      "endLine": 4373,
+      "signature": "static MD_MARK* md_scan_right_for_resolved_mark(MD_CTX* ctx, MD_MARK* mark_from, OFF off, MD_MARK** p_cursor)",
+      "callees": [],
+      "externalCalls": [],
+      "sinks": [],
+      "readsInput": [],
+      "callers": [
+        "src/md4c.c:md_analyze_permissive_autolink:4458",
+        "src/md4c.c:md_analyze_permissive_autolink_segment:4375"
+      ],
+      "isEntryPoint": false
+    },
+    {
+      "id": "src/md4c.c:md_analyze_permissive_autolink_segment:4375",
+      "name": "md_analyze_permissive_autolink_segment",
+      "file": "src/md4c.c",
+      "startLine": 4375,
+      "endLine": 4456,
+      "signature": "static int md_analyze_permissive_autolink_segment(MD_CTX* ctx, OFF off, OFF end, OFF* p_end, int scan_backwards, MD_CHAR component_delim, const MD_CHAR* word_extra, const MD_CHAR* word_delims, MD_MARK** p_cursor)",
+      "callees": [
+        "src/md4c.c:md_scan_left_for_resolved_mark:4331",
+        "src/md4c.c:md_scan_right_for_resolved_mark:4353"
+      ],
+      "externalCalls": ["CH", "ISALNUM", "ISANYOF", "ISWHITESPACE", "_T"],
+      "sinks": [],
+      "readsInput": [],
+      "callers": ["src/md4c.c:md_analyze_permissive_autolink:4458"],
+      "isEntryPoint": false
+    },
+    {
+      "id": "src/md4c.c:md_analyze_permissive_autolink:4458",
+      "name": "md_analyze_permissive_autolink",
+      "file": "src/md4c.c",
+      "startLine": 4458,
+      "endLine": 4634,
+      "signature": "static void md_analyze_permissive_autolink(MD_CTX* ctx, int mark_index)",
+      "callees": [
+        "src/md4c.c:md_analyze_permissive_autolink_segment:4375",
+        "src/md4c.c:md_ascii_eq:406",
+        "src/md4c.c:md_decode_unicode:1008",
+        "src/md4c.c:md_decode_unicode:905",
+        "src/md4c.c:md_decode_unicode:986",
+        "src/md4c.c:md_resolve_range:2946",
+        "src/md4c.c:md_scan_left_for_resolved_mark:4331",
+        "src/md4c.c:md_scan_right_for_resolved_mark:4353"
+      ],
+      "externalCalls": [
+        "CH",
+        "ISALNUM",
+        "ISANYOF",
+        "ISDIGIT",
+        "ISNEWLINE",
+        "ISUNICODEWHITESPACE",
+        "ISUNICODEWHITESPACEBEFORE",
+        "ISUNICODEWHITESPACE_",
+        "MD_ASSERT",
+        "STR",
+        "_T"
+      ],
+      "sinks": [],
+      "readsInput": [],
+      "callers": ["src/md4c.c:md_analyze_marks:4638"],
+      "isEntryPoint": false
+    },
+    {
+      "id": "src/md4c.c:md_analyze_marks:4638",
+      "name": "md_analyze_marks",
+      "file": "src/md4c.c",
+      "startLine": 4638,
+      "endLine": 4709,
+      "signature": "static inline void md_analyze_marks(MD_CTX* ctx, const MD_LINE* lines, MD_SIZE n_lines, int mark_beg, int mark_end, const CHAR* mark_chars, const CHAR* noskip_mark_chars)",
+      "callees": [
+        "src/md4c.c:md_analyze_bracket:3696",
+        "src/md4c.c:md_analyze_dollar:4302",
+        "src/md4c.c:md_analyze_emph:4220",
+        "src/md4c.c:md_analyze_entity:4149",
+        "src/md4c.c:md_analyze_generic:4284",
+        "src/md4c.c:md_analyze_permissive_autolink:4458"
+      ],
+      "externalCalls": ["ISANYOF_", "MD_ASSERT", "MD_FALLTHROUGH", "MD_UNUSED"],
+      "sinks": [],
+      "readsInput": [],
+      "callers": ["src/md4c.c:md_analyze_inlines:4712", "src/md4c.c:md_analyze_link_contents:4749"],
+      "isEntryPoint": false
+    },
+    {
+      "id": "src/md4c.c:md_analyze_inlines:4712",
+      "name": "md_analyze_inlines",
+      "file": "src/md4c.c",
+      "startLine": 4712,
+      "endLine": 4747,
+      "signature": "static int md_analyze_inlines(MD_CTX* ctx, const MD_LINE* lines, MD_SIZE n_lines, int table_mode)",
+      "callees": [
+        "src/md4c.c:md_analyze_link_contents:4749",
+        "src/md4c.c:md_analyze_marks:4638",
+        "src/md4c.c:md_analyze_table_cell_boundary:4177",
+        "src/md4c.c:md_collect_marks:3267",
+        "src/md4c.c:md_resolve_brackets:4060"
+      ],
+      "externalCalls": ["MD_ASSERT", "MD_CHECK", "_T"],
+      "sinks": [],
+      "readsInput": [],
+      "callers": [
+        "src/md4c.c:md_process_normal_block_contents:5420",
+        "src/md4c.c:md_process_table_row:5276"
+      ],
+      "isEntryPoint": false
+    },
+    {
+      "id": "src/md4c.c:md_analyze_link_contents:4749",
+      "name": "md_analyze_link_contents",
+      "file": "src/md4c.c",
+      "startLine": 4749,
+      "endLine": 4794,
+      "signature": "static void md_analyze_link_contents(MD_CTX* ctx, const MD_LINE* lines, MD_SIZE n_lines, int mark_beg, int mark_end)",
+      "callees": ["src/md4c.c:md_analyze_marks:4638"],
+      "externalCalls": ["SIZEOF_ARRAY", "_T"],
+      "sinks": [],
+      "readsInput": [],
+      "callers": [
+        "src/md4c.c:md_analyze_inlines:4712",
+        "src/md4c.c:md_resolve_bracket_link:3911",
+        "src/md4c.c:md_resolve_bracket_wikilink:3770"
+      ],
+      "isEntryPoint": false
+    },
+    {
+      "id": "src/md4c.c:md_enter_leave_span_a:4796",
+      "name": "md_enter_leave_span_a",
+      "file": "src/md4c.c",
+      "startLine": 4796,
+      "endLine": 4823,
+      "signature": "static int md_enter_leave_span_a(MD_CTX* ctx, int enter, MD_SPANTYPE type, const CHAR* dest, SZ dest_size, int is_autolink, const CHAR* title, SZ title_size)",
+      "callees": ["src/md4c.c:md_build_attribute:1521", "src/md4c.c:md_free_attribute:1498"],
+      "externalCalls": ["MD_CHECK", "MD_ENTER_SPAN", "MD_LEAVE_SPAN", "memset"],
+      "sinks": [],
+      "readsInput": [],
+      "callers": ["src/md4c.c:md_process_inlines:4869"],
+      "isEntryPoint": false
+    },
+    {
+      "id": "src/md4c.c:md_enter_leave_span_wikilink:4825",
+      "name": "md_enter_leave_span_wikilink",
+      "file": "src/md4c.c",
+      "startLine": 4825,
+      "endLine": 4843,
+      "signature": "static int md_enter_leave_span_wikilink(MD_CTX* ctx, int enter, const CHAR* target, SZ target_size)",
+      "callees": ["src/md4c.c:md_build_attribute:1521", "src/md4c.c:md_free_attribute:1498"],
+      "externalCalls": ["MD_CHECK", "MD_ENTER_SPAN", "MD_LEAVE_SPAN", "memset"],
+      "sinks": [],
+      "readsInput": [],
+      "callers": ["src/md4c.c:md_process_inlines:4869"],
+      "isEntryPoint": false
+    },
+    {
+      "id": "src/md4c.c:md_enter_leave_span_footnote_ref:4845",
+      "name": "md_enter_leave_span_footnote_ref",
+      "file": "src/md4c.c",
+      "startLine": 4845,
+      "endLine": 4865,
+      "signature": "static int md_enter_leave_span_footnote_ref(MD_CTX* ctx, unsigned int id, unsigned int ref_id, const CHAR* label, SZ label_size)",
+      "callees": ["src/md4c.c:md_build_attribute:1521", "src/md4c.c:md_free_attribute:1498"],
+      "externalCalls": ["MD_CHECK", "MD_ENTER_SPAN", "MD_LEAVE_SPAN", "memset"],
+      "sinks": [],
+      "readsInput": [],
+      "callers": ["src/md4c.c:md_process_inlines:4869"],
+      "isEntryPoint": false
+    },
+    {
+      "id": "src/md4c.c:md_process_inlines:4869",
+      "name": "md_process_inlines",
+      "file": "src/md4c.c",
+      "startLine": 4869,
+      "endLine": 5217,
+      "signature": "static int md_process_inlines(MD_CTX* ctx, const MD_LINE* lines, MD_SIZE n_lines)",
+      "callees": [
+        "src/md4c.c:md_enter_leave_span_a:4796",
+        "src/md4c.c:md_enter_leave_span_footnote_ref:4845",
+        "src/md4c.c:md_enter_leave_span_wikilink:4825",
+        "src/md4c.c:md_mark_get_ptr:2939"
+      ],
+      "externalCalls": [
+        "CH",
+        "ISANYOF2_",
+        "ISBLANK",
+        "ISNEWLINE",
+        "MAX",
+        "MD_ASSERT",
+        "MD_CHECK",
+        "MD_ENTER_SPAN",
+        "MD_FALLTHROUGH",
+        "MD_LEAVE_SPAN",
+        "MD_TEMP_BUFFER",
+        "MD_TEXT",
+        "STR",
+        "_T",
+        "memcpy"
+      ],
+      "sinks": [
+        {
+          "sink": "memcpy",
+          "cwe": "CWE-787",
+          "line": 5122,
+          "why": "copy size is computed locally (7 * sizeof(CHAR)); the audit did not trace where it comes from",
+          "weight": 4,
+          "args": "ctx->buffer, (opener->ch == '.' ? _T(\"http://\") : _T(\"mailto:\")), 7 * sizeof(CHAR)"
+        },
+        {
+          "sink": "memcpy",
+          "cwe": "CWE-787",
+          "line": 5125,
+          "why": "copy size is computed locally ((dest_size-7) * sizeof(CHAR)); the audit did not trace where it comes from",
+          "weight": 4,
+          "args": "ctx->buffer + 7, dest, (dest_size-7) * sizeof(CHAR)"
+        }
+      ],
+      "readsInput": [],
+      "callers": ["src/md4c.c:md_process_normal_block_contents:5420"],
+      "isEntryPoint": false
+    },
+    {
+      "id": "src/md4c.c:md_analyze_table_alignment:5224",
+      "name": "md_analyze_table_alignment",
+      "file": "src/md4c.c",
+      "startLine": 5224,
+      "endLine": 5247,
+      "signature": "static void md_analyze_table_alignment(MD_CTX* ctx, OFF beg, OFF end, MD_ALIGN* align, int n_align)",
+      "callees": [],
+      "externalCalls": ["CH", "_T"],
+      "sinks": [],
+      "readsInput": [],
+      "callers": ["src/md4c.c:md_process_table_block_contents:5335"],
+      "isEntryPoint": false
+    },
+    {
+      "id": "src/md4c.c:md_process_table_cell:5252",
+      "name": "md_process_table_cell",
+      "file": "src/md4c.c",
+      "startLine": 5252,
+      "endLine": 5274,
+      "signature": "static int md_process_table_cell(MD_CTX* ctx, MD_BLOCKTYPE cell_type, MD_ALIGN align, OFF beg, OFF end)",
+      "callees": ["src/md4c.c:md_process_normal_block_contents:5420"],
+      "externalCalls": ["ISWHITESPACE", "MD_CHECK", "MD_ENTER_BLOCK", "MD_LEAVE_BLOCK"],
+      "sinks": [],
+      "readsInput": [],
+      "callers": ["src/md4c.c:md_process_table_row:5276"],
+      "isEntryPoint": false
+    },
+    {
+      "id": "src/md4c.c:md_process_table_row:5276",
+      "name": "md_process_table_row",
+      "file": "src/md4c.c",
+      "startLine": 5276,
+      "endLine": 5333,
+      "signature": "static int md_process_table_row(MD_CTX* ctx, MD_BLOCKTYPE cell_type, OFF beg, OFF end, const MD_ALIGN* align, int col_count)",
+      "callees": ["src/md4c.c:md_analyze_inlines:4712", "src/md4c.c:md_process_table_cell:5252"],
+      "externalCalls": ["MD_CHECK", "MD_ENTER_BLOCK", "MD_LEAVE_BLOCK", "MD_LOG", "free", "malloc"],
+      "sinks": [
+        {
+          "sink": "malloc",
+          "cwe": "CWE-190",
+          "line": 5296,
+          "why": "allocation size is computed locally (n * sizeof(OFF)); the audit did not trace where it comes from",
+          "weight": 2,
+          "args": "n * sizeof(OFF)"
+        },
+        {
+          "sink": "free",
+          "cwe": "CWE-416",
+          "line": 5327,
+          "why": "free() call; later uses of this pointer were not tracked",
+          "weight": 2,
+          "args": "cell_begs"
+        }
+      ],
+      "readsInput": [],
+      "callers": ["src/md4c.c:md_process_table_block_contents:5335"],
+      "isEntryPoint": false
+    },
+    {
+      "id": "src/md4c.c:md_process_table_block_contents:5335",
+      "name": "md_process_table_block_contents",
+      "file": "src/md4c.c",
+      "startLine": 5335,
+      "endLine": 5372,
+      "signature": "static int md_process_table_block_contents(MD_CTX* ctx, int col_count, const MD_LINE* lines, MD_SIZE n_lines)",
+      "callees": [
+        "src/md4c.c:md_analyze_table_alignment:5224",
+        "src/md4c.c:md_process_table_row:5276"
+      ],
+      "externalCalls": [
+        "MD_ASSERT",
+        "MD_CHECK",
+        "MD_ENTER_BLOCK",
+        "MD_LEAVE_BLOCK",
+        "MD_LOG",
+        "free",
+        "malloc"
+      ],
+      "sinks": [
+        {
+          "sink": "malloc",
+          "cwe": "CWE-190",
+          "line": 5346,
+          "why": "allocation size uses parameter col_count (col_count * sizeof(MD_ALIGN))",
+          "weight": 2,
+          "args": "col_count * sizeof(MD_ALIGN)"
+        },
+        {
+          "sink": "free",
+          "cwe": "CWE-416",
+          "line": 5370,
+          "why": "free() call; later uses of this pointer were not tracked",
+          "weight": 2,
+          "args": "align"
+        }
+      ],
+      "readsInput": [],
+      "callers": ["src/md4c.c:md_process_leaf_block:5544"],
+      "isEntryPoint": false
+    },
+    {
+      "id": "src/md4c.c:md_process_normal_block_contents:5420",
+      "name": "md_process_normal_block_contents",
+      "file": "src/md4c.c",
+      "startLine": 5420,
+      "endLine": 5436,
+      "signature": "static int md_process_normal_block_contents(MD_CTX* ctx, const MD_LINE* lines, MD_SIZE n_lines)",
+      "callees": [
+        "src/md4c.c:md_analyze_inlines:4712",
+        "src/md4c.c:md_mark_get_ptr:2939",
+        "src/md4c.c:md_process_inlines:4869"
+      ],
+      "externalCalls": ["MD_CHECK", "free"],
+      "sinks": [
+        {
+          "sink": "free",
+          "cwe": "CWE-416",
+          "line": 5432,
+          "why": "free() call; later uses of this pointer were not tracked",
+          "weight": 2,
+          "args": "md_mark_get_ptr(ctx, i)"
+        }
+      ],
+      "readsInput": [],
+      "callers": [
+        "src/md4c.c:md_process_footnote_def:7289",
+        "src/md4c.c:md_process_leaf_block:5544",
+        "src/md4c.c:md_process_table_cell:5252"
+      ],
+      "isEntryPoint": false
+    },
+    {
+      "id": "src/md4c.c:md_process_verbatim_block_contents:5438",
+      "name": "md_process_verbatim_block_contents",
+      "file": "src/md4c.c",
+      "startLine": 5438,
+      "endLine": 5470,
+      "signature": "static int md_process_verbatim_block_contents(MD_CTX* ctx, MD_TEXTTYPE text_type, const MD_VERBATIMLINE* lines, MD_SIZE n_lines)",
+      "callees": [],
+      "externalCalls": ["MD_ASSERT", "MD_TEXT", "MD_TEXT_INSECURE", "SIZEOF_ARRAY", "STR", "_T"],
+      "sinks": [],
+      "readsInput": [],
+      "callers": [
+        "src/md4c.c:md_process_code_block_contents:5482",
+        "src/md4c.c:md_process_leaf_block:5544"
+      ],
+      "isEntryPoint": false
+    },
+    {
+      "id": "src/md4c.c:md_is_verbatim_line_blank:5472",
+      "name": "md_is_verbatim_line_blank",
+      "file": "src/md4c.c",
+      "startLine": 5472,
+      "endLine": 5480,
+      "signature": "static int md_is_verbatim_line_blank(MD_CTX* ctx, const MD_VERBATIMLINE* line)",
+      "callees": [],
+      "externalCalls": ["ISBLANK"],
+      "sinks": [],
+      "readsInput": [],
+      "callers": ["src/md4c.c:md_process_code_block_contents:5482"],
+      "isEntryPoint": false
+    },
+    {
+      "id": "src/md4c.c:md_process_code_block_contents:5482",
+      "name": "md_process_code_block_contents",
+      "file": "src/md4c.c",
+      "startLine": 5482,
+      "endLine": 5505,
+      "signature": "static int md_process_code_block_contents(MD_CTX* ctx, int is_fenced, const MD_VERBATIMLINE* lines, MD_SIZE n_lines)",
+      "callees": [
+        "src/md4c.c:md_is_verbatim_line_blank:5472",
+        "src/md4c.c:md_process_verbatim_block_contents:5438"
+      ],
+      "externalCalls": [],
+      "sinks": [],
+      "readsInput": [],
+      "callers": ["src/md4c.c:md_process_leaf_block:5544"],
+      "isEntryPoint": false
+    },
+    {
+      "id": "src/md4c.c:md_setup_fenced_code_detail:5507",
+      "name": "md_setup_fenced_code_detail",
+      "file": "src/md4c.c",
+      "startLine": 5507,
+      "endLine": 5542,
+      "signature": "static int md_setup_fenced_code_detail(MD_CTX* ctx, const MD_BLOCK* block, MD_BLOCK_CODE_DETAIL* det, MD_ATTRIBUTE_BUILD* info_build, MD_ATTRIBUTE_BUILD* lang_build)",
+      "callees": ["src/md4c.c:md_build_attribute:1521"],
+      "externalCalls": ["CH", "ISWHITESPACE", "MD_CHECK", "STR", "_T"],
+      "sinks": [],
+      "readsInput": [],
+      "callers": ["src/md4c.c:md_process_leaf_block:5544"],
+      "isEntryPoint": false
+    },
+    {
+      "id": "src/md4c.c:md_process_leaf_block:5544",
+      "name": "md_process_leaf_block",
+      "file": "src/md4c.c",
+      "startLine": 5544,
+      "endLine": 5660,
+      "signature": "static int md_process_leaf_block(MD_CTX* ctx, MD_BLOCK* block)",
+      "callees": [
+        "src/md4c.c:md_free_attribute:1498",
+        "src/md4c.c:md_process_code_block_contents:5482",
+        "src/md4c.c:md_process_normal_block_contents:5420",
+        "src/md4c.c:md_process_table_block_contents:5335",
+        "src/md4c.c:md_process_verbatim_block_contents:5438",
+        "src/md4c.c:md_setup_fenced_code_detail:5507"
+      ],
+      "externalCalls": ["MD_CHECK", "MD_ENTER_BLOCK", "MD_LEAVE_BLOCK", "MD_LOG", "memset"],
+      "sinks": [],
+      "readsInput": [],
+      "callers": ["src/md4c.c:md_process_all_blocks:5664"],
+      "isEntryPoint": false
+    },
+    {
+      "id": "src/md4c.c:md_process_all_blocks:5664",
+      "name": "md_process_all_blocks",
+      "file": "src/md4c.c",
+      "startLine": 5664,
+      "endLine": 5759,
+      "signature": "static int md_process_all_blocks(MD_CTX* ctx)",
+      "callees": ["src/md4c.c:md_process_leaf_block:5544"],
+      "externalCalls": ["MD_CHECK", "MD_ENTER_BLOCK", "MD_LEAVE_BLOCK", "md_strlen"],
+      "sinks": [],
+      "readsInput": [],
+      "callers": ["src/md4c.c:md_process_doc:7349"],
+      "isEntryPoint": false
+    },
+    {
+      "id": "src/md4c.c:md_push_block_bytes:5766",
+      "name": "md_push_block_bytes",
+      "file": "src/md4c.c",
+      "startLine": 5766,
+      "endLine": 5795,
+      "signature": "static void* md_push_block_bytes(MD_CTX* ctx, int n_bytes)",
+      "callees": [],
+      "externalCalls": ["MD_LOG", "realloc"],
+      "sinks": [
+        {
+          "sink": "realloc",
+          "cwe": "CWE-190",
+          "line": 5777,
+          "why": "allocation size uses parameter ctx (ctx->alloc_block_bytes)",
+          "weight": 3,
+          "args": "ctx->block_bytes, ctx->alloc_block_bytes"
+        }
+      ],
+      "readsInput": [],
+      "callers": [
+        "src/md4c.c:md_add_line_into_current_block:5980",
+        "src/md4c.c:md_consume_link_reference_definitions:5856",
+        "src/md4c.c:md_flush_blank_lines:6011",
+        "src/md4c.c:md_push_container_bytes:6032",
+        "src/md4c.c:md_start_new_block:5797"
+      ],
+      "isEntryPoint": false
+    },
+    {
+      "id": "src/md4c.c:md_start_new_block:5797",
+      "name": "md_start_new_block",
+      "file": "src/md4c.c",
+      "startLine": 5797,
+      "endLine": 5845,
+      "signature": "static int md_start_new_block(MD_CTX* ctx, const MD_LINE_ANALYSIS* line)",
+      "callees": ["src/md4c.c:md_push_block_bytes:5766"],
+      "externalCalls": ["MD_ASSERT", "MD_UNREACHABLE"],
+      "sinks": [],
+      "readsInput": [],
+      "callers": ["src/md4c.c:md_process_line:7204"],
+      "isEntryPoint": false
+    },
+    {
+      "id": "src/md4c.c:md_consume_link_reference_definitions:5856",
+      "name": "md_consume_link_reference_definitions",
+      "file": "src/md4c.c",
+      "startLine": 5856,
+      "endLine": 5934,
+      "signature": "static int md_consume_link_reference_definitions(MD_CTX* ctx)",
+      "callees": [
+        "src/md4c.c:md_is_footnote_definition:2058",
+        "src/md4c.c:md_is_hr_line:6061",
+        "src/md4c.c:md_is_link_reference_definition:2428",
+        "src/md4c.c:md_push_block_bytes:5766"
+      ],
+      "externalCalls": ["CH", "_T", "memmove", "memset"],
+      "sinks": [
+        {
+          "sink": "memmove",
+          "cwe": "CWE-787",
+          "line": 5910,
+          "why": "copy size is computed locally ((n_lines - n) * sizeof(MD_LINE)); the audit did not trace where it comes from",
+          "weight": 4,
+          "args": "lines, lines + n, (n_lines - n) * sizeof(MD_LINE)"
+        },
+        {
+          "sink": "memmove",
+          "cwe": "CWE-787",
+          "line": 5923,
+          "why": "copy size uses parameter ctx ((sizeof(MD_BLOCK) + ctx->current_block->n_lines * sizeof(MD_LINE)))",
+          "weight": 4,
+          "args": "ctx->current_block + 1, ctx->current_block, (sizeof(MD_BLOCK) + ctx->current_block->n_lines * sizeof(MD_LINE))"
+        }
+      ],
+      "readsInput": [],
+      "callers": ["src/md4c.c:md_end_current_block:5936"],
+      "isEntryPoint": false
+    },
+    {
+      "id": "src/md4c.c:md_end_current_block:5936",
+      "name": "md_end_current_block",
+      "file": "src/md4c.c",
+      "startLine": 5936,
+      "endLine": 5978,
+      "signature": "static int md_end_current_block(MD_CTX* ctx)",
+      "callees": ["src/md4c.c:md_consume_link_reference_definitions:5856"],
+      "externalCalls": ["CH", "MD_CHECK", "_T"],
+      "sinks": [],
+      "readsInput": [],
+      "callers": [
+        "src/md4c.c:md_enter_child_containers:6504",
+        "src/md4c.c:md_process_doc:7349",
+        "src/md4c.c:md_process_line:7204",
+        "src/md4c.c:md_push_container_bytes:6032"
+      ],
+      "isEntryPoint": false
+    },
+    {
+      "id": "src/md4c.c:md_add_line_into_current_block:5980",
+      "name": "md_add_line_into_current_block",
+      "file": "src/md4c.c",
+      "startLine": 5980,
+      "endLine": 6008,
+      "signature": "static int md_add_line_into_current_block(MD_CTX* ctx, const MD_LINE_ANALYSIS* analysis)",
+      "callees": ["src/md4c.c:md_push_block_bytes:5766"],
+      "externalCalls": ["MD_ASSERT"],
+      "sinks": [],
+      "readsInput": [],
+      "callers": ["src/md4c.c:md_process_line:7204"],
+      "isEntryPoint": false
+    },
+    {
+      "id": "src/md4c.c:md_flush_blank_lines:6011",
+      "name": "md_flush_blank_lines",
+      "file": "src/md4c.c",
+      "startLine": 6011,
+      "endLine": 6030,
+      "signature": "static int md_flush_blank_lines(MD_CTX* ctx)",
+      "callees": ["src/md4c.c:md_push_block_bytes:5766"],
+      "externalCalls": [],
+      "sinks": [],
+      "readsInput": [],
+      "callers": [
+        "src/md4c.c:md_process_doc:7349",
+        "src/md4c.c:md_process_line:7204",
+        "src/md4c.c:md_push_container_bytes:6032"
+      ],
+      "isEntryPoint": false
+    },
+    {
+      "id": "src/md4c.c:md_push_container_bytes:6032",
+      "name": "md_push_container_bytes",
+      "file": "src/md4c.c",
+      "startLine": 6032,
+      "endLine": 6053,
+      "signature": "static int md_push_container_bytes(MD_CTX* ctx, MD_BLOCKTYPE type, unsigned start, unsigned data, unsigned flags)",
+      "callees": [
+        "src/md4c.c:md_end_current_block:5936",
+        "src/md4c.c:md_flush_blank_lines:6011",
+        "src/md4c.c:md_push_block_bytes:5766"
+      ],
+      "externalCalls": ["MD_CHECK"],
+      "sinks": [],
+      "readsInput": [],
+      "callers": [
+        "src/md4c.c:md_analyze_line:6678",
+        "src/md4c.c:md_enter_child_containers:6504",
+        "src/md4c.c:md_leave_child_containers:6554"
+      ],
+      "isEntryPoint": false
+    },
+    {
+      "id": "src/md4c.c:md_is_hr_line:6061",
+      "name": "md_is_hr_line",
+      "file": "src/md4c.c",
+      "startLine": 6061,
+      "endLine": 6089,
+      "signature": "static int md_is_hr_line(MD_CTX* ctx, OFF beg, OFF* p_end, OFF* p_killer)",
+      "callees": [],
+      "externalCalls": ["CH", "ISANYOF", "ISNEWLINE", "_T"],
+      "sinks": [],
+      "readsInput": [],
+      "callers": [
+        "src/md4c.c:md_analyze_line:6678",
+        "src/md4c.c:md_consume_link_reference_definitions:5856"
+      ],
+      "isEntryPoint": false
+    },
+    {
+      "id": "src/md4c.c:md_is_atxheader_line:6091",
+      "name": "md_is_atxheader_line",
+      "file": "src/md4c.c",
+      "startLine": 6091,
+      "endLine": 6114,
+      "signature": "static int md_is_atxheader_line(MD_CTX* ctx, OFF beg, OFF* p_beg, OFF* p_end, unsigned* p_level)",
+      "callees": [],
+      "externalCalls": ["CH", "ISBLANK", "ISNEWLINE", "_T"],
+      "sinks": [],
+      "readsInput": [],
+      "callers": ["src/md4c.c:md_analyze_line:6678"],
+      "isEntryPoint": false
+    },
+    {
+      "id": "src/md4c.c:md_is_setext_underline:6116",
+      "name": "md_is_setext_underline",
+      "file": "src/md4c.c",
+      "startLine": 6116,
+      "endLine": 6135,
+      "signature": "static int md_is_setext_underline(MD_CTX* ctx, OFF beg, OFF* p_end, unsigned* p_level)",
+      "callees": [],
+      "externalCalls": ["CH", "ISBLANK", "ISNEWLINE", "_T"],
+      "sinks": [],
+      "readsInput": [],
+      "callers": ["src/md4c.c:md_analyze_line:6678"],
+      "isEntryPoint": false
+    },
+    {
+      "id": "src/md4c.c:md_is_table_underline:6137",
+      "name": "md_is_table_underline",
+      "file": "src/md4c.c",
+      "startLine": 6137,
+      "endLine": 6191,
+      "signature": "static int md_is_table_underline(MD_CTX* ctx, OFF beg, OFF* p_end, unsigned* p_col_count)",
+      "callees": [],
+      "externalCalls": ["CH", "ISNEWLINE", "ISWHITESPACE", "_T"],
+      "sinks": [],
+      "readsInput": [],
+      "callers": ["src/md4c.c:md_analyze_line:6678"],
+      "isEntryPoint": false
+    },
+    {
+      "id": "src/md4c.c:md_is_opening_code_fence:6193",
+      "name": "md_is_opening_code_fence",
+      "file": "src/md4c.c",
+      "startLine": 6193,
+      "endLine": 6221,
+      "signature": "static int md_is_opening_code_fence(MD_CTX* ctx, OFF beg, OFF* p_end)",
+      "callees": [],
+      "externalCalls": ["CH", "ISNEWLINE", "_T"],
+      "sinks": [],
+      "readsInput": [],
+      "callers": ["src/md4c.c:md_analyze_line:6678"],
+      "isEntryPoint": false
+    },
+    {
+      "id": "src/md4c.c:md_is_closing_code_fence:6223",
+      "name": "md_is_closing_code_fence",
+      "file": "src/md4c.c",
+      "startLine": 6223,
+      "endLine": 6251,
+      "signature": "static int md_is_closing_code_fence(MD_CTX* ctx, CHAR ch, OFF beg, OFF* p_end)",
+      "callees": [],
+      "externalCalls": ["CH", "ISANYOF2", "ISNEWLINE", "_T"],
+      "sinks": [],
+      "readsInput": [],
+      "callers": ["src/md4c.c:md_analyze_line:6678"],
+      "isEntryPoint": false
+    },
+    {
+      "id": "src/md4c.c:md_is_html_block_start_condition:6297",
+      "name": "md_is_html_block_start_condition",
+      "file": "src/md4c.c",
+      "startLine": 6297,
+      "endLine": 6385,
+      "signature": "static int md_is_html_block_start_condition(MD_CTX* ctx, OFF beg)",
+      "callees": [
+        "src/md4c.c:md_ascii_case_eq:388",
+        "src/md4c.c:md_ascii_eq:406",
+        "src/md4c.c:md_is_html_tag:1113"
+      ],
+      "externalCalls": [
+        "CH",
+        "ISALPHA",
+        "ISBLANK",
+        "ISNEWLINE",
+        "ISUPPER",
+        "ISWHITESPACE",
+        "STR",
+        "_T"
+      ],
+      "sinks": [],
+      "readsInput": [],
+      "callers": ["src/md4c.c:md_analyze_line:6678"],
+      "isEntryPoint": false
+    },
+    {
+      "id": "src/md4c.c:md_line_contains:6389",
+      "name": "md_line_contains",
+      "file": "src/md4c.c",
+      "startLine": 6389,
+      "endLine": 6404,
+      "signature": "static int md_line_contains(MD_CTX* ctx, OFF beg, const CHAR* what, SZ what_len, OFF* p_end)",
+      "callees": [],
+      "externalCalls": ["ISNEWLINE", "STR", "memcmp"],
+      "sinks": [],
+      "readsInput": [],
+      "callers": ["src/md4c.c:md_is_html_block_end_condition:6411"],
+      "isEntryPoint": false
+    },
+    {
+      "id": "src/md4c.c:md_is_html_block_end_condition:6411",
+      "name": "md_is_html_block_end_condition",
+      "file": "src/md4c.c",
+      "startLine": 6411,
+      "endLine": 6464,
+      "signature": "static int md_is_html_block_end_condition(MD_CTX* ctx, OFF beg, OFF* p_end)",
+      "callees": ["src/md4c.c:md_ascii_case_eq:388", "src/md4c.c:md_line_contains:6389"],
+      "externalCalls": ["CH", "ISNEWLINE", "MD_FALLTHROUGH", "MD_UNREACHABLE", "STR", "_T"],
+      "sinks": [],
+      "readsInput": [],
+      "callers": ["src/md4c.c:md_analyze_line:6678"],
+      "isEntryPoint": false
+    },
+    {
+      "id": "src/md4c.c:md_is_container_compatible:6467",
+      "name": "md_is_container_compatible",
+      "file": "src/md4c.c",
+      "startLine": 6467,
+      "endLine": 6480,
+      "signature": "static int md_is_container_compatible(const MD_CONTAINER* pivot, const MD_CONTAINER* container)",
+      "callees": [],
+      "externalCalls": ["_T"],
+      "sinks": [],
+      "readsInput": [],
+      "callers": ["src/md4c.c:md_analyze_line:6678"],
+      "isEntryPoint": false
+    },
+    {
+      "id": "src/md4c.c:md_push_container:6482",
+      "name": "md_push_container",
+      "file": "src/md4c.c",
+      "startLine": 6482,
+      "endLine": 6502,
+      "signature": "static int md_push_container(MD_CTX* ctx, const MD_CONTAINER* container)",
+      "callees": [],
+      "externalCalls": ["MD_LOG", "memcpy", "realloc"],
+      "sinks": [
+        {
+          "sink": "realloc",
+          "cwe": "CWE-190",
+          "line": 6491,
+          "why": "allocation size uses parameter ctx (ctx->alloc_containers * sizeof(MD_CONTAINER))",
+          "weight": 3,
+          "args": "ctx->containers, ctx->alloc_containers * sizeof(MD_CONTAINER)"
+        },
+        {
+          "sink": "memcpy",
+          "cwe": "CWE-787",
+          "line": 6500,
+          "why": "copy size is computed locally (sizeof(MD_CONTAINER)); the audit did not trace where it comes from",
+          "weight": 4,
+          "args": "&ctx->containers[ctx->n_containers++], container, sizeof(MD_CONTAINER)"
+        }
+      ],
+      "readsInput": [],
+      "callers": ["src/md4c.c:md_analyze_line:6678"],
+      "isEntryPoint": false
+    },
+    {
+      "id": "src/md4c.c:md_enter_child_containers:6504",
+      "name": "md_enter_child_containers",
+      "file": "src/md4c.c",
+      "startLine": 6504,
+      "endLine": 6552,
+      "signature": "static int md_enter_child_containers(MD_CTX* ctx, int n_children)",
+      "callees": [
+        "src/md4c.c:md_end_current_block:5936",
+        "src/md4c.c:md_push_container_bytes:6032"
+      ],
+      "externalCalls": ["CH", "MD_CHECK", "MD_FALLTHROUGH", "MD_UNREACHABLE", "_T"],
+      "sinks": [],
+      "readsInput": [],
+      "callers": ["src/md4c.c:md_analyze_line:6678"],
+      "isEntryPoint": false
+    },
+    {
+      "id": "src/md4c.c:md_leave_child_containers:6554",
+      "name": "md_leave_child_containers",
+      "file": "src/md4c.c",
+      "startLine": 6554,
+      "endLine": 6596,
+      "signature": "static int md_leave_child_containers(MD_CTX* ctx, int n_keep)",
+      "callees": ["src/md4c.c:md_push_container_bytes:6032"],
+      "externalCalls": ["CH", "MD_CHECK", "MD_FALLTHROUGH", "MD_UNREACHABLE", "_T"],
+      "sinks": [],
+      "readsInput": [],
+      "callers": ["src/md4c.c:md_analyze_line:6678", "src/md4c.c:md_process_doc:7349"],
+      "isEntryPoint": false
+    },
+    {
+      "id": "src/md4c.c:md_is_container_mark:6598",
+      "name": "md_is_container_mark",
+      "file": "src/md4c.c",
+      "startLine": 6598,
+      "endLine": 6654,
+      "signature": "static int md_is_container_mark(MD_CTX* ctx, unsigned indent, OFF beg, OFF* p_end, MD_CONTAINER* p_container)",
+      "callees": [],
+      "externalCalls": ["CH", "ISANYOF", "ISBLANK", "ISDIGIT", "ISNEWLINE", "_T"],
+      "sinks": [],
+      "readsInput": [],
+      "callers": ["src/md4c.c:md_analyze_line:6678"],
+      "isEntryPoint": false
+    },
+    {
+      "id": "src/md4c.c:md_line_indentation:6656",
+      "name": "md_line_indentation",
+      "file": "src/md4c.c",
+      "startLine": 6656,
+      "endLine": 6672,
+      "signature": "static unsigned md_line_indentation(MD_CTX* ctx, unsigned total_indent, OFF beg, OFF* p_end)",
+      "callees": [],
+      "externalCalls": ["CH", "ISBLANK", "_T"],
+      "sinks": [],
+      "readsInput": [],
+      "callers": ["src/md4c.c:md_analyze_line:6678"],
+      "isEntryPoint": false
+    },
+    {
+      "id": "src/md4c.c:md_analyze_line:6678",
+      "name": "md_analyze_line",
+      "file": "src/md4c.c",
+      "startLine": 6678,
+      "endLine": 7202,
+      "signature": "static int md_analyze_line(MD_CTX* ctx, OFF beg, OFF* p_end, const MD_LINE_ANALYSIS* pivot_line, MD_LINE_ANALYSIS* line)",
+      "callees": [
+        "src/md4c.c:md_ascii_case_eq:388",
+        "src/md4c.c:md_enter_child_containers:6504",
+        "src/md4c.c:md_is_atxheader_line:6091",
+        "src/md4c.c:md_is_closing_code_fence:6223",
+        "src/md4c.c:md_is_container_compatible:6467",
+        "src/md4c.c:md_is_container_mark:6598",
+        "src/md4c.c:md_is_hr_line:6061",
+        "src/md4c.c:md_is_html_block_end_condition:6411",
+        "src/md4c.c:md_is_html_block_start_condition:6297",
+        "src/md4c.c:md_is_opening_code_fence:6193",
+        "src/md4c.c:md_is_setext_underline:6116",
+        "src/md4c.c:md_is_table_underline:6137",
+        "src/md4c.c:md_leave_child_containers:6554",
+        "src/md4c.c:md_line_indentation:6656",
+        "src/md4c.c:md_push_container:6482",
+        "src/md4c.c:md_push_container_bytes:6032"
+      ],
+      "externalCalls": [
+        "CH",
+        "ISANYOF",
+        "ISANYOF2",
+        "ISANYOF2_",
+        "ISANYOF3",
+        "ISANYOF_",
+        "ISBLANK",
+        "ISNEWLINE",
+        "ISWHITESPACE",
+        "MAX",
+        "MD_ASSERT",
+        "MD_CHECK",
+        "MIN",
+        "SIZEOF_ARRAY",
+        "STR",
+        "_T",
+        "md_memchr",
+        "md_strlen"
+      ],
+      "sinks": [],
+      "readsInput": [],
+      "callers": ["src/md4c.c:md_process_doc:7349"],
+      "isEntryPoint": false
+    },
+    {
+      "id": "src/md4c.c:md_process_line:7204",
+      "name": "md_process_line",
+      "file": "src/md4c.c",
+      "startLine": 7204,
+      "endLine": 7287,
+      "signature": "static int md_process_line(MD_CTX* ctx, const MD_LINE_ANALYSIS** p_pivot_line, MD_LINE_ANALYSIS* line)",
+      "callees": [
+        "src/md4c.c:md_add_line_into_current_block:5980",
+        "src/md4c.c:md_end_current_block:5936",
+        "src/md4c.c:md_flush_blank_lines:6011",
+        "src/md4c.c:md_start_new_block:5797"
+      ],
+      "externalCalls": ["MD_ASSERT", "MD_CHECK"],
+      "sinks": [],
+      "readsInput": [],
+      "callers": ["src/md4c.c:md_process_doc:7349"],
+      "isEntryPoint": false
+    },
+    {
+      "id": "src/md4c.c:md_process_footnote_def:7289",
+      "name": "md_process_footnote_def",
+      "file": "src/md4c.c",
+      "startLine": 7289,
+      "endLine": 7310,
+      "signature": "static int md_process_footnote_def(MD_CTX* ctx, MD_FOOTNOTE_DEF* def)",
+      "callees": [
+        "src/md4c.c:md_build_attribute:1521",
+        "src/md4c.c:md_free_attribute:1498",
+        "src/md4c.c:md_process_normal_block_contents:5420"
+      ],
+      "externalCalls": ["MD_CHECK", "MD_ENTER_BLOCK", "MD_LEAVE_BLOCK", "memset"],
+      "sinks": [],
+      "readsInput": [],
+      "callers": ["src/md4c.c:md_process_footnote_defs:7314"],
+      "isEntryPoint": false
+    },
+    {
+      "id": "src/md4c.c:md_process_footnote_defs:7314",
+      "name": "md_process_footnote_defs",
+      "file": "src/md4c.c",
+      "startLine": 7314,
+      "endLine": 7347,
+      "signature": "static int md_process_footnote_defs(MD_CTX* ctx)",
+      "callees": ["src/md4c.c:md_process_footnote_def:7289"],
+      "externalCalls": ["MD_CHECK", "MD_ENTER_BLOCK", "MD_LEAVE_BLOCK", "MD_LOG", "free", "malloc"],
+      "sinks": [
+        {
+          "sink": "malloc",
+          "cwe": "CWE-190",
+          "line": 7325,
+          "why": "allocation size uses parameter ctx (ctx->footnote_hashtable.n_defs * sizeof(*ctx->footnote_order))",
+          "weight": 2,
+          "args": "ctx->footnote_hashtable.n_defs * sizeof(*ctx->footnote_order)"
+        },
+        {
+          "sink": "free",
+          "cwe": "CWE-416",
+          "line": 7344,
+          "why": "free() call; later uses of this pointer were not tracked",
+          "weight": 2,
+          "args": "ctx->footnote_order"
+        }
+      ],
+      "readsInput": [],
+      "callers": ["src/md4c.c:md_process_doc:7349"],
+      "isEntryPoint": false
+    },
+    {
+      "id": "src/md4c.c:md_process_doc:7349",
+      "name": "md_process_doc",
+      "file": "src/md4c.c",
+      "startLine": 7349,
+      "endLine": 7411,
+      "signature": "static int md_process_doc(MD_CTX *ctx)",
+      "callees": [
+        "src/md4c.c:md_analyze_line:6678",
+        "src/md4c.c:md_build_footnote_def_hashtable:2163",
+        "src/md4c.c:md_build_ref_def_hashtable:2007",
+        "src/md4c.c:md_end_current_block:5936",
+        "src/md4c.c:md_flush_blank_lines:6011",
+        "src/md4c.c:md_leave_child_containers:6554",
+        "src/md4c.c:md_process_all_blocks:5664",
+        "src/md4c.c:md_process_footnote_defs:7314",
+        "src/md4c.c:md_process_line:7204"
+      ],
+      "externalCalls": ["MD_CHECK", "MD_ENTER_BLOCK", "MD_LEAVE_BLOCK", "MD_LOG", "sprintf"],
+      "sinks": [
+        {
+          "sink": "sprintf",
+          "cwe": "CWE-120",
+          "line": 7392,
+          "why": "formatted write without a length limit",
+          "weight": 6,
+          "args": "buffer, \"Alloced %u bytes for block buffer.\", (unsigned)(ctx->alloc_block_bytes)"
+        },
+        {
+          "sink": "sprintf",
+          "cwe": "CWE-120",
+          "line": 7396,
+          "why": "formatted write without a length limit",
+          "weight": 6,
+          "args": "buffer, \"Alloced %u bytes for containers buffer.\", (unsigned)(ctx->alloc_containers * sizeof(MD_CONTAINER))"
+        },
+        {
+          "sink": "sprintf",
+          "cwe": "CWE-120",
+          "line": 7400,
+          "why": "formatted write without a length limit",
+          "weight": 6,
+          "args": "buffer, \"Alloced %u bytes for marks buffer.\", (unsigned)(ctx->alloc_marks * sizeof(MD_MARK))"
+        },
+        {
+          "sink": "sprintf",
+          "cwe": "CWE-120",
+          "line": 7404,
+          "why": "formatted write without a length limit",
+          "weight": 6,
+          "args": "buffer, \"Alloced %u bytes for aux. buffer.\", (unsigned)(ctx->alloc_buffer * sizeof(MD_CHAR))"
+        }
+      ],
+      "readsInput": [],
+      "callers": ["src/md4c.c:md_parse:7418"],
+      "isEntryPoint": false
+    },
+    {
+      "id": "src/md4c.c:md_parse:7418",
+      "name": "md_parse",
+      "file": "src/md4c.c",
+      "startLine": 7418,
+      "endLine": 7464,
+      "signature": "int md_parse(const MD_CHAR* text, MD_SIZE size, const MD_PARSER* parser, void* userdata)",
+      "callees": [
+        "src/md4c.c:md_build_mark_char_map:2987",
+        "src/md4c.c:md_free_footnote_defs:2169",
+        "src/md4c.c:md_free_ref_defs:2698",
+        "src/md4c.c:md_process_doc:7349"
+      ],
+      "externalCalls": ["MIN", "SIZEOF_ARRAY", "debug_log", "free", "memcpy", "memset"],
+      "sinks": [
+        {
+          "sink": "memcpy",
+          "cwe": "CWE-787",
+          "line": 7435,
+          "why": "copy size is computed locally (sizeof(MD_PARSER)); the audit did not trace where it comes from",
+          "weight": 4,
+          "args": "&ctx.parser, parser, sizeof(MD_PARSER)"
+        },
+        {
+          "sink": "free",
+          "cwe": "CWE-416",
+          "line": 7458,
+          "why": "free() call; later uses of this pointer were not tracked",
+          "weight": 2,
+          "args": "ctx.buffer"
+        },
+        {
+          "sink": "free",
+          "cwe": "CWE-416",
+          "line": 7459,
+          "why": "free() call; later uses of this pointer were not tracked",
+          "weight": 2,
+          "args": "ctx.marks"
+        },
+        {
+          "sink": "free",
+          "cwe": "CWE-416",
+          "line": 7460,
+          "why": "free() call; later uses of this pointer were not tracked",
+          "weight": 2,
+          "args": "ctx.block_bytes"
+        },
+        {
+          "sink": "free",
+          "cwe": "CWE-416",
+          "line": 7461,
+          "why": "free() call; later uses of this pointer were not tracked",
+          "weight": 2,
+          "args": "ctx.containers"
+        }
+      ],
+      "readsInput": [],
+      "callers": ["src/md4c-html.c:md_html:617"],
+      "isEntryPoint": false
+    }
+  ],
+  "ambiguousNames": ["md_decode_unicode", "md_get_unicode_fold_info"],
+  "tools": [],
+  "leads": [
+    {
+      "functionId": "src/md4c.c:md_process_doc:7349",
+      "file": "src/md4c.c",
+      "name": "md_process_doc",
+      "line": 7349,
+      "score": 13.65,
+      "cwes": ["CWE-120"],
+      "sinks": [
+        {
+          "sink": "sprintf",
+          "cwe": "CWE-120",
+          "line": 7392,
+          "why": "formatted write without a length limit",
+          "weight": 6,
+          "args": "buffer, \"Alloced %u bytes for block buffer.\", (unsigned)(ctx->alloc_block_bytes)"
+        },
+        {
+          "sink": "sprintf",
+          "cwe": "CWE-120",
+          "line": 7396,
+          "why": "formatted write without a length limit",
+          "weight": 6,
+          "args": "buffer, \"Alloced %u bytes for containers buffer.\", (unsigned)(ctx->alloc_containers * sizeof(MD_CONTAINER))"
+        },
+        {
+          "sink": "sprintf",
+          "cwe": "CWE-120",
+          "line": 7400,
+          "why": "formatted write without a length limit",
+          "weight": 6,
+          "args": "buffer, \"Alloced %u bytes for marks buffer.\", (unsigned)(ctx->alloc_marks * sizeof(MD_MARK))"
+        },
+        {
+          "sink": "sprintf",
+          "cwe": "CWE-120",
+          "line": 7404,
+          "why": "formatted write without a length limit",
+          "weight": 6,
+          "args": "buffer, \"Alloced %u bytes for aux. buffer.\", (unsigned)(ctx->alloc_buffer * sizeof(MD_CHAR))"
+        }
+      ],
+      "inputPath": ["process_file", "md_html", "md_parse", "md_process_doc"],
+      "reasons": [
+        "sprintf() at line 7392: formatted write without a length limit",
+        "sprintf() at line 7396: formatted write without a length limit",
+        "sprintf() at line 7400: formatted write without a length limit",
+        "sprintf() at line 7404: formatted write without a length limit",
+        "reachable from input: process_file -> md_html -> md_parse -> md_process_doc"
+      ],
+      "evidence": []
+    },
+    {
+      "functionId": "src/md4c.c:md_is_footnote_definition:2058",
+      "file": "src/md4c.c",
+      "name": "md_is_footnote_definition",
+      "line": 2058,
+      "score": 11.7,
+      "cwes": ["CWE-190", "CWE-416", "CWE-787"],
+      "sinks": [
+        {
+          "sink": "malloc",
+          "cwe": "CWE-190",
+          "line": 2124,
+          "why": "allocation size is computed locally (n_content_lines * sizeof(MD_LINE)); the audit did not trace where it comes from",
+          "weight": 2,
+          "args": "n_content_lines * sizeof(MD_LINE)"
+        },
+        {
+          "sink": "memcpy",
+          "cwe": "CWE-787",
+          "line": 2132,
+          "why": "copy size is computed locally (n_content_lines * sizeof(MD_LINE)); the audit did not trace where it comes from",
+          "weight": 4,
+          "args": "content_lines, lines + 1, n_content_lines * sizeof(MD_LINE)"
+        },
+        {
+          "sink": "memcpy",
+          "cwe": "CWE-787",
+          "line": 2137,
+          "why": "copy size is computed locally ((n - 1) * sizeof(MD_LINE)); the audit did not trace where it comes from",
+          "weight": 4,
+          "args": "content_lines + 1, lines + 1, (n - 1) * sizeof(MD_LINE)"
+        },
+        {
+          "sink": "free",
+          "cwe": "CWE-416",
+          "line": 2152,
+          "why": "free() call; later uses of this pointer were not tracked",
+          "weight": 2,
+          "args": "content_lines"
+        }
+      ],
+      "inputPath": [
+        "process_file",
+        "md_html",
+        "md_parse",
+        "md_process_doc",
+        "md_end_current_block",
+        "md_consume_link_reference_definitions",
+        "md_is_footnote_definition"
+      ],
+      "reasons": [
+        "malloc() at line 2124: allocation size is computed locally (n_content_lines * sizeof(MD_LINE)); the audit did not trace where it comes from",
+        "memcpy() at line 2132: copy size is computed locally (n_content_lines * sizeof(MD_LINE)); the audit did not trace where it comes from",
+        "memcpy() at line 2137: copy size is computed locally ((n - 1) * sizeof(MD_LINE)); the audit did not trace where it comes from",
+        "free() at line 2152: free() call; later uses of this pointer were not tracked",
+        "reachable from input: process_file -> md_html -> md_parse -> md_process_doc -> md_end_current_block -> md_consume_link_reference_definitions -> md_is_footnote_definition"
+      ],
+      "evidence": []
+    },
+    {
+      "functionId": "src/md4c.c:md_parse:7418",
+      "file": "src/md4c.c",
+      "name": "md_parse",
+      "line": 7418,
+      "score": 9.75,
+      "cwes": ["CWE-416", "CWE-787"],
+      "sinks": [
+        {
+          "sink": "memcpy",
+          "cwe": "CWE-787",
+          "line": 7435,
+          "why": "copy size is computed locally (sizeof(MD_PARSER)); the audit did not trace where it comes from",
+          "weight": 4,
+          "args": "&ctx.parser, parser, sizeof(MD_PARSER)"
+        },
+        {
+          "sink": "free",
+          "cwe": "CWE-416",
+          "line": 7458,
+          "why": "free() call; later uses of this pointer were not tracked",
+          "weight": 2,
+          "args": "ctx.buffer"
+        },
+        {
+          "sink": "free",
+          "cwe": "CWE-416",
+          "line": 7459,
+          "why": "free() call; later uses of this pointer were not tracked",
+          "weight": 2,
+          "args": "ctx.marks"
+        },
+        {
+          "sink": "free",
+          "cwe": "CWE-416",
+          "line": 7460,
+          "why": "free() call; later uses of this pointer were not tracked",
+          "weight": 2,
+          "args": "ctx.block_bytes"
+        },
+        {
+          "sink": "free",
+          "cwe": "CWE-416",
+          "line": 7461,
+          "why": "free() call; later uses of this pointer were not tracked",
+          "weight": 2,
+          "args": "ctx.containers"
+        }
+      ],
+      "inputPath": ["process_file", "md_html", "md_parse"],
+      "reasons": [
+        "memcpy() at line 7435: copy size is computed locally (sizeof(MD_PARSER)); the audit did not trace where it comes from",
+        "free() at line 7458: free() call; later uses of this pointer were not tracked",
+        "free() at line 7459: free() call; later uses of this pointer were not tracked",
+        "free() at line 7460: free() call; later uses of this pointer were not tracked",
+        "free() at line 7461: free() call; later uses of this pointer were not tracked",
+        "reachable from input: process_file -> md_html -> md_parse"
+      ],
+      "evidence": []
+    },
+    {
+      "functionId": "src/md4c.c:md_build_attribute:1521",
+      "file": "src/md4c.c",
+      "name": "md_build_attribute",
+      "line": 1521,
+      "score": 9.1,
+      "cwes": ["CWE-190", "CWE-787"],
+      "sinks": [
+        {
+          "sink": "malloc",
+          "cwe": "CWE-190",
+          "line": 1552,
+          "why": "allocation size uses parameter raw_size (raw_size * sizeof(CHAR))",
+          "weight": 2,
+          "args": "raw_size * sizeof(CHAR)"
+        },
+        {
+          "sink": "memcpy",
+          "cwe": "CWE-787",
+          "line": 1564,
+          "why": "copy size is computed locally (sizeof(CHAR)); the audit did not trace where it comes from",
+          "weight": 4,
+          "args": "build->text + off, raw_text + raw_off, sizeof(CHAR)"
+        },
+        {
+          "sink": "memcpy",
+          "cwe": "CWE-787",
+          "line": 1575,
+          "why": "copy size is computed locally ((ent_end - raw_off) * sizeof(CHAR)); the audit did not trace where it comes from",
+          "weight": 4,
+          "args": "build->text + off, raw_text + raw_off, (ent_end - raw_off) * sizeof(CHAR)"
+        }
+      ],
+      "inputPath": [
+        "process_file",
+        "md_html",
+        "md_parse",
+        "md_process_doc",
+        "md_process_footnote_defs",
+        "md_process_footnote_def",
+        "md_build_attribute"
+      ],
+      "reasons": [
+        "malloc() at line 1552: allocation size uses parameter raw_size (raw_size * sizeof(CHAR))",
+        "memcpy() at line 1564: copy size is computed locally (sizeof(CHAR)); the audit did not trace where it comes from",
+        "memcpy() at line 1575: copy size is computed locally ((ent_end - raw_off) * sizeof(CHAR)); the audit did not trace where it comes from",
+        "reachable from input: process_file -> md_html -> md_parse -> md_process_doc -> md_process_footnote_defs -> md_process_footnote_def -> md_build_attribute"
+      ],
+      "evidence": []
+    },
+    {
+      "functionId": "src/md4c.c:md_push_container:6482",
+      "file": "src/md4c.c",
+      "name": "md_push_container",
+      "line": 6482,
+      "score": 9.1,
+      "cwes": ["CWE-190", "CWE-787"],
+      "sinks": [
+        {
+          "sink": "realloc",
+          "cwe": "CWE-190",
+          "line": 6491,
+          "why": "allocation size uses parameter ctx (ctx->alloc_containers * sizeof(MD_CONTAINER))",
+          "weight": 3,
+          "args": "ctx->containers, ctx->alloc_containers * sizeof(MD_CONTAINER)"
+        },
+        {
+          "sink": "memcpy",
+          "cwe": "CWE-787",
+          "line": 6500,
+          "why": "copy size is computed locally (sizeof(MD_CONTAINER)); the audit did not trace where it comes from",
+          "weight": 4,
+          "args": "&ctx->containers[ctx->n_containers++], container, sizeof(MD_CONTAINER)"
+        }
+      ],
+      "inputPath": [
+        "process_file",
+        "md_html",
+        "md_parse",
+        "md_process_doc",
+        "md_analyze_line",
+        "md_push_container"
+      ],
+      "reasons": [
+        "realloc() at line 6491: allocation size uses parameter ctx (ctx->alloc_containers * sizeof(MD_CONTAINER))",
+        "memcpy() at line 6500: copy size is computed locally (sizeof(MD_CONTAINER)); the audit did not trace where it comes from",
+        "reachable from input: process_file -> md_html -> md_parse -> md_process_doc -> md_analyze_line -> md_push_container"
+      ],
+      "evidence": []
+    },
+    {
+      "functionId": "src/md4c.c:md_build_label_hashtable:1783",
+      "file": "src/md4c.c",
+      "name": "md_build_label_hashtable",
+      "line": 1783,
+      "score": 7.15,
+      "cwes": ["CWE-190"],
+      "sinks": [
+        {
+          "sink": "malloc",
+          "cwe": "CWE-190",
+          "line": 1792,
+          "why": "allocation size uses parameter table (table->n_buckets * sizeof(void*))",
+          "weight": 2,
+          "args": "table->n_buckets * sizeof(void*)"
+        },
+        {
+          "sink": "malloc",
+          "cwe": "CWE-190",
+          "line": 1829,
+          "why": "allocation size is computed locally (sizeof(MD_LABEL_HASH_LIST) + 2 * sizeof(MD_LABEL_HASH_ENTRY*)); the audit did not trace where it comes from",
+          "weight": 2,
+          "args": "sizeof(MD_LABEL_HASH_LIST) + 2 * sizeof(MD_LABEL_HASH_ENTRY*)"
+        },
+        {
+          "sink": "realloc",
+          "cwe": "CWE-190",
+          "line": 1852,
+          "why": "allocation size is computed locally (sizeof(MD_LABEL_HASH_LIST) + alloc_entries * sizeof(MD_LABEL_HASH_ENTRY*)); the audit did not trace where it comes from",
+          "weight": 3,
+          "args": "list, sizeof(MD_LABEL_HASH_LIST) + alloc_entries * sizeof(MD_LABEL_HASH_ENTRY*)"
+        }
+      ],
+      "inputPath": [
+        "process_file",
+        "md_html",
+        "md_parse",
+        "md_process_doc",
+        "md_build_footnote_def_hashtable",
+        "md_build_label_hashtable"
+      ],
+      "reasons": [
+        "malloc() at line 1792: allocation size uses parameter table (table->n_buckets * sizeof(void*))",
+        "malloc() at line 1829: allocation size is computed locally (sizeof(MD_LABEL_HASH_LIST) + 2 * sizeof(MD_LABEL_HASH_ENTRY*)); the audit did not trace where it comes from",
+        "realloc() at line 1852: allocation size is computed locally (sizeof(MD_LABEL_HASH_LIST) + alloc_entries * sizeof(MD_LABEL_HASH_ENTRY*)); the audit did not trace where it comes from",
+        "reachable from input: process_file -> md_html -> md_parse -> md_process_doc -> md_build_footnote_def_hashtable -> md_build_label_hashtable"
+      ],
+      "evidence": []
+    },
+    {
+      "functionId": "src/md4c.c:md_process_inlines:4869",
+      "file": "src/md4c.c",
+      "name": "md_process_inlines",
+      "line": 4869,
+      "score": 6.5,
+      "cwes": ["CWE-787"],
+      "sinks": [
+        {
+          "sink": "memcpy",
+          "cwe": "CWE-787",
+          "line": 5122,
+          "why": "copy size is computed locally (7 * sizeof(CHAR)); the audit did not trace where it comes from",
+          "weight": 4,
+          "args": "ctx->buffer, (opener->ch == '.' ? _T(\"http://\") : _T(\"mailto:\")), 7 * sizeof(CHAR)"
+        },
+        {
+          "sink": "memcpy",
+          "cwe": "CWE-787",
+          "line": 5125,
+          "why": "copy size is computed locally ((dest_size-7) * sizeof(CHAR)); the audit did not trace where it comes from",
+          "weight": 4,
+          "args": "ctx->buffer + 7, dest, (dest_size-7) * sizeof(CHAR)"
+        }
+      ],
+      "inputPath": [
+        "process_file",
+        "md_html",
+        "md_parse",
+        "md_process_doc",
+        "md_process_all_blocks",
+        "md_process_leaf_block",
+        "md_process_normal_block_contents",
+        "md_process_inlines"
+      ],
+      "reasons": [
+        "memcpy() at line 5122: copy size is computed locally (7 * sizeof(CHAR)); the audit did not trace where it comes from",
+        "memcpy() at line 5125: copy size is computed locally ((dest_size-7) * sizeof(CHAR)); the audit did not trace where it comes from",
+        "reachable from input: process_file -> md_html -> md_parse -> md_process_doc -> md_process_all_blocks -> md_process_leaf_block -> md_process_normal_block_contents -> md_process_inlines"
+      ],
+      "evidence": []
+    },
+    {
+      "functionId": "src/md4c.c:md_consume_link_reference_definitions:5856",
+      "file": "src/md4c.c",
+      "name": "md_consume_link_reference_definitions",
+      "line": 5856,
+      "score": 6.5,
+      "cwes": ["CWE-787"],
+      "sinks": [
+        {
+          "sink": "memmove",
+          "cwe": "CWE-787",
+          "line": 5910,
+          "why": "copy size is computed locally ((n_lines - n) * sizeof(MD_LINE)); the audit did not trace where it comes from",
+          "weight": 4,
+          "args": "lines, lines + n, (n_lines - n) * sizeof(MD_LINE)"
+        },
+        {
+          "sink": "memmove",
+          "cwe": "CWE-787",
+          "line": 5923,
+          "why": "copy size uses parameter ctx ((sizeof(MD_BLOCK) + ctx->current_block->n_lines * sizeof(MD_LINE)))",
+          "weight": 4,
+          "args": "ctx->current_block + 1, ctx->current_block, (sizeof(MD_BLOCK) + ctx->current_block->n_lines * sizeof(MD_LINE))"
+        }
+      ],
+      "inputPath": [
+        "process_file",
+        "md_html",
+        "md_parse",
+        "md_process_doc",
+        "md_end_current_block",
+        "md_consume_link_reference_definitions"
+      ],
+      "reasons": [
+        "memmove() at line 5910: copy size is computed locally ((n_lines - n) * sizeof(MD_LINE)); the audit did not trace where it comes from",
+        "memmove() at line 5923: copy size uses parameter ctx ((sizeof(MD_BLOCK) + ctx->current_block->n_lines * sizeof(MD_LINE)))",
+        "reachable from input: process_file -> md_html -> md_parse -> md_process_doc -> md_end_current_block -> md_consume_link_reference_definitions"
+      ],
+      "evidence": []
+    },
+    {
+      "functionId": "md2html/md2html.c:process_file:126",
+      "file": "md2html/md2html.c",
+      "name": "process_file",
+      "line": 126,
+      "score": 6.4,
+      "cwes": ["CWE-787"],
+      "sinks": [
+        {
+          "sink": "memmove",
+          "cwe": "CWE-787",
+          "line": 169,
+          "why": "copy size is computed locally (buf_in.size - 2 * sizeof(unsigned)); the audit did not trace where it comes from",
+          "weight": 4,
+          "args": "buf_in.data, buf_in.data + 2 * sizeof(unsigned), buf_in.size - 2 * sizeof(unsigned)"
+        }
+      ],
+      "inputPath": ["process_file"],
+      "reasons": [
+        "memmove() at line 169: copy size is computed locally (buf_in.size - 2 * sizeof(unsigned)); the audit did not trace where it comes from",
+        "reads outside data itself (fread)"
+      ],
+      "evidence": []
+    },
+    {
+      "functionId": "src/md4c.c:md_get_unicode_fold_info:712",
+      "file": "src/md4c.c",
+      "name": "md_get_unicode_fold_info",
+      "line": 712,
+      "score": 5.2,
+      "cwes": ["CWE-787"],
+      "sinks": [
+        {
+          "sink": "memcpy",
+          "cwe": "CWE-787",
+          "line": 841,
+          "why": "copy size is computed locally (sizeof(unsigned) * n_codepoints); the audit did not trace where it comes from",
+          "weight": 4,
+          "args": "info->codepoints, codepoints, sizeof(unsigned) * n_codepoints"
+        }
+      ],
+      "inputPath": [
+        "process_file",
+        "md_html",
+        "md_parse",
+        "md_process_doc",
+        "md_build_footnote_def_hashtable",
+        "md_build_label_hashtable",
+        "md_label_cmp",
+        "md_label_cmp_load_fold_info",
+        "md_get_unicode_fold_info"
+      ],
+      "reasons": [
+        "memcpy() at line 841: copy size is computed locally (sizeof(unsigned) * n_codepoints); the audit did not trace where it comes from",
+        "reachable from input: process_file -> md_html -> md_parse -> md_process_doc -> md_build_footnote_def_hashtable -> md_build_label_hashtable -> md_label_cmp -> md_label_cmp_load_fold_info -> md_get_unicode_fold_info"
+      ],
+      "evidence": []
+    },
+    {
+      "functionId": "src/md4c.c:md_split_emph_mark:4203",
+      "file": "src/md4c.c",
+      "name": "md_split_emph_mark",
+      "line": 4203,
+      "score": 5.2,
+      "cwes": ["CWE-787"],
+      "sinks": [
+        {
+          "sink": "memcpy",
+          "cwe": "CWE-787",
+          "line": 4213,
+          "why": "copy size is computed locally (sizeof(MD_MARK)); the audit did not trace where it comes from",
+          "weight": 4,
+          "args": "dummy, mark, sizeof(MD_MARK)"
+        }
+      ],
+      "inputPath": [
+        "process_file",
+        "md_html",
+        "md_parse",
+        "md_process_doc",
+        "md_process_all_blocks",
+        "md_process_leaf_block",
+        "md_process_normal_block_contents",
+        "md_analyze_inlines",
+        "md_analyze_marks",
+        "md_analyze_emph",
+        "md_split_emph_mark"
+      ],
+      "reasons": [
+        "memcpy() at line 4213: copy size is computed locally (sizeof(MD_MARK)); the audit did not trace where it comes from",
+        "reachable from input: process_file -> md_html -> md_parse -> md_process_doc -> md_process_all_blocks -> md_process_leaf_block -> md_process_normal_block_contents -> md_analyze_inlines -> md_analyze_marks -> md_analyze_emph -> md_split_emph_mark"
+      ],
+      "evidence": []
+    },
+    {
+      "functionId": "src/md4c.c:md_process_table_row:5276",
+      "file": "src/md4c.c",
+      "name": "md_process_table_row",
+      "line": 5276,
+      "score": 5.2,
+      "cwes": ["CWE-190", "CWE-416"],
+      "sinks": [
+        {
+          "sink": "malloc",
+          "cwe": "CWE-190",
+          "line": 5296,
+          "why": "allocation size is computed locally (n * sizeof(OFF)); the audit did not trace where it comes from",
+          "weight": 2,
+          "args": "n * sizeof(OFF)"
+        },
+        {
+          "sink": "free",
+          "cwe": "CWE-416",
+          "line": 5327,
+          "why": "free() call; later uses of this pointer were not tracked",
+          "weight": 2,
+          "args": "cell_begs"
+        }
+      ],
+      "inputPath": [
+        "process_file",
+        "md_html",
+        "md_parse",
+        "md_process_doc",
+        "md_process_all_blocks",
+        "md_process_leaf_block",
+        "md_process_table_block_contents",
+        "md_process_table_row"
+      ],
+      "reasons": [
+        "malloc() at line 5296: allocation size is computed locally (n * sizeof(OFF)); the audit did not trace where it comes from",
+        "free() at line 5327: free() call; later uses of this pointer were not tracked",
+        "reachable from input: process_file -> md_html -> md_parse -> md_process_doc -> md_process_all_blocks -> md_process_leaf_block -> md_process_table_block_contents -> md_process_table_row"
+      ],
+      "evidence": []
+    },
+    {
+      "functionId": "src/md4c.c:md_process_table_block_contents:5335",
+      "file": "src/md4c.c",
+      "name": "md_process_table_block_contents",
+      "line": 5335,
+      "score": 5.2,
+      "cwes": ["CWE-190", "CWE-416"],
+      "sinks": [
+        {
+          "sink": "malloc",
+          "cwe": "CWE-190",
+          "line": 5346,
+          "why": "allocation size uses parameter col_count (col_count * sizeof(MD_ALIGN))",
+          "weight": 2,
+          "args": "col_count * sizeof(MD_ALIGN)"
+        },
+        {
+          "sink": "free",
+          "cwe": "CWE-416",
+          "line": 5370,
+          "why": "free() call; later uses of this pointer were not tracked",
+          "weight": 2,
+          "args": "align"
+        }
+      ],
+      "inputPath": [
+        "process_file",
+        "md_html",
+        "md_parse",
+        "md_process_doc",
+        "md_process_all_blocks",
+        "md_process_leaf_block",
+        "md_process_table_block_contents"
+      ],
+      "reasons": [
+        "malloc() at line 5346: allocation size uses parameter col_count (col_count * sizeof(MD_ALIGN))",
+        "free() at line 5370: free() call; later uses of this pointer were not tracked",
+        "reachable from input: process_file -> md_html -> md_parse -> md_process_doc -> md_process_all_blocks -> md_process_leaf_block -> md_process_table_block_contents"
+      ],
+      "evidence": []
+    },
+    {
+      "functionId": "src/md4c.c:md_process_footnote_defs:7314",
+      "file": "src/md4c.c",
+      "name": "md_process_footnote_defs",
+      "line": 7314,
+      "score": 5.2,
+      "cwes": ["CWE-190", "CWE-416"],
+      "sinks": [
+        {
+          "sink": "malloc",
+          "cwe": "CWE-190",
+          "line": 7325,
+          "why": "allocation size uses parameter ctx (ctx->footnote_hashtable.n_defs * sizeof(*ctx->footnote_order))",
+          "weight": 2,
+          "args": "ctx->footnote_hashtable.n_defs * sizeof(*ctx->footnote_order)"
+        },
+        {
+          "sink": "free",
+          "cwe": "CWE-416",
+          "line": 7344,
+          "why": "free() call; later uses of this pointer were not tracked",
+          "weight": 2,
+          "args": "ctx->footnote_order"
+        }
+      ],
+      "inputPath": [
+        "process_file",
+        "md_html",
+        "md_parse",
+        "md_process_doc",
+        "md_process_footnote_defs"
+      ],
+      "reasons": [
+        "malloc() at line 7325: allocation size uses parameter ctx (ctx->footnote_hashtable.n_defs * sizeof(*ctx->footnote_order))",
+        "free() at line 7344: free() call; later uses of this pointer were not tracked",
+        "reachable from input: process_file -> md_html -> md_parse -> md_process_doc -> md_process_footnote_defs"
+      ],
+      "evidence": []
+    },
+    {
+      "functionId": "src/md4c.c:md_build_attr_append_substr:1462",
+      "file": "src/md4c.c",
+      "name": "md_build_attr_append_substr",
+      "line": 1462,
+      "score": 4.88,
+      "cwes": ["CWE-190"],
+      "sinks": [
+        {
+          "sink": "realloc",
+          "cwe": "CWE-190",
+          "line": 1473,
+          "why": "allocation size is computed locally (new_alloc * sizeof(MD_TEXTTYPE)); the audit did not trace where it comes from",
+          "weight": 3,
+          "args": "build->substr_types, new_alloc * sizeof(MD_TEXTTYPE)"
+        },
+        {
+          "sink": "realloc",
+          "cwe": "CWE-190",
+          "line": 1482,
+          "why": "allocation size is computed locally ((new_alloc+1) * sizeof(OFF)); the audit did not trace where it comes from",
+          "weight": 3,
+          "args": "build->substr_offsets, (new_alloc+1) * sizeof(OFF)"
+        }
+      ],
+      "inputPath": [
+        "process_file",
+        "md_html",
+        "md_parse",
+        "md_process_doc",
+        "md_process_footnote_defs",
+        "md_process_footnote_def",
+        "md_build_attribute",
+        "md_build_attr_append_substr"
+      ],
+      "reasons": [
+        "realloc() at line 1473: allocation size is computed locally (new_alloc * sizeof(MD_TEXTTYPE)); the audit did not trace where it comes from",
+        "realloc() at line 1482: allocation size is computed locally ((new_alloc+1) * sizeof(OFF)); the audit did not trace where it comes from",
+        "reachable from input: process_file -> md_html -> md_parse -> md_process_doc -> md_process_footnote_defs -> md_process_footnote_def -> md_build_attribute -> md_build_attr_append_substr"
+      ],
+      "evidence": []
+    },
+    {
+      "functionId": "md2html/md2html.c:membuf_append:98",
+      "file": "md2html/md2html.c",
+      "name": "membuf_append",
+      "line": 98,
+      "score": 4,
+      "cwes": ["CWE-787"],
+      "sinks": [
+        {
+          "sink": "memcpy",
+          "cwe": "CWE-787",
+          "line": 111,
+          "why": "copy size uses parameter size (size)",
+          "weight": 4,
+          "args": "buf->data + buf->size, data, size"
+        }
+      ],
+      "inputPath": [],
+      "reasons": ["memcpy() at line 111: copy size uses parameter size (size)"],
+      "evidence": []
+    },
+    {
+      "functionId": "md2html/cmdline.c:cmdline_read:75",
+      "file": "md2html/cmdline.c",
+      "name": "cmdline_read",
+      "line": 75,
+      "score": 3.9,
+      "cwes": ["CWE-170"],
+      "sinks": [
+        {
+          "sink": "strncpy",
+          "cwe": "CWE-170",
+          "line": 187,
+          "why": "copy size is computed locally (len = CMDLINE_AUXBUF_SIZE); the audit did not trace where it comes from",
+          "weight": 3,
+          "args": "auxbuf, badoptname, len"
+        }
+      ],
+      "inputPath": ["main", "cmdline_read"],
+      "reasons": [
+        "strncpy() at line 187: copy size is computed locally (len = CMDLINE_AUXBUF_SIZE); the audit did not trace where it comes from",
+        "reachable from input: main -> cmdline_read"
+      ],
+      "evidence": []
+    },
+    {
+      "functionId": "md2html/md2html.c:membuf_grow:87",
+      "file": "md2html/md2html.c",
+      "name": "membuf_grow",
+      "line": 87,
+      "score": 3.9,
+      "cwes": ["CWE-190"],
+      "sinks": [
+        {
+          "sink": "realloc",
+          "cwe": "CWE-190",
+          "line": 90,
+          "why": "allocation size uses parameter new_asize (new_asize)",
+          "weight": 3,
+          "args": "buf->data, new_asize"
+        }
+      ],
+      "inputPath": ["process_file", "membuf_grow"],
+      "reasons": [
+        "realloc() at line 90: allocation size uses parameter new_asize (new_asize)",
+        "reachable from input: process_file -> membuf_grow"
+      ],
+      "evidence": []
+    },
+    {
+      "functionId": "src/md4c.c:md_free_attribute:1498",
+      "file": "src/md4c.c",
+      "name": "md_free_attribute",
+      "line": 1498,
+      "score": 3.9,
+      "cwes": ["CWE-416"],
+      "sinks": [
+        {
+          "sink": "free",
+          "cwe": "CWE-416",
+          "line": 1510,
+          "why": "free() call; later uses of this pointer were not tracked",
+          "weight": 2,
+          "args": "build->text"
+        },
+        {
+          "sink": "free",
+          "cwe": "CWE-416",
+          "line": 1511,
+          "why": "free() call; later uses of this pointer were not tracked",
+          "weight": 2,
+          "args": "build->substr_types"
+        },
+        {
+          "sink": "free",
+          "cwe": "CWE-416",
+          "line": 1512,
+          "why": "free() call; later uses of this pointer were not tracked",
+          "weight": 2,
+          "args": "build->substr_offsets"
+        }
+      ],
+      "inputPath": [
+        "process_file",
+        "md_html",
+        "md_parse",
+        "md_process_doc",
+        "md_process_all_blocks",
+        "md_process_leaf_block",
+        "md_free_attribute"
+      ],
+      "reasons": [
+        "free() at line 1510: free() call; later uses of this pointer were not tracked",
+        "free() at line 1511: free() call; later uses of this pointer were not tracked",
+        "free() at line 1512: free() call; later uses of this pointer were not tracked",
+        "reachable from input: process_file -> md_html -> md_parse -> md_process_doc -> md_process_all_blocks -> md_process_leaf_block -> md_free_attribute"
+      ],
+      "evidence": []
+    },
+    {
+      "functionId": "src/md4c.c:md_add_label_def:1959",
+      "file": "src/md4c.c",
+      "name": "md_add_label_def",
+      "line": 1959,
+      "score": 3.9,
+      "cwes": ["CWE-190"],
+      "sinks": [
+        {
+          "sink": "realloc",
+          "cwe": "CWE-190",
+          "line": 1971,
+          "why": "allocation size uses parameter table (new_alloc_defs * table->def_size)",
+          "weight": 3,
+          "args": "table->defs, new_alloc_defs * table->def_size"
+        }
+      ],
+      "inputPath": [
+        "process_file",
+        "md_html",
+        "md_parse",
+        "md_process_doc",
+        "md_end_current_block",
+        "md_consume_link_reference_definitions",
+        "md_is_footnote_definition",
+        "md_add_label_def"
+      ],
+      "reasons": [
+        "realloc() at line 1971: allocation size uses parameter table (new_alloc_defs * table->def_size)",
+        "reachable from input: process_file -> md_html -> md_parse -> md_process_doc -> md_end_current_block -> md_consume_link_reference_definitions -> md_is_footnote_definition -> md_add_label_def"
+      ],
+      "evidence": []
+    },
+    {
+      "functionId": "src/md4c.c:md_free_ref_defs:2698",
+      "file": "src/md4c.c",
+      "name": "md_free_ref_defs",
+      "line": 2698,
+      "score": 3.9,
+      "cwes": ["CWE-416"],
+      "sinks": [
+        {
+          "sink": "free",
+          "cwe": "CWE-416",
+          "line": 2709,
+          "why": "free() call; later uses of this pointer were not tracked",
+          "weight": 2,
+          "args": "(void*) def->entry.label"
+        },
+        {
+          "sink": "free",
+          "cwe": "CWE-416",
+          "line": 2711,
+          "why": "free() call; later uses of this pointer were not tracked",
+          "weight": 2,
+          "args": "def->title"
+        },
+        {
+          "sink": "free",
+          "cwe": "CWE-416",
+          "line": 2714,
+          "why": "free() call; later uses of this pointer were not tracked",
+          "weight": 2,
+          "args": "ctx->ref_def_hashtable.ref_defs"
+        }
+      ],
+      "inputPath": ["process_file", "md_html", "md_parse", "md_free_ref_defs"],
+      "reasons": [
+        "free() at line 2709: free() call; later uses of this pointer were not tracked",
+        "free() at line 2711: free() call; later uses of this pointer were not tracked",
+        "free() at line 2714: free() call; later uses of this pointer were not tracked",
+        "reachable from input: process_file -> md_html -> md_parse -> md_free_ref_defs"
+      ],
+      "evidence": []
+    },
+    {
+      "functionId": "src/md4c.c:md_push_block_bytes:5766",
+      "file": "src/md4c.c",
+      "name": "md_push_block_bytes",
+      "line": 5766,
+      "score": 3.9,
+      "cwes": ["CWE-190"],
+      "sinks": [
+        {
+          "sink": "realloc",
+          "cwe": "CWE-190",
+          "line": 5777,
+          "why": "allocation size uses parameter ctx (ctx->alloc_block_bytes)",
+          "weight": 3,
+          "args": "ctx->block_bytes, ctx->alloc_block_bytes"
+        }
+      ],
+      "inputPath": [
+        "process_file",
+        "md_html",
+        "md_parse",
+        "md_process_doc",
+        "md_flush_blank_lines",
+        "md_push_block_bytes"
+      ],
+      "reasons": [
+        "realloc() at line 5777: allocation size uses parameter ctx (ctx->alloc_block_bytes)",
+        "reachable from input: process_file -> md_html -> md_parse -> md_process_doc -> md_flush_blank_lines -> md_push_block_bytes"
+      ],
+      "evidence": []
+    },
+    {
+      "functionId": "src/md4c.c:md_free_label_hashtable:1898",
+      "file": "src/md4c.c",
+      "name": "md_free_label_hashtable",
+      "line": 1898,
+      "score": 3.25,
+      "cwes": ["CWE-416"],
+      "sinks": [
+        {
+          "sink": "free",
+          "cwe": "CWE-416",
+          "line": 1909,
+          "why": "free() call; later uses of this pointer were not tracked",
+          "weight": 2,
+          "args": "bucket"
+        },
+        {
+          "sink": "free",
+          "cwe": "CWE-416",
+          "line": 1912,
+          "why": "free() call; later uses of this pointer were not tracked",
+          "weight": 2,
+          "args": "table->buckets"
+        }
+      ],
+      "inputPath": [
+        "process_file",
+        "md_html",
+        "md_parse",
+        "md_free_footnote_defs",
+        "md_free_label_hashtable"
+      ],
+      "reasons": [
+        "free() at line 1909: free() call; later uses of this pointer were not tracked",
+        "free() at line 1912: free() call; later uses of this pointer were not tracked",
+        "reachable from input: process_file -> md_html -> md_parse -> md_free_footnote_defs -> md_free_label_hashtable"
+      ],
+      "evidence": []
+    },
+    {
+      "functionId": "src/md4c.c:md_free_footnote_defs:2169",
+      "file": "src/md4c.c",
+      "name": "md_free_footnote_defs",
+      "line": 2169,
+      "score": 3.25,
+      "cwes": ["CWE-416"],
+      "sinks": [
+        {
+          "sink": "free",
+          "cwe": "CWE-416",
+          "line": 2177,
+          "why": "free() call; later uses of this pointer were not tracked",
+          "weight": 2,
+          "args": "ctx->footnote_hashtable.footnote_defs[i].content_lines"
+        },
+        {
+          "sink": "free",
+          "cwe": "CWE-416",
+          "line": 2178,
+          "why": "free() call; later uses of this pointer were not tracked",
+          "weight": 2,
+          "args": "ctx->footnote_hashtable.footnote_defs"
+        }
+      ],
+      "inputPath": ["process_file", "md_html", "md_parse", "md_free_footnote_defs"],
+      "reasons": [
+        "free() at line 2177: free() call; later uses of this pointer were not tracked",
+        "free() at line 2178: free() call; later uses of this pointer were not tracked",
+        "reachable from input: process_file -> md_html -> md_parse -> md_free_footnote_defs"
+      ],
+      "evidence": []
+    },
+    {
+      "functionId": "src/md4c.c:md_add_mark:2872",
+      "file": "src/md4c.c",
+      "name": "md_add_mark",
+      "line": 2872,
+      "score": 3,
+      "cwes": ["CWE-190"],
+      "sinks": [
+        {
+          "sink": "realloc",
+          "cwe": "CWE-190",
+          "line": 2881,
+          "why": "allocation size uses parameter ctx (ctx->alloc_marks * sizeof(MD_MARK))",
+          "weight": 3,
+          "args": "ctx->marks, ctx->alloc_marks * sizeof(MD_MARK)"
+        }
+      ],
+      "inputPath": [],
+      "reasons": [
+        "realloc() at line 2881: allocation size uses parameter ctx (ctx->alloc_marks * sizeof(MD_MARK))",
+        "no callers in this project (public API or unused)"
+      ],
+      "evidence": []
+    },
+    {
+      "functionId": "md2html/md2html.c:membuf_init:68",
+      "file": "md2html/md2html.c",
+      "name": "membuf_init",
+      "line": 68,
+      "score": 2.6,
+      "cwes": ["CWE-190"],
+      "sinks": [
+        {
+          "sink": "malloc",
+          "cwe": "CWE-190",
+          "line": 73,
+          "why": "allocation size uses parameter buf (buf->asize)",
+          "weight": 2,
+          "args": "buf->asize"
+        }
+      ],
+      "inputPath": ["process_file", "membuf_init"],
+      "reasons": [
+        "malloc() at line 73: allocation size uses parameter buf (buf->asize)",
+        "reachable from input: process_file -> membuf_init"
+      ],
+      "evidence": []
+    },
+    {
+      "functionId": "md2html/md2html.c:membuf_fini:80",
+      "file": "md2html/md2html.c",
+      "name": "membuf_fini",
+      "line": 80,
+      "score": 2.6,
+      "cwes": ["CWE-416"],
+      "sinks": [
+        {
+          "sink": "free",
+          "cwe": "CWE-416",
+          "line": 84,
+          "why": "free() call; later uses of this pointer were not tracked",
+          "weight": 2,
+          "args": "buf->data"
+        }
+      ],
+      "inputPath": ["process_file", "membuf_fini"],
+      "reasons": [
+        "free() at line 84: free() call; later uses of this pointer were not tracked",
+        "reachable from input: process_file -> membuf_fini"
+      ],
+      "evidence": []
+    },
+    {
+      "functionId": "src/md4c.c:md_merge_lines_alloc:1066",
+      "file": "src/md4c.c",
+      "name": "md_merge_lines_alloc",
+      "line": 1066,
+      "score": 2.6,
+      "cwes": ["CWE-190"],
+      "sinks": [
+        {
+          "sink": "malloc",
+          "cwe": "CWE-190",
+          "line": 1072,
+          "why": "allocation size uses parameter beg (sizeof(CHAR) * (end - beg))",
+          "weight": 2,
+          "args": "sizeof(CHAR) * (end - beg)"
+        }
+      ],
+      "inputPath": [
+        "process_file",
+        "md_html",
+        "md_parse",
+        "md_process_doc",
+        "md_end_current_block",
+        "md_consume_link_reference_definitions",
+        "md_is_link_reference_definition",
+        "md_merge_lines_alloc"
+      ],
+      "reasons": [
+        "malloc() at line 1072: allocation size uses parameter beg (sizeof(CHAR) * (end - beg))",
+        "reachable from input: process_file -> md_html -> md_parse -> md_process_doc -> md_end_current_block -> md_consume_link_reference_definitions -> md_is_link_reference_definition -> md_merge_lines_alloc"
+      ],
+      "evidence": []
+    },
+    {
+      "functionId": "src/md4c.c:md_is_link_reference_definition:2428",
+      "file": "src/md4c.c",
+      "name": "md_is_link_reference_definition",
+      "line": 2428,
+      "score": 2.6,
+      "cwes": ["CWE-416"],
+      "sinks": [
+        {
+          "sink": "free",
+          "cwe": "CWE-416",
+          "line": 2506,
+          "why": "free() call; later uses of this pointer were not tracked",
+          "weight": 2,
+          "args": "label"
+        }
+      ],
+      "inputPath": [
+        "process_file",
+        "md_html",
+        "md_parse",
+        "md_process_doc",
+        "md_end_current_block",
+        "md_consume_link_reference_definitions",
+        "md_is_link_reference_definition"
+      ],
+      "reasons": [
+        "free() at line 2506: free() call; later uses of this pointer were not tracked",
+        "reachable from input: process_file -> md_html -> md_parse -> md_process_doc -> md_end_current_block -> md_consume_link_reference_definitions -> md_is_link_reference_definition"
+      ],
+      "evidence": []
+    },
+    {
+      "functionId": "src/md4c.c:md_is_link_reference:2542",
+      "file": "src/md4c.c",
+      "name": "md_is_link_reference",
+      "line": 2542,
+      "score": 2.6,
+      "cwes": ["CWE-416"],
+      "sinks": [
+        {
+          "sink": "free",
+          "cwe": "CWE-416",
+          "line": 2584,
+          "why": "free() call; later uses of this pointer were not tracked",
+          "weight": 2,
+          "args": "label"
+        }
+      ],
+      "inputPath": [
+        "process_file",
+        "md_html",
+        "md_parse",
+        "md_process_doc",
+        "md_process_all_blocks",
+        "md_process_leaf_block",
+        "md_process_normal_block_contents",
+        "md_analyze_inlines",
+        "md_resolve_brackets",
+        "md_resolve_bracket_link",
+        "md_is_link_reference"
+      ],
+      "reasons": [
+        "free() at line 2584: free() call; later uses of this pointer were not tracked",
+        "reachable from input: process_file -> md_html -> md_parse -> md_process_doc -> md_process_all_blocks -> md_process_leaf_block -> md_process_normal_block_contents -> md_analyze_inlines -> md_resolve_brackets -> md_resolve_bracket_link -> md_is_link_reference"
+      ],
+      "evidence": []
+    },
+    {
+      "functionId": "src/md4c.c:md_resolve_bracket_link:3911",
+      "file": "src/md4c.c",
+      "name": "md_resolve_bracket_link",
+      "line": 3911,
+      "score": 2.6,
+      "cwes": ["CWE-416"],
+      "sinks": [
+        {
+          "sink": "free",
+          "cwe": "CWE-416",
+          "line": 3972,
+          "why": "free() call; later uses of this pointer were not tracked",
+          "weight": 2,
+          "args": "attr.title"
+        }
+      ],
+      "inputPath": [
+        "process_file",
+        "md_html",
+        "md_parse",
+        "md_process_doc",
+        "md_process_all_blocks",
+        "md_process_leaf_block",
+        "md_process_normal_block_contents",
+        "md_analyze_inlines",
+        "md_resolve_brackets",
+        "md_resolve_bracket_link"
+      ],
+      "reasons": [
+        "free() at line 3972: free() call; later uses of this pointer were not tracked",
+        "reachable from input: process_file -> md_html -> md_parse -> md_process_doc -> md_process_all_blocks -> md_process_leaf_block -> md_process_normal_block_contents -> md_analyze_inlines -> md_resolve_brackets -> md_resolve_bracket_link"
+      ],
+      "evidence": []
+    },
+    {
+      "functionId": "src/md4c.c:md_process_normal_block_contents:5420",
+      "file": "src/md4c.c",
+      "name": "md_process_normal_block_contents",
+      "line": 5420,
+      "score": 2.6,
+      "cwes": ["CWE-416"],
+      "sinks": [
+        {
+          "sink": "free",
+          "cwe": "CWE-416",
+          "line": 5432,
+          "why": "free() call; later uses of this pointer were not tracked",
+          "weight": 2,
+          "args": "md_mark_get_ptr(ctx, i)"
+        }
+      ],
+      "inputPath": [
+        "process_file",
+        "md_html",
+        "md_parse",
+        "md_process_doc",
+        "md_process_all_blocks",
+        "md_process_leaf_block",
+        "md_process_normal_block_contents"
+      ],
+      "reasons": [
+        "free() at line 5432: free() call; later uses of this pointer were not tracked",
+        "reachable from input: process_file -> md_html -> md_parse -> md_process_doc -> md_process_all_blocks -> md_process_leaf_block -> md_process_normal_block_contents"
+      ],
+      "evidence": []
+    }
+  ]
+}
