@@ -48,6 +48,8 @@ export interface VerifyFlags {
   readonly wsl: boolean;
   readonly compiler: string | null;
   readonly out: string;
+  /** Rebuild with gcov and report how much of each file the inputs executed. */
+  readonly coverage: boolean;
 }
 
 export interface FuzzFlags {
@@ -313,6 +315,7 @@ export function parseArgs(argv: readonly string[]): ParsedArgs {
     let wsl = false;
     let compiler: string | null = null;
     let out = 'verify-report.json';
+    let coverage = false;
     for (let i = 0; i < rest.length; i++) {
       const arg = rest[i] as string;
       if (['--harness', '--input', '--compiler', '--out'].includes(arg)) {
@@ -325,6 +328,7 @@ export function parseArgs(argv: readonly string[]): ParsedArgs {
         else out = value;
       } else if (arg === '--stdin') stdin = true;
       else if (arg === '--wsl') wsl = true;
+      else if (arg === '--coverage') coverage = true;
       else if (arg.startsWith('-')) return usageError(`unknown verify flag: ${arg}`);
       else if (hasPath) return usageError('verify takes one project path');
       else {
@@ -337,7 +341,10 @@ export function parseArgs(argv: readonly string[]): ParsedArgs {
         'verify needs --harness <file.c> (a main() that feeds the input to the code under test)',
       );
     if (inputs.length === 0) return usageError('verify needs at least one --input <file>');
-    return { kind: 'verify', flags: { path, harness, inputs, stdin, wsl, compiler, out } };
+    return {
+      kind: 'verify',
+      flags: { path, harness, inputs, stdin, wsl, compiler, out, coverage },
+    };
   }
   if (first === 'map') {
     let path = '.';

@@ -564,6 +564,7 @@ export async function runCli(
           inputs: parsed.flags.inputs.map((i) => resolve(io.cwd, i)),
           stdin: parsed.flags.stdin,
           wsl: parsed.flags.wsl,
+          coverage: parsed.flags.coverage,
           ...(parsed.flags.compiler === null ? {} : { compiler: parsed.flags.compiler }),
         });
         const out = resolve(io.cwd, parsed.flags.out);
@@ -579,6 +580,14 @@ export async function runCli(
           io.stdout(
             `  ${r.input}: ${r.report.sanitizer === 'none' ? 'no sanitizer error' : `${r.report.kind}${r.report.cwe === null ? '' : ` (${r.report.cwe})`}${top === undefined ? '' : ` at ${top.func} ${top.file}:${top.line}`}`}\n`,
           );
+        }
+        if (result.coverage !== undefined) {
+          const c = result.coverage;
+          const pct = c.lines === 0 ? 0 : Math.round((c.executed / c.lines) * 1000) / 10;
+          io.stdout(`Reach: ${c.executed} of ${c.lines} instrumented lines executed (${pct}%)\n`);
+          for (const f of [...c.files].sort((a, b) => b.percent - a.percent).slice(0, 8)) {
+            io.stdout(`  ${f.file}: ${f.percent}% of ${f.lines}\n`);
+          }
         }
         io.stdout(`Wrote ${out}\n`);
         if (result.status === 'tool-missing' || result.status === 'build-failed') {

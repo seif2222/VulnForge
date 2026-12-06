@@ -49,7 +49,7 @@ export function usage(version: string): string {
     '  --no-color              Disable colored output',
     '',
     'map options: --out <file> (default project-map.json), --top <n> (default 15), --function <name> (print its caller/callee context), --include-tests, --semgrep, --codeql, --sarif <file> (repeatable), --forge [--forge-top <n>] [--forge-context] (needs VULNFORGE_SOURCE_ENDPOINT)',
-    'verify options: --harness <file.c> --input <file> (repeatable) [--stdin] [--wsl] [--compiler <cmd>] [--out <file>]',
+    'verify options: --harness <file.c> --input <file> (repeatable) [--stdin] [--wsl] [--compiler <cmd>] [--coverage] [--out <file>]',
     'fuzz options: --function <name> | --leads <n> (default 5), --iterations <n> (default 200), --seed <n>, [--wsl] [--compiler <cmd>] [--out <file>]',
     'fuzz --harness <file.c>: a harness you write whose main() reads the input file in argv[1],',
     '  for targets the generated harness cannot cover (structs, FILE*, several functions at once).',

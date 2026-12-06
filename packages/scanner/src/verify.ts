@@ -1,6 +1,7 @@
 import { mkdirSync, readdirSync, statSync } from 'node:fs';
 import { dirname, join, relative, resolve } from 'node:path';
 
+import { measureCoverage, type CoverageResult } from './coverage.js';
 import { defaultExec, type Exec } from './external.js';
 import {
   materialiseGeneratedHeaders,
@@ -104,6 +105,8 @@ export interface VerifyOptions {
   readonly timeoutMs?: number;
   /** Project files (relative) to leave out of the build, for example a file the harness #includes. */
   readonly excludeFiles?: readonly string[];
+  /** Rebuild with gcov instrumentation and report how much of each file the inputs executed. */
+  readonly coverage?: boolean;
 }
 
 export interface InputResult {
@@ -124,6 +127,8 @@ export interface VerifyResult {
   readonly generatedHeaders?: readonly GeneratedHeader[];
   /** Translation units left out of the build because they do not compile on their own. */
   readonly droppedSources?: readonly string[];
+  /** Line reach of the inputs, when coverage was asked for. */
+  readonly coverage?: CoverageResult;
 }
 
 /** True when the directory holds a header whose name a system include would otherwise find. */
@@ -317,6 +322,22 @@ export async function verifyWithSanitizers(
   const names = [
     ...new Set(hit.flatMap((r) => r.report.frames.map((f) => f.func)).filter((n) => known.has(n))),
   ];
+  const coverage =
+    options.coverage === true
+      ? await measureCoverage({
+          root,
+          sources: compiledSources,
+          harness,
+          includeDirs,
+          inputs: options.inputs,
+          work,
+          compiler,
+          exec,
+          wrap,
+          mapPath,
+          timeoutMs: 300_000,
+        })
+      : undefined;
   return {
     status: hit.length > 0 ? 'confirmed' : 'not-triggered',
     detail:
@@ -328,5 +349,6 @@ export async function verifyWithSanitizers(
     projectFramesFunctions: names,
     generatedHeaders: materialised.written,
     droppedSources,
+    coverage,
   };
 }
