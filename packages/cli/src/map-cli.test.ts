@@ -83,6 +83,7 @@ describe('verify command', () => {
         wsl: true,
         compiler: null,
         out: 'verify-report.json',
+        coverage: false,
       },
     });
   });
