@@ -264,7 +264,7 @@ rows, 108 projects in test), on the CWE classes the scanner actually flags:
 | Model                                       | Test AUC (95% CI)          | Best F1 | Precision@50 |
 | ------------------------------------------- | -------------------------- | ------- | ------------ |
 | v2 (random-split recipe above)              | 0.669                      | 0.686   | 0.60         |
-| Arm A: raw code, CWE-scoped data            | **0.7995** (0.7794-0.8177) | 0.7501  | 0.76         |
+| Arm A: raw code, CWE-scoped data            | **0.8018** (0.7815-0.8201) | 0.7501  | 0.76         |
 | Arm C: raw code plus the scanner's evidence | 0.7621 (0.7414-0.7810)     | 0.7422  | **0.80**     |
 
 Two different winners, on purpose: the reported headline is arm A, the highest

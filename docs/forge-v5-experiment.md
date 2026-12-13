@@ -143,6 +143,12 @@ seed 42, loss about 0.33 to 0.35 throughout (0.47 at step 1, 0.33 at step 231). 
 | test  | 2,125       | 39      | 0.5531 (0.5284 to 0.5774) | 0.64         | 0.677 (0.521 / 0.968)        |
 | val   | 1,059       | 23      | 0.6083 (0.5732 to 0.6417) | 0.62         | 0.663 (0.518 / 0.922)        |
 
+> Superseded for the shipped numbers: arm A was retrained cleanly on Dec 10 2026
+> with its adapter kept (`MyDrive/forge-v5/armA-clean`, fingerprint 6295346f...),
+> giving test AUC 0.8018 (0.7815-0.8201), best F1 0.7501 at 0.125 and
+> precision@50 0.76. The 0.7995 / 0.72 row above is the earlier run whose adapter
+> was not saved; it is history, not the current arm A number.
+
 Arm B is barely above arm D (0.529 on test) and well under v2 (0.669) and arm A (0.7995). Its best F1
 is the flag-almost-everything value. The evidence text has little to say for most rows (82% have no
 risky call), so this is the limit the plan predicted for an evidence-only model.
