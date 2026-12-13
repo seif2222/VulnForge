@@ -254,10 +254,41 @@ An earlier run on a 6,000-function subset scored 0.644 generation accuracy and
 0.620 F1 on the same held-out set. A later two-epoch run was abandoned before
 evaluation, so the v2 run above is the reported model.
 
+### Re-measured on a project-disjoint split (Dec 2026)
+
+The table above uses a random row split, so functions from the same project land
+on both sides and the numbers are optimistic. The models were re-measured on a
+split where a project is entirely in train, val or test (7,576 / 1,082 / 2,164
+rows, 108 projects in test), on the CWE classes the scanner actually flags:
+
+| Model                                       | Test AUC (95% CI)          | Best F1 | Precision@50 |
+| ------------------------------------------- | -------------------------- | ------- | ------------ |
+| v2 (random-split recipe above)              | 0.669                      | 0.686   | 0.60         |
+| Arm A: raw code, CWE-scoped data            | **0.7995** (0.7794-0.8177) | 0.7501  | 0.76         |
+| Arm C: raw code plus the scanner's evidence | 0.7621 (0.7414-0.7810)     | 0.7422  | **0.80**     |
+
+Two different winners, on purpose: the reported headline is arm A, the highest
+AUC, while the detector the scanner ships is arm C, the strongest arm at the top
+of the ranked list (precision@50 0.80), which is what a reviewer actually reads.
+Arm C scores at a threshold of -0.4062, not 0: the score is a yes/no logit
+margin. Producing its scores takes two steps, the scanner's evidence first:
+
+```sh
+node scripts/forge_project_evidence.mjs project-map.json <project> evidence.jsonl
+python scripts/forge_score_functions.py --project <project> --map project-map.json \
+    --evidence evidence.jsonl --adapter <arm-c adapter> --out forge-scores.json
+```
+
+See [docs/forge-v5-experiment.md](docs/forge-v5-experiment.md) for the split and
+the bar, and [docs/forge-source-detector.md](docs/forge-source-detector.md) for
+the detector itself. The source detector has been run end to end on two real C
+projects (libexif and md4c) with the previous v2 adapter; arm C's own
+end-to-end run is the next step, and the docs say so rather than implying it.
+
 **Limits:** one dataset, a small balanced subset, possible dataset label noise,
-no demonstrated project-disjoint generalization, no head-to-head CodeQL/Semgrep
-benchmark, and no end-to-end evaluation of the opt-in source-detector command.
-These measurements do not establish production readiness. The research notebook, trained weights, and raw evaluation
+no head-to-head CodeQL/Semgrep benchmark, and a source detector measured on a
+handful of C projects rather than a corpus. These measurements do not establish
+production readiness. The research notebook, trained weights, and raw evaluation
 artifacts are not distributed in this repository; see
 [research status and reproducibility](docs/research-status.md).
 
@@ -291,7 +322,7 @@ pnpm verify
 
 `pnpm verify` checks encoding, formatting, builds, lint, the color-literal policy,
 and tests. The latest local verification for this documentation update passed
-**683 tests**; this is not a claim about a remote CI service or exhaustive security
+**927 tests**; this is not a claim about a remote CI service or exhaustive security
 coverage. Dashboard assets are generated and ignored, so builds should not dirty
 tracked files.
 
