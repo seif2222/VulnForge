@@ -109,6 +109,24 @@ describe('scoreLeadsWithForge', () => {
 describe('imported Forge scores', () => {
   const [first, second] = leads;
 
+  it("uses the arm's own threshold from the file, so arm C's negative cut works", () => {
+    const body = {
+      modelId: 'Qwen/Qwen2.5-Coder-1.5B-Instruct+forge-arm-c',
+      adapterSha256: 'b'.repeat(64),
+      scores: [
+        { functionId: first?.functionId, function: first?.name, file: first?.file, score: -0.3 },
+      ],
+    };
+    const plain = applyForgeScores(leads, parseForgeScoreFile(JSON.stringify(body)));
+    const armC = applyForgeScores(
+      leads,
+      parseForgeScoreFile(JSON.stringify({ ...body, threshold: -0.4062 })),
+    );
+    const name = first?.name;
+    expect(plain.leads.find((lead) => lead.name === name)?.forge?.candidate).toBe(false);
+    expect(armC.leads.find((lead) => lead.name === name)?.forge?.candidate).toBe(true);
+  });
+
   it('attaches a score by function id and by file and name', () => {
     const file = parseForgeScoreFile(
       JSON.stringify({

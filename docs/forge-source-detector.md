@@ -175,3 +175,31 @@ publicly or create an unauthenticated tunnel.
 - https://huggingface.co/Qwen/Qwen2.5-Coder-1.5B-Instruct
 - https://huggingface.co/docs/peft/main/en/developer_guides/checkpoint
 - https://huggingface.co/docs/transformers/main/en/quantization/bitsandbytes
+
+## The shipped arm: C (code plus scanner evidence)
+
+The detector the scanner ships is arm C of the v5 experiment, chosen by Saif on
+Dec 13 2026 for the top of the ranked list rather than for the headline AUC.
+Measured on the project-disjoint split (`docs/forge-v5-experiment.md`), same
+split and threshold basis as every other arm:
+
+| arm | test AUC (95% CI) | best F1 | precision@50 |
+| --- | ----------------- | ------- | ------------ |
+| v2 (previous) | 0.669 | 0.686 | 0.60 |
+| A (paper headline) | 0.7995 | 0.7501 | 0.76 |
+| **C (shipped)** | **0.7621 (0.7414-0.7810)** | **0.7422** | **0.80** |
+
+Arm C's best-F1 threshold is -0.4062, not 0: the score is a yes/no logit margin,
+and a function counts as a candidate at or above that cut. The scores file now
+carries `threshold`, and `applyForgeScores` uses it when the caller does not pass
+one, so a C file does not mark almost everything as a candidate.
+
+Arm C's prompt is the function body plus the scanner's own facts about it, so
+scoring a real project takes two steps instead of one:
+
+    node scripts/forge_project_evidence.mjs project-map.json <project> evidence.jsonl
+    python scripts/forge_score_functions.py --project <project> --map project-map.json \
+        --evidence evidence.jsonl --adapter <arm-c adapter> --out forge-scores.json
+
+`--mode code` reproduces the older raw-code arms (A and v2) through the same
+script; `--mode both` is the default because it is the shipped detector.

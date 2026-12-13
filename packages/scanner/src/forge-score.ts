@@ -177,6 +177,8 @@ export interface ForgeScoreEntry {
 export interface ForgeScoreFile {
   readonly modelId: string | null;
   readonly adapterSha256: string | null;
+  /** Score at or above which this arm calls a function a candidate (arm C: -0.4062). */
+  readonly threshold: number | null;
   readonly scores: readonly ForgeScoreEntry[];
 }
 
@@ -240,6 +242,10 @@ export function parseForgeScoreFile(text: string): ForgeScoreFile {
   return {
     modelId: typeof record['modelId'] === 'string' ? record['modelId'] : null,
     adapterSha256: typeof record['adapterSha256'] === 'string' ? record['adapterSha256'] : null,
+    threshold:
+      typeof record['threshold'] === 'number' && Number.isFinite(record['threshold'])
+        ? record['threshold']
+        : null,
     scores,
   };
 }
@@ -260,8 +266,12 @@ export interface AppliedForgeScores {
 export function applyForgeScores(
   leads: readonly Lead[],
   file: ForgeScoreFile,
-  threshold = 0,
+  threshold?: number,
 ): AppliedForgeScores {
+  // The scores file names the arm that produced it, and each arm has its own cut:
+  // arm C's best-F1 threshold is -0.4062, not the 0 a margin scale suggests. An
+  // explicit argument still wins, for callers that know better.
+  const cut = threshold ?? file.threshold ?? 0;
   const byId = new Map<string, ForgeScoreEntry>();
   const byFileAndName = new Map<string, ForgeScoreEntry>();
   const byName = new Map<string, ForgeScoreEntry[]>();
@@ -288,7 +298,7 @@ export function applyForgeScores(
     matched += 1;
     const forge: ForgeScore = {
       score: entry.score,
-      candidate: entry.score >= threshold,
+      candidate: entry.score >= cut,
       modelId: file.modelId ?? 'imported-forge-scores',
       adapterSha256: file.adapterSha256 ?? '',
     };

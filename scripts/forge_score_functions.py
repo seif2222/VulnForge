@@ -22,12 +22,14 @@ are the same code the local service uses.
 """
 import argparse
 import datetime
+import hashlib
 import json
 import math
 import sys
 from pathlib import Path
 
 from forge_source_server import BASE_MODEL, build_predictor
+from forge_v5_prompts import MODES, user_text
 
 MAX_CODE_CHARS = 3500
 MAX_FUNCTIONS = 500
@@ -67,6 +69,36 @@ def read_code(project_root, function):
     return "\n".join(lines[start - 1 : end])
 
 
+def load_evidence(path):
+    """Evidence per function id, with the sha1 of the code it was built from.
+
+    The sha1 is checked per function before scoring, so a map or a checkout that
+    differs from the one the evidence was built on is refused instead of scored
+    with someone else's facts.
+    """
+    by_id = {}
+    with Path(path).open(encoding="utf8") as fh:
+        for line in fh:
+            if line.strip():
+                item = json.loads(line)
+                by_id[item["functionId"]] = item
+    if not by_id:
+        raise SystemExit(f"No evidence rows in {path}")
+    return by_id
+
+
+def evidence_for(evidence, function, code):
+    if not evidence:
+        return None
+    item = evidence.get(function["id"])
+    if item is None:
+        raise ValueError("no evidence for this function")
+    digest = hashlib.sha1(code.encode("utf8")).hexdigest()
+    if item.get("code_sha1") != digest:
+        raise ValueError("evidence was built from different code")
+    return item["evidence"]
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--project", required=True, help="Project directory the map was built from")
@@ -77,7 +109,39 @@ def main():
     parser.add_argument("--limit", type=int, default=40, help="Score at most this many functions")
     parser.add_argument("--only", default="", help="Comma-separated function ids or names")
     parser.add_argument("--max-tokens", type=int, default=1024)
+    parser.add_argument(
+        "--mode",
+        choices=MODES,
+        default="both",
+        help="arm prompt: both (arm C, the shipped detector), code (arm A / v2 raw code), evidence (arm B)",
+    )
+    parser.add_argument(
+        "--evidence",
+        default="",
+        help="Evidence JSONL for --mode both or evidence (scripts/forge_project_evidence.mjs)",
+    )
+    parser.add_argument(
+        "--extra-tokens",
+        type=int,
+        default=512,
+        help="Prompt headroom over --max-tokens for the arm's own text (evidence modes)",
+    )
+    parser.add_argument(
+        "--threshold",
+        type=float,
+        default=-0.4062,
+        help="Score at or above which a function counts as a candidate for this arm (arm C: -0.4062)",
+    )
+    parser.add_argument(
+        "--model-id",
+        default="Qwen/Qwen2.5-Coder-1.5B-Instruct+forge-arm-c",
+        help="Model id written into the scores file, naming the arm that produced it",
+    )
     args = parser.parse_args()
+    if args.mode != "code" and not args.evidence:
+        parser.error(f"--mode {args.mode} needs --evidence")
+    if args.mode == "code":
+        args.extra_tokens = 0
 
     project_root = Path(args.project)
     if not project_root.is_dir():
@@ -85,6 +149,7 @@ def main():
 
     functions = select(load_map(args.map), args.limit, args.only)
     predict, fingerprint = build_predictor(args.adapter, args.device, args.max_tokens)
+    evidence = load_evidence(args.evidence) if args.evidence else {}
 
     scores, skipped = [], []
     for index, function in enumerate(functions, start=1):
@@ -102,7 +167,11 @@ def main():
             skipped.append({"functionId": function["id"], "reason": "longer than 3500 characters"})
             continue
         try:
-            score = predict(code)
+            arm_text = (
+                None if args.mode == "code"
+                else user_text(args.mode, code, evidence_for(evidence, function, code))
+            )
+            score = predict(code, user_text=arm_text, extra_tokens=args.extra_tokens)
         except ValueError as error:
             skipped.append({"functionId": function["id"], "reason": str(error)})
             continue
@@ -121,7 +190,9 @@ def main():
 
     payload = {
         "contract": "forge-scores/1",
-        "modelId": f"{BASE_MODEL}+forge-adapter",
+        "modelId": args.model_id,
+        "arm": args.mode,
+        "threshold": args.threshold,
         "adapterSha256": fingerprint,
         "generatedAt": datetime.datetime.now(datetime.timezone.utc).isoformat(),
         "projectMap": str(Path(args.map).name),
