@@ -183,11 +183,11 @@ Dec 13 2026 for the top of the ranked list rather than for the headline AUC.
 Measured on the project-disjoint split (`docs/forge-v5-experiment.md`), same
 split and threshold basis as every other arm:
 
-| arm | test AUC (95% CI) | best F1 | precision@50 |
-| --- | ----------------- | ------- | ------------ |
-| v2 (previous) | 0.669 | 0.686 | 0.60 |
-| A (paper headline) | 0.7995 | 0.7501 | 0.76 |
-| **C (shipped)** | **0.7621 (0.7414-0.7810)** | **0.7422** | **0.80** |
+| arm                | test AUC (95% CI)          | best F1    | precision@50 |
+| ------------------ | -------------------------- | ---------- | ------------ |
+| v2 (previous)      | 0.669                      | 0.686      | 0.60         |
+| A (paper headline) | 0.7995                     | 0.7501     | 0.76         |
+| **C (shipped)**    | **0.7621 (0.7414-0.7810)** | **0.7422** | **0.80**     |
 
 Arm C's best-F1 threshold is -0.4062, not 0: the score is a yes/no logit margin,
 and a function counts as a candidate at or above that cut. The scores file now
