@@ -186,8 +186,14 @@ split and threshold basis as every other arm:
 | arm                | test AUC (95% CI)          | best F1    | precision@50 |
 | ------------------ | -------------------------- | ---------- | ------------ |
 | v2 (previous)      | 0.669                      | 0.686      | 0.60         |
-| A (paper headline) | 0.7995                     | 0.7501     | 0.76         |
+| A (paper headline) | 0.8018 (0.7815-0.8201)     | 0.7501     | 0.76         |
 | **C (shipped)**    | **0.7621 (0.7414-0.7810)** | **0.7422** | **0.80**     |
+
+Arm A's row is the clean re-run whose adapter and results file were kept
+(`MyDrive/forge-v5/armA-clean`, fingerprint 6295346f...). The earlier 0.7995 run
+used the same recipe but its adapter was not saved; its own numbers were AUC
+0.7995, best F1 0.743, precision@50 0.72. Mixing the two is what put 0.7995 next
+to 0.76.
 
 Arm C's best-F1 threshold is -0.4062, not 0: the score is a yes/no logit margin,
 and a function counts as a candidate at or above that cut. The scores file now
