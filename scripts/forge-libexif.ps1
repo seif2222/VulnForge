@@ -1,5 +1,6 @@
-# Scores the libexif functions with the Forge v2 adapter on a Windows laptop (NVIDIA GPU, 4-bit).
+# Scores the libexif functions with the Forge arm C adapter on a Windows laptop (NVIDIA GPU, 4-bit).
 # Writes forge-scores.json next to this script. Nothing is sent anywhere.
+# Needs Node 20.11 or newer: arm C's prompt includes the scanner's evidence for each function.
 # Usage (PowerShell):  .\forge-libexif.ps1            (GPU, 4-bit, libexif)
 #                      .\forge-libexif.ps1 -Project md4c
 #                      .\forge-libexif.ps1 -Cpu       (no GPU: scores 40 functions only, slow)
@@ -49,18 +50,49 @@ git -C $Project -c advice.detachedHead=false checkout -q $cfg.sha
 $head = git -C $Project rev-parse HEAD
 if ($head -ne $cfg.sha) { throw "$Project is at $head, expected $($cfg.sha)" }
 
-# 4. The v2 adapter from Drive (two files: config + weights)
-New-Item -ItemType Directory -Force adapter | Out-Null
-& $p -m gdown "https://drive.google.com/uc?id=1YpaBm9DBqCX7kFGy7-Azm5GH8zfYwr8U" -O adapter\adapter_config.json
-& $p -m gdown "https://drive.google.com/uc?id=1By1bLG19KPklFzVSZNRl4Qh2wU9vaq_L" -O adapter\adapter_model.safetensors
+# 3b. Node: arm C's prompt needs the scanner's evidence for each function, and that step is Node.
+if (-not (Get-Command node -ErrorAction SilentlyContinue)) {
+  throw "Node 20.11 or newer is required: the evidence step builds the scanner. Install Node 22 LTS, reopen PowerShell, run this script again."
+}
+$nodeVersion = (& node --version) -replace '^v', ''
+if ([version]($nodeVersion.Split('-')[0]) -lt [version]'20.11') {
+  throw "Node $nodeVersion is too old. Install Node 22 LTS and run this again."
+}
+Set-Location (Join-Path $work 'VulnForge')
+if (-not (Get-Command pnpm -ErrorAction SilentlyContinue)) { & npm i -g pnpm@10.33.0 | Out-Null }
+& pnpm install --frozen-lockfile | Out-Null
+& pnpm build | Out-Null
+if (-not (Test-Path 'packages\scanner\dist\index.js')) { throw "The scanner build did not produce dist. Copy the red error above and send it." }
+Set-Location $work
 
-# 5. Score. The adapter fingerprint must be de152648...e0b10 (it is printed in the output file).
+# 4. The arm C adapter from Drive (one folder: adapter_config.json + weights)
+New-Item -ItemType Directory -Force adapter | Out-Null
+& $p -m gdown --folder "https://drive.google.com/drive/folders/1jQW-ZX4HZLTknvinpPQJKQt1bY4iHEh1" -O adapter-dl
+$found = Get-ChildItem -Path adapter-dl -Recurse -Filter adapter_config.json | Select-Object -First 1
+if ($null -eq $found) { throw "The adapter folder download did not contain adapter_config.json." }
+Copy-Item (Join-Path $found.DirectoryName 'adapter_config.json') adapter\ -Force
+$weights = Get-ChildItem -Path $found.DirectoryName -Filter 'adapter_model.*' | Select-Object -First 1
+if ($null -eq $weights) { throw "The adapter folder download did not contain adapter_model.*." }
+Copy-Item $weights.FullName adapter\ -Force
+
+# 4b. The scanner's evidence for every function in the map (arm C's prompt)
+& node (Join-Path $work 'VulnForge\scripts\forge_project_evidence.mjs') `
+  (Join-Path $work (Join-Path 'VulnForge' $cfg.map)) `
+  (Join-Path $work $Project) (Join-Path $work 'evidence.jsonl')
+if ($LASTEXITCODE -ne 0 -or -not (Test-Path (Join-Path $work 'evidence.jsonl'))) {
+  throw "The evidence step failed. Copy the red error above and send it."
+}
+
+# 5. Score. Arm C: the adapter fingerprint starts 83be14f7 and the threshold is -0.4062; both are printed in the output file.
 $device = if ($Cpu) { 'cpu' } else { 'cuda' }
 $limit  = if ($Cpu) { 40 } else { $cfg.limit }
 Set-Location (Join-Path $work 'VulnForge\scripts')
 & $p forge_score_functions.py --project (Join-Path $work $Project) `
   --map (Join-Path $work (Join-Path 'VulnForge' $cfg.map)) `
+  --evidence (Join-Path $work 'evidence.jsonl') `
   --adapter (Join-Path $work 'adapter') --out (Join-Path $PSScriptRoot $cfg.out) `
+  --mode both --threshold -0.4062 `
+  --model-id "Qwen/Qwen2.5-Coder-1.5B-Instruct+forge-arm-c" `
   --device $device --limit $limit
 $outFile = Join-Path $PSScriptRoot $cfg.out
 if ($LASTEXITCODE -ne 0 -or -not (Test-Path $outFile)) {
