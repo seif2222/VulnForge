@@ -1,7 +1,10 @@
-# Scores the libexif functions with the Forge arm C adapter on a Windows laptop (NVIDIA GPU, 4-bit).
+# Scores the libexif functions with the merged Forge arm C model on a Windows laptop.
 # Writes forge-scores.json next to this script. Nothing is sent anywhere.
+# The model is the merged folder from the arm C merge run: one zip, hash-checked, expanded to
+# C:\forge\models\forge-armC-merged. That folder is what the -0.4062 threshold was calibrated on
+# (unquantized weights, no adapter on top). On the GPU it loads in fp16, about 3.1 GB of weights.
 # Needs Node 20.11 or newer: arm C's prompt includes the scanner's evidence for each function.
-# Usage (PowerShell):  .\forge-libexif.ps1            (GPU, 4-bit, libexif)
+# Usage (PowerShell):  .\forge-libexif.ps1            (GPU, fp16, libexif)
 #                      .\forge-libexif.ps1 -Project md4c
 #                      .\forge-libexif.ps1 -Cpu       (no GPU: scores 40 functions only, slow)
 param([switch]$Cpu, [ValidateSet('libexif', 'md4c')][string]$Project = 'libexif')
@@ -65,15 +68,52 @@ if (-not (Get-Command pnpm -ErrorAction SilentlyContinue)) { & npm i -g pnpm@10.
 if (-not (Test-Path 'packages\scanner\dist\index.js')) { throw "The scanner build did not produce dist. Copy the red error above and send it." }
 Set-Location $work
 
-# 4. The arm C adapter from Drive (one folder: adapter_config.json + weights)
-New-Item -ItemType Directory -Force adapter | Out-Null
-& $p -m gdown --folder "https://drive.google.com/drive/folders/1jQW-ZX4HZLTknvinpPQJKQt1bY4iHEh1" -O adapter-dl
-$found = Get-ChildItem -Path adapter-dl -Recurse -Filter adapter_config.json | Select-Object -First 1
-if ($null -eq $found) { throw "The adapter folder download did not contain adapter_config.json." }
-Copy-Item (Join-Path $found.DirectoryName 'adapter_config.json') adapter\ -Force
-$weights = Get-ChildItem -Path $found.DirectoryName -Filter 'adapter_model.*' | Select-Object -First 1
-if ($null -eq $weights) { throw "The adapter folder download did not contain adapter_model.*." }
-Copy-Item $weights.FullName adapter\ -Force
+# 4. The merged arm C model from Drive: one zip, checked against the hash the merge run printed,
+# then expanded to C:\forge\models\forge-armC-merged.
+$modelZip = Join-Path $work 'forge-armC-merged.zip'
+$modelZipSha256 = '8476bfc7bb1c12c7179e9887a106ab36222e1438855ae8123a50a7d0d4ffd3d8'
+$modelsRoot = Join-Path $env:SystemDrive 'forge\models'
+$modelDir = Join-Path $modelsRoot 'forge-armC-merged'
+if (-not (Test-Path $modelZip)) {
+  & $p -m gdown "https://drive.google.com/uc?id=1fxBGadH1ESBV-Ax3Tmx7AD4-G2fcz1iv" -O $modelZip
+}
+$zipHash = (Get-FileHash -Path $modelZip -Algorithm SHA256).Hash.ToLower()
+if ($zipHash -ne $modelZipSha256) {
+  throw "STOP. Do not score. The downloaded model is not the file the merge run produced: expected $modelZipSha256, got $zipHash. Delete $modelZip and run this script again to download it once more."
+}
+
+# The zip holds one folder, forge-armC-merged. About 3.1 GB packed, 3.1 GB expanded.
+if (-not (Test-Path (Join-Path $modelDir 'config.json'))) {
+  $drive = [System.IO.DriveInfo]::new($modelsRoot)
+  $free = [math]::Round($drive.AvailableFreeSpace / 1GB, 1)
+  if ($drive.AvailableFreeSpace -lt 3.4GB) {
+    throw "Not enough free space on $($drive.Name): $free GB free, about 3.4 GB needed to expand the model."
+  }
+  New-Item -ItemType Directory -Force $modelsRoot | Out-Null
+  Add-Type -AssemblyName System.IO.Compression.FileSystem
+  [System.IO.Compression.ZipFile]::ExtractToDirectory($modelZip, $modelsRoot, $true)
+}
+
+# What forge_score_offline.py needs in a merged folder: config.json with architectures,
+# model*.safetensors weights, the tokenizer files, and no adapter_config.json (that would make the
+# scorer load it as an adapter). Checked here so a half-copied folder fails with a plain message.
+if (-not (Test-Path (Join-Path $modelDir 'config.json'))) {
+  throw "The merged model folder has no config.json: $modelDir. Delete it and run this script again."
+}
+$modelWeights = Get-ChildItem -Path $modelDir -Filter 'model*.safetensors' -File -ErrorAction SilentlyContinue
+if ($null -eq $modelWeights) {
+  throw "The merged model folder has no model*.safetensors weights: $modelDir. Delete it and run this script again."
+}
+if (Test-Path (Join-Path $modelDir 'adapter_config.json')) {
+  throw "The merged model folder contains adapter_config.json, so the scorer would load it as an adapter: $modelDir. Delete it and run this script again."
+}
+$hasTokenizer = (Test-Path (Join-Path $modelDir 'tokenizer.json')) -or ((Test-Path (Join-Path $modelDir 'vocab.json')) -and (Test-Path (Join-Path $modelDir 'merges.txt')))
+if (-not $hasTokenizer) {
+  throw "The merged model folder has no tokenizer files (tokenizer.json, or vocab.json with merges.txt): $modelDir. Delete it and run this script again."
+}
+$weightGb = [math]::Round((($modelWeights | Measure-Object -Property Length -Sum).Sum) / 1GB, 2)
+Write-Host "Model ready: $modelDir ($weightGb GB of weights)."
+Write-Host "The zip stays at $modelZip; delete it to free 3.1 GB."
 
 # 4b. The scanner's evidence for every function in the map (arm C's prompt)
 & node (Join-Path $work 'VulnForge\scripts\forge_project_evidence.mjs') `
@@ -83,20 +123,25 @@ if ($LASTEXITCODE -ne 0 -or -not (Test-Path (Join-Path $work 'evidence.jsonl')))
   throw "The evidence step failed. Copy the red error above and send it."
 }
 
-# 5. Score. Arm C: the adapter fingerprint starts 83be14f7 and the threshold is -0.4062; both are printed in the output file.
+# 5. Score with the merged folder. Arm C: the merged fingerprint starts ba9b3451 and the threshold
+# is -0.4062; both are printed in the output file.
 $device = if ($Cpu) { 'cpu' } else { 'cuda' }
 $limit  = if ($Cpu) { 40 } else { $cfg.limit }
 Set-Location (Join-Path $work 'VulnForge\scripts')
-& $p forge_score_functions.py --project (Join-Path $work $Project) `
+& $p forge_score_offline.py --project (Join-Path $work $Project) `
   --map (Join-Path $work (Join-Path 'VulnForge' $cfg.map)) `
   --evidence (Join-Path $work 'evidence.jsonl') `
-  --adapter (Join-Path $work 'adapter') --out (Join-Path $PSScriptRoot $cfg.out) `
+  --model $modelDir --out (Join-Path $PSScriptRoot $cfg.out) `
   --mode both --threshold -0.4062 `
-  --model-id "Qwen/Qwen2.5-Coder-1.5B-Instruct+forge-arm-c" `
+  --model-id "Qwen/Qwen2.5-Coder-1.5B-Instruct+forge-arm-c-merged" `
   --device $device --limit $limit
 $outFile = Join-Path $PSScriptRoot $cfg.out
 if ($LASTEXITCODE -ne 0 -or -not (Test-Path $outFile)) {
   Write-Host "FAILED: no scores file was written. Copy the red error above and send it." -ForegroundColor Red
   exit 1
+}
+$fingerprint = (Get-Content $outFile -Raw | ConvertFrom-Json).adapterSha256
+if ($fingerprint -notlike 'ba9b3451*') {
+  Write-Host "NOTE: the merged fingerprint is $($fingerprint.Substring(0, [Math]::Min(8, $fingerprint.Length))), not ba9b3451, the merged arm C model the merge verification ran on. Check the model folder before using these scores." -ForegroundColor Yellow
 }
 Write-Host "Done. Send $outFile"
