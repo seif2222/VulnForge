@@ -90,6 +90,14 @@ export {
 export { scoreSnippet, type HeuristicScore } from './heuristic-score.js';
 export { snippetEvidence } from './snippet-evidence.js';
 export {
+  leadSeverity,
+  severityTitle,
+  LEAD_SEVERITY_BANDS,
+  LEAD_SEVERITIES,
+  LEAD_SEVERITY_NOTE,
+  type LeadSeverity,
+} from './lead-severity.js';
+export {
   auditPython,
   findPythonLeads,
   parsePythonFunctions,

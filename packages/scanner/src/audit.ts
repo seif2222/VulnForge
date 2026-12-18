@@ -16,6 +16,12 @@ import {
   type ForgeScoreResult,
   type ScoredLead,
 } from './forge-score.js';
+import {
+  LEAD_SEVERITY_NOTE,
+  leadSeverity,
+  severityTitle,
+  type LeadSeverity,
+} from './lead-severity.js';
 import { auditPython, type PyLead } from './python.js';
 import { buildProjectIndex, type ProjectIndex } from './project-map.js';
 import { rankLeads, type Lead } from './rank.js';
@@ -85,6 +91,11 @@ export interface AuditFinding {
   readonly function: string;
   /** Heuristic rank score from the deterministic ranker. Higher is more suspicious; not a probability. */
   readonly score: number;
+  /**
+   * The band `score` falls into (see lead-severity.ts). A reading aid for the
+   * ranker's own number: not CVSS, and the Forge model score never changes it.
+   */
+  readonly severity: LeadSeverity;
   readonly cwes: readonly string[];
   readonly rootCause: string;
   readonly evidence: readonly string[];
@@ -334,6 +345,7 @@ export async function runAudit(
       line: lead.line,
       function: lead.name,
       score: lead.score,
+      severity: leadSeverity(lead.score),
       cwes:
         real?.report.cwe === undefined || real.report.cwe === null
           ? lead.cwes
@@ -503,6 +515,9 @@ export function renderAuditMarkdown(report: AuditReport): string {
   if (report.topLead !== null) {
     lines.push(...topLeadBlock(report.topLead, s.leads), '');
   }
+  if (report.findings.length > 0) {
+    lines.push(...leadsTable(report.findings), '');
+  }
 
   const byStatus = (status: AuditFinding['osv']['status']): readonly AuditFinding[] =>
     report.findings.filter((f) => f.osv.status === status);
@@ -574,12 +589,36 @@ function topLeadBlock(lead: AuditTopLead, rankedLeads: number): readonly string[
     `**${lead.function}** in \`${lead.file}:${lead.line}\` - rank ${lead.rank} of ${rankedLeads}`,
     '',
     `- CWE: ${lead.cwes.length > 0 ? lead.cwes.join(', ') : 'unknown'}`,
+    `- Severity: ${severityTitle(lead.severity)} (${LEAD_SEVERITY_NOTE})`,
     `- Lead score: ${lead.score.toFixed(2)} (heuristic rank, not a probability)`,
     lead.forge === null
       ? '- Forge: not scored (no model score for this function)'
       : `- Forge: model score ${lead.forge.score.toFixed(2)} (logit margin, uncalibrated)`,
     `- osv.dev: ${osvLineOf(lead)}`,
   ];
+}
+
+/**
+ * The ranked leads as one table, so the whole list can be read without opening
+ * each finding's section. The severity column is the heuristic band from the
+ * lead score, never a CVSS rating; the Forge column stays a separate signal.
+ */
+function leadsTable(findings: readonly AuditFinding[]): readonly string[] {
+  const lines: string[] = [
+    '## Leads at a glance',
+    '',
+    '| #   | severity | lead score | forge       | osv.dev    | function | where |',
+    '| --- | -------- | ---------- | ----------- | ---------- | -------- | ----- |',
+  ];
+  for (const f of findings) {
+    lines.push(
+      `| ${String(f.rank)} | ${f.severity} | ${f.score.toFixed(2)} | ${
+        f.forge === null ? 'not scored' : f.forge.score.toFixed(2)
+      } | ${f.osv.status} | \`${f.function}\` | \`${f.file}:${String(f.line)}\` |`,
+    );
+  }
+  lines.push('', `Severity is a ${LEAD_SEVERITY_NOTE}.`, '');
+  return lines;
 }
 
 function queriedText(report: AuditReport): string {
@@ -592,6 +631,7 @@ function findingBlock(f: AuditFinding, queried: string): readonly string[] {
   const lines: string[] = [
     `### ${f.rank}. ${f.status === 'confirmed' ? 'Confirmed' : 'Potential'}: ${f.function}() in ${f.file}:${f.line}`,
     '',
+    `- Severity: ${severityTitle(f.severity)} (${LEAD_SEVERITY_NOTE})`,
     `- Score: ${f.score.toFixed(2)} (heuristic rank, not a probability)`,
     `- CWE: ${f.cwes.length > 0 ? f.cwes.join(', ') : 'unknown'}`,
     `- Root cause: ${f.rootCause}`,

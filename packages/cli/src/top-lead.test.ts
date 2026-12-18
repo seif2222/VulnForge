@@ -12,6 +12,7 @@ function lead(overrides: Partial<AuditTopLead> = {}): AuditTopLead {
     line: 7349,
     function: 'md_process_doc',
     score: 13.65,
+    severity: 'critical',
     cwes: ['CWE-120'],
     rootCause: 'sprintf() at line 7392: formatted write without a length limit.',
     evidence: [],
@@ -41,6 +42,7 @@ describe('renderTopLead', () => {
     expect(lines).toContain('function  md_process_doc');
     expect(lines).toContain('where     src/md4c.c:7349');
     expect(lines).toContain('cwe       CWE-120');
+    expect(lines).toContain('severity  Critical   heuristic band from the lead score, not CVSS');
     expect(lines.some((line) => line.startsWith('lead      13.65'))).toBe(true);
     expect(lines.some((line) => line.startsWith('forge     0.53'))).toBe(true);
     expect(lines).toContain('osv.dev   no advisory names this function (FORGE-ONLY)');
@@ -71,6 +73,15 @@ describe('renderTopLead', () => {
     const block = renderTopLead(lead({ status: 'confirmed' }), 2);
     expect(inner(block)[0]).toContain('sanitizer crashed in a generated harness');
     expect(block).not.toContain('Sanitizer-confirmed in a generated harness.');
+  });
+
+  it('shows the band the lead score earns, and says it is not CVSS', () => {
+    const block = renderTopLead(lead(), 32);
+    expect(inner(block)).toContain(
+      'severity  Critical   heuristic band from the lead score, not CVSS',
+    );
+    expect(renderTopLead(lead({ score: 7, severity: 'medium' }), 32)).toContain('severity  Medium');
+    expect(block).not.toMatch(/CVSS[ -]?\d/);
   });
 
   it('names the advisory osv.dev already holds for the function', () => {

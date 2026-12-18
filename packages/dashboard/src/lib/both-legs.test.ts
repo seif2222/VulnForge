@@ -35,6 +35,7 @@ const finding = (over: Partial<AuditFinding>): AuditFinding => ({
   line: 1959,
   function: '_beob',
   score: 61,
+  severity: 'critical',
   cwes: ['CWE-125'],
   rootCause: 'reads one byte past the end of the buffer',
   evidence: [],
@@ -59,6 +60,7 @@ describe('both legs in one table', () => {
     expect(rows[0]?.where).toBe('tornado@6.6');
     expect(rows[0]?.note).toBe('fixed in 6.6.1');
     expect(rows[1]?.scoreLabel).toBe('Forge 61');
+    expect(rows[1]?.severity).toBe('critical');
     expect(rows[1]?.where).toBe('src/sxmlc.c:1959');
     expect(rows[1]?.note).toBe('CWE-125');
   });

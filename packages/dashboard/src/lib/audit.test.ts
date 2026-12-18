@@ -2,8 +2,11 @@ import { describe, expect, it } from 'vitest';
 
 import {
   AUDIT_SCHEMA,
+  LEAD_SEVERITY_BANDS,
+  LEAD_SEVERITIES,
   findingLabel,
   formatScore,
+  leadSeverityOf,
   parseAuditReport,
   splitFindings,
 } from './audit.js';
@@ -120,6 +123,44 @@ describe('parseAuditReport', () => {
     expect(only?.function).toBe('');
     expect(only?.forge).toBeNull();
     expect(only?.osv.status).toBe('unchecked');
+    // No score and no band in the file: the band is low, not invented.
+    expect(only?.severity).toBe('low');
+  });
+
+  it('reads the band the report carries, and derives it from the score for older reports', () => {
+    const parsed = parseAuditReport(
+      report([
+        finding({ rank: 1, score: 13.65, severity: 'critical' }),
+        finding({ rank: 2, score: 9.75, severity: 'high' }),
+        // A report written before the field existed: the same bands, from the score.
+        finding({ rank: 3, score: 6.5 }),
+        finding({ rank: 4, score: 3.9 }),
+        // A word that is not one of the four bands is ignored in favour of the score.
+        finding({ rank: 5, score: 1, severity: 'severe' }),
+      ]),
+    );
+    expect(parsed.ok).toBe(true);
+    if (!parsed.ok) return;
+    expect(parsed.report.findings.map((f) => f.severity)).toEqual([
+      'critical',
+      'high',
+      'medium',
+      'low',
+      'low',
+    ]);
+  });
+
+  it('keeps the dashboard bands in step with the scanner and never calls them CVSS', () => {
+    expect(LEAD_SEVERITIES).toEqual(['critical', 'high', 'medium', 'low']);
+    expect(LEAD_SEVERITY_BANDS).toEqual({ critical: 12, high: 9, medium: 6 });
+    expect(leadSeverityOf(12)).toBe('critical');
+    expect(leadSeverityOf(11.99)).toBe('high');
+    expect(leadSeverityOf(9)).toBe('high');
+    expect(leadSeverityOf(8.99)).toBe('medium');
+    expect(leadSeverityOf(6)).toBe('medium');
+    expect(leadSeverityOf(5.99)).toBe('low');
+    expect(leadSeverityOf(Number.NaN)).toBe('low');
+    for (const severity of LEAD_SEVERITIES) expect(severity).not.toMatch(/cvss/i);
   });
 });
 

@@ -262,13 +262,18 @@ describe('audit command', () => {
       expect(captured.stdout()).toContain('osv.dev: not checked (--no-osv)');
       expect(readFileSync(join(cwd, 'rep.md'), 'utf8')).toContain('# VulnForge audit');
       const json = JSON.parse(readFileSync(join(cwd, 'rep.json'), 'utf8')) as {
-        findings: { osv: { status: string } }[];
-        topLead: { rank: number; function: string } | null;
+        findings: { osv: { status: string }; score: number; severity: string }[];
+        topLead: { rank: number; function: string; severity: string } | null;
       };
       expect(json.findings).toHaveLength(1);
       expect(json.findings[0]?.osv.status).toBe('unchecked');
-      expect(json.topLead).toMatchObject({ rank: 1, function: 'go' });
+      // The band is a stable field on every lead: this fixture scores 7.00.
+      expect(json.findings[0]?.severity).toBe('medium');
+      expect(json.topLead).toMatchObject({ rank: 1, function: 'go', severity: 'medium' });
       expect(json.topLead).not.toHaveProperty('note');
+      expect(readFileSync(join(cwd, 'rep.md'), 'utf8')).toContain(
+        'Severity is a heuristic band from the lead score, not CVSS.',
+      );
     } finally {
       rmSync(cwd, { recursive: true, force: true });
     }
@@ -294,8 +299,14 @@ describe('audit command', () => {
       // The framed top lead comes before the ranked list, with the same fields.
       const out = captured.stdout();
       expect(out.indexOf('TOP LEAD')).toBeGreaterThan(0);
-      expect(out.indexOf('TOP LEAD')).toBeLessThan(out.indexOf('  1. potential'));
+      // The ranked row follows the block and now starts with the band.
+      expect(out.search(/\n\s+1\. (CRITICAL|HIGH|MEDIUM|LOW) +potential/)).toBeGreaterThan(
+        out.indexOf('TOP LEAD'),
+      );
       expect(out).toContain('| function  go');
+      expect(out).toContain('| severity  Medium   heuristic band from the lead score, not CVSS');
+      expect(out).toContain('1. MEDIUM');
+      expect(out).toContain('potential  a.c:1 go');
       expect(out).toContain('osv.dev   no advisory names this function (FORGE-ONLY)');
       const md = readFileSync(join(cwd, 'rep.md'), 'utf8');
       expect(md).toContain('## Top lead (unverified)');
