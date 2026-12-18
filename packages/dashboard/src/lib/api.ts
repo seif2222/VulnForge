@@ -3,7 +3,18 @@ import type { Report } from './core.js';
 
 export interface StatusPayload {
   readonly ok: boolean;
-  readonly capabilities: { readonly ai: boolean; readonly scan: boolean; readonly audit: boolean };
+  readonly capabilities: {
+    readonly ai: boolean;
+    readonly scan: boolean;
+    readonly audit: boolean;
+    readonly report: boolean;
+  };
+  /** Where the startup report came from, so the page can name it. */
+  readonly report?: {
+    readonly source: 'path' | 'scan' | null;
+    readonly scanId: string | null;
+    readonly target: string | null;
+  };
   readonly toolVersion: string;
 }
 
@@ -31,15 +42,31 @@ export async function fetchStatus(signal?: AbortSignal): Promise<StatusPayload> 
   return (await res.json()) as StatusPayload;
 }
 
-export async function fetchStartupReport(signal?: AbortSignal): Promise<unknown> {
+/** What `/report.json` gave back: a report to render, or the server's plain words for why not. */
+export interface StartupReport {
+  readonly report: Record<string, unknown> | null;
+  /** Set when the server has nothing to show; null when a report came back. */
+  readonly message: string | null;
+}
+
+export async function fetchStartupReport(signal?: AbortSignal): Promise<StartupReport> {
   const res = await fetch('/report.json', { signal: signal ?? null });
   if (res.status === 404) {
-    return null;
+    return { report: null, message: null };
   }
   if (!res.ok) {
     throw new Error(`report failed: HTTP ${res.status}`);
   }
-  return (await res.json()) as unknown;
+  const body: unknown = await res.json();
+  const record =
+    typeof body === 'object' && body !== null ? (body as Record<string, unknown>) : null;
+  // The server answers "nothing to show" with a sentence instead of a 404, so the
+  // page can say why it is empty rather than look broken.
+  if (record !== null && record['status'] === 'no-report') {
+    const message = record['message'];
+    return { report: null, message: typeof message === 'string' ? message : null };
+  }
+  return { report: record, message: null };
 }
 
 export type ProjectKind = 'dependency' | 'c-source' | 'python-source' | 'mixed' | 'none';
