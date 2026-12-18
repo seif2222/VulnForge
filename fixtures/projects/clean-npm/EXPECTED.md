@@ -1,13 +1,24 @@
 # EXPECTED — clean-npm
 
-Ground truth for the `clean-npm` fixture. A scan of this project must produce **zero
-vulnerabilities**. Any finding here is a false positive and must be treated as a bug.
+Ground truth for the `clean-npm` fixture. A scan of this project must produce exactly
+**one vulnerability**: CVE-2026-137201 on `semver@7.6.0`. Any _other_ finding here is a
+false positive and must be treated as a bug.
 
 ## How this was verified
 
 Every package in the lockfile was queried against the OSV.dev API
 (`POST https://api.osv.dev/v1/query`, `ecosystem: "npm"`) on **2026-10-08**. All twelve
 packages returned `vulns: []`. Nothing here is unverified.
+
+Re-queried live on **2026-12-18**: eleven of the twelve packages still return `vulns: []`,
+and `semver@7.6.0` now returns one advisory. `GHSA-rfgr-cjwv-66j6` (alias
+`CVE-2026-137201`, "node-semver has a Regular Expression Denial of Service (ReDoS) in
+range parsing") was published on **2026-12-15**, two months after this fixture was
+written, with `MODERATE` severity and a `7.0.0 -> 7.8.6` fixed range. So the fixture is no
+longer clean, and that is osv.dev publishing new work, not the engine inventing a finding:
+the recorded 2026-10-08 snapshot under `fixtures/osv/` still produces zero findings
+offline. Keep the fixture: one known advisory is still a precise guard against
+over-reporting, and any second finding is still a bug.
 
 ## Files
 
@@ -48,7 +59,15 @@ keep apart:
 
 ## Expected advisories
 
-None. Expected `vulnerabilities`, `risk` and `suggestions` arrays are all empty.
+One, on `semver@7.6.0`:
+
+| Canonical id    | Other ids           | Affected range (installed branch) | Fixed in | Rating   | Why                                                                 |
+| --------------- | ------------------- | --------------------------------- | -------- | -------- | ------------------------------------------------------------------- |
+| CVE-2026-137201 | GHSA-rfgr-cjwv-66j6 | `>=7.0.0 <7.8.6`                  | 7.8.6    | MODERATE | ReDoS in range parsing: crafted `v`/`=` runs make parsing quadratic |
+
+`vulnerabilities` and `risk` hold that one finding and nothing else; `suggestions` is
+empty. `semver@7.6.0` is reached directly and also by `lru-cache@6.0.0`, and both rows
+belong to the same `semver@7.6.0` package entry, so the finding appears once.
 
 ## Expected report numbers
 
@@ -57,8 +76,8 @@ None. Expected `vulnerabilities`, `risk` and `suggestions` arrays are all empty.
 | `stats.totalPackages`        | 12       |
 | `stats.directPackages`       | 4        |
 | `stats.transitivePackages`   | 8        |
-| `stats.totalVulnerabilities` | 0        |
-| `stats.bySeverity`           | all zero |
+| `stats.totalVulnerabilities` | 1        |
+| `stats.bySeverity`           | medium 1 |
 
 ## Notes for the engine
 
@@ -66,5 +85,6 @@ None. Expected `vulnerabilities`, `risk` and `suggestions` arrays are all empty.
   `ms@2.1.2`, not a range, while the project itself pins `ms@2.1.3`. npm keeps both. A scan
   that reports one entry per package _name_ instead of per `name@version` will be wrong
   here (11 rows, not 12).
-- This fixture is the regression guard for over-reporting: a "clean" scan that invents a
-  finding is as much a bug as a scan that misses one.
+- This fixture is the regression guard for over-reporting: a scan that invents a finding
+  is as much a bug as a scan that misses one. It guards that with one real advisory rather
+  than none since 2026-12-18: a report of 2 or more findings here is the bug.
