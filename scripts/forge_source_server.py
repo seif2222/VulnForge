@@ -17,8 +17,10 @@ and the offline scorer for arm C's measured configuration.
 """
 import argparse
 import hashlib
+import inspect
 import json
 import math
+import os
 from http.server import BaseHTTPRequestHandler, HTTPServer
 from pathlib import Path
 
@@ -29,6 +31,57 @@ USER_TEMPLATE = (
     "Analyze this function and answer exactly one line: "
     "'vulnerable: yes' or 'vulnerable: no'.\n\n```c\n{code}\n```"
 )
+
+KERNELS_ENV = "USE_HUB_KERNELS"
+
+# transformers 5.25 made Hub kernels the default in from_pretrained: loading a Qwen2 model
+# fetches kernels-community/liger-kernels for its RMSNorm and imports it. That build is
+# Triton, and Triton has no Windows wheel, so a CUDA load on Windows dies with "No module
+# named 'triton'" after downloading the kernel. Forge is measured on the plain PyTorch
+# forward, and a merged folder is meant to load with no network at all, so both loaders
+# ask for kernels off: the environment switch below and the from_pretrained kwarg.
+KERNEL_CRASH_MESSAGE = (
+    "transformers tried to load a Hub kernel (liger-kernels) and its Triton build is not "
+    "installed; Triton has no Windows wheel. Forge scores on the plain PyTorch forward: "
+    f"set {KERNELS_ENV}=0 and run again (scripts/forge_score_offline.py does it for you)."
+)
+
+
+def disable_hub_kernels():
+    """Ask transformers for the plain PyTorch forward, before transformers is imported.
+
+    `USE_HUB_KERNELS` is read once, when transformers.integrations.hub_kernels is
+    imported, so this has to run first. A value already in the environment is left
+    alone: asking for kernels stays possible, and a machine without Triton says why it
+    cannot load one.
+    """
+    os.environ.setdefault(KERNELS_ENV, "0")
+
+
+def kernel_free_load_kwargs(loader):
+    """`use_kernels=False` for a loader that takes it, `{}` for one that does not.
+
+    The kwarg exists from transformers 5.25, where kernels became the default. Older
+    releases never kernelize on their own, so they need neither this nor the switch.
+    """
+    if "use_kernels" in inspect.signature(loader.from_pretrained).parameters:
+        return {"use_kernels": False}
+    return {}
+
+
+class HubKernelUnavailable(RuntimeError):
+    """A Hub kernel was attempted and its build cannot load on this machine."""
+
+
+def load_model(loader, source, load):
+    """from_pretrained, with a failed kernel import reported as one sentence."""
+    try:
+        return loader.from_pretrained(source, **load)
+    except ImportError as error:
+        message = str(error).lower()
+        if "triton" in message or "kernel" in message:
+            raise HubKernelUnavailable(KERNEL_CRASH_MESSAGE) from error
+        raise
 
 
 def adapter_fingerprint(folder):
@@ -61,6 +114,7 @@ def validate_request(data):
 
 
 def build_predictor(adapter_dir, device, max_tokens):
+    disable_hub_kernels()  # before the first transformers import, so the switch applies
     import torch
     from peft import PeftModel
     from transformers import AutoModelForCausalLM, AutoTokenizer, BitsAndBytesConfig
@@ -74,7 +128,12 @@ def build_predictor(adapter_dir, device, max_tokens):
     no_ids = tokenizer.encode(" no", add_special_tokens=False)
     if len(yes_ids) != 1 or len(no_ids) != 1:
         raise ValueError("yes/no tokenization differs from the expected single-token contract")
-    load = dict(trust_remote_code=False, attn_implementation="sdpa", use_safetensors=True)
+    load = dict(
+        trust_remote_code=False,
+        attn_implementation="sdpa",
+        use_safetensors=True,
+        **kernel_free_load_kwargs(AutoModelForCausalLM),
+    )
     if device == "cuda":
         if not torch.cuda.is_available():
             raise ValueError("CUDA requested but unavailable; use --device cpu explicitly")
@@ -87,7 +146,7 @@ def build_predictor(adapter_dir, device, max_tokens):
         )
     else:
         load.update(torch_dtype=torch.float32, device_map={"": "cpu"})
-    model = AutoModelForCausalLM.from_pretrained(BASE_MODEL, **load)
+    model = load_model(AutoModelForCausalLM, BASE_MODEL, load)
     model = PeftModel.from_pretrained(model, adapter_dir, is_trainable=False)
     model.eval()
 
@@ -200,12 +259,17 @@ def main():
 
         args.model = SHIPPED_MODEL_DIR
     if args.adapter:
-        predict, fingerprint = build_predictor(args.adapter, args.device, args.max_tokens)
+        try:
+            predict, fingerprint = build_predictor(args.adapter, args.device, args.max_tokens)
+        except HubKernelUnavailable as error:
+            raise SystemExit(f"forge: {error}") from None
         model_id = BASE_MODEL + "+forge-adapter"
         prompt = "code only (arm A / v2 prompt)"
     else:
         try:
             predict, fingerprint = build_merged_predictor(args.model, args.device, args.max_tokens)
+        except HubKernelUnavailable as error:
+            raise SystemExit(f"forge: {error}") from None
         except (OSError, ValueError) as error:
             parser.error(f"not a usable merged model folder: {args.model} ({error})")
         # Not arm C's measured configuration: the contract carries the function body
