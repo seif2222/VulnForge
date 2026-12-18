@@ -188,25 +188,42 @@ async function runAnalyze(flags: AnalyzeFlags, io: CliIo, deps: CliDeps): Promis
       return EXIT_CODES.cancelled;
     }
     // A directory with no dependency manifest but real C/C++ sources is not a
-    // crash: it is the wrong command. Point at the one that reads that code.
+    // crash and not a scan that found nothing: the dependency scan does not apply
+    // to that code, so the command is the wrong one. Say that plainly, point at
+    // the command that reads it, and name the exit code so a demo does not read a
+    // usage error as a failed scan.
     if (result.error.code === 'no-ecosystem') {
       const detection = detectProject(projectDir);
+      const noManifest = 'no package.json, package-lock.json or requirements.txt here';
       if (detection.cFunctions > 0) {
+        io.stderr(`not a dependency scan: ${noManifest}.\n`);
         io.stderr(
-          `no dependency manifest found; this is a C/C++ project (${String(detection.cFunctions)} functions in ${String(detection.cFiles)} files)\n`,
+          `this is a C/C++ project (${String(detection.cFunctions)} functions in ${String(detection.cFiles)} files), so the dependency scan does not apply and nothing was scanned.\n`,
         );
-        io.stderr(`source findings: vulnforge audit ${flags.path}\n`);
+        io.stderr(`the source audit reads this code: vulnforge audit ${flags.path}\n`);
+        io.stderr(
+          'exit 2 (usage) - analyze could not scan this project; this is not a clean result\n',
+        );
         return EXIT_CODES.usage;
       }
       if (detection.pyFiles > 0) {
+        io.stderr(`not a dependency scan: ${noManifest}.\n`);
         io.stderr(
-          `no dependency manifest found; this is a Python project (${String(detection.pyFiles)} .py files). The source audit reads it, but leads there are unconfirmed.\n`,
+          `this is a Python project (${String(detection.pyFiles)} .py files), so the dependency scan does not apply and nothing was scanned.\n`,
         );
-        io.stderr(`source findings: vulnforge audit ${flags.path}\n`);
+        io.stderr(
+          `the source audit reads it, though its leads there are unconfirmed: vulnforge audit ${flags.path}\n`,
+        );
+        io.stderr(
+          'exit 2 (usage) - analyze could not scan this project; this is not a clean result\n',
+        );
         return EXIT_CODES.usage;
       }
       io.stderr(
-        'no dependency manifest found (package.json, package-lock.json or requirements.txt), and no C/C++ or Python sources under this path either\n',
+        `nothing to scan: ${noManifest}, and no C/C++ or Python sources under this path either.\n`,
+      );
+      io.stderr(
+        'exit 2 (usage) - analyze could not scan anything here; this is not a clean result\n',
       );
       return EXIT_CODES.usage;
     }
@@ -335,6 +352,18 @@ async function runDashboard(flags: DashboardFlags, io: CliIo): Promise<number> {
         }),
   });
   if (!flags.quiet) {
+    // Say which report the page opens on. A bare `vulnforge dashboard` shows the
+    // newest stored scan; naming it keeps the operator from mistaking an old scan
+    // for a fresh one, and an empty dashboard for a broken one.
+    if (server.reportSource === 'scan' && server.reportScan !== null) {
+      io.stderr(
+        `no report path given: showing the newest stored scan (${server.reportScan.id}) of ${server.reportScan.target}\n`,
+      );
+    } else if (server.reportSource === null) {
+      io.stderr(
+        'no report path given and no scan stored yet: the dashboard opens empty; run a scan from it, or pass a report file\n',
+      );
+    }
     io.stderr(`vulnforge dashboard listening at ${server.url}\n`);
     io.stderr('press ctrl+c to stop\n');
   }
