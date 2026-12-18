@@ -126,6 +126,13 @@ Report output goes to stdout; progress, status, and errors go to stderr.
 does not apply, prints the audit command that reads that code, and exits `2`: nothing was
 scanned, so it is not a clean result. Use `vulnforge audit <path>` for that project.
 
+For C/C++ audits launched from the dashboard, set `VULNFORGE_SOURCE_ENDPOINT`
+before starting `vulnforge dashboard` to use the same loopback scorer as
+`audit --forge`. The Results header records what was scored or why the model did
+not run. If the model server is down, the audit still returns its unscored leads.
+An explicit `dashboard --forge-scores <file>` uses the imported scores instead of
+calling the endpoint. This is separate from AI explanations.
+
 ### Exit codes
 
 | Code  | Meaning                                                                                                                                     |

@@ -11,6 +11,7 @@ import {
 import { fuzzFunction, type FuzzResult } from './fuzz.js';
 import {
   applyForgeScores,
+  assertLoopbackEndpoint,
   scoreLeadsWithForge,
   type ForgeScoreFile,
   type ForgeScoreResult,
@@ -123,6 +124,15 @@ export function topLeadOf(findings: readonly AuditFinding[]): AuditTopLead | nul
   return { ...best };
 }
 
+/** Model-run details recorded by the dashboard, independent of the findings display limit. */
+export interface AuditForgeRun {
+  readonly status: 'skipped' | 'completed' | 'partial' | 'failed';
+  readonly source: 'endpoint' | 'file' | null;
+  readonly endpoint: string | null;
+  readonly scored: number;
+  readonly reason: string | null;
+}
+
 export interface AuditReport {
   readonly schema: 'vulnforge.audit/2';
   readonly root: string;
@@ -152,6 +162,7 @@ export interface AuditReport {
     /** Where the scores came from: a live local endpoint, or a file a batch run wrote. */
     readonly source: 'endpoint' | 'file';
   } | null;
+  readonly forgeRun?: AuditForgeRun;
   /** null when the run never asked osv.dev. */
   readonly osv: AuditOsv | null;
   readonly findings: readonly AuditFinding[];
@@ -179,6 +190,8 @@ export interface AuditOptions {
   readonly sarifFiles?: readonly string[];
   readonly forgeEndpoint?: string;
   readonly forgeTop?: number;
+  readonly recordForgeRun?: boolean;
+  readonly forgeSignal?: AbortSignal;
   /** Scores a batch run wrote, attached without a model or a network call. */
   readonly forgeScores?: ForgeScoreFile;
   /** Fuzz this many top leads (0 = off). */
@@ -266,11 +279,25 @@ export async function runAudit(
   let leads: readonly (Lead | ScoredLead)[] = rankLeads(index, findings);
   let forge: ForgeScoreResult | null = null;
   let forgeSource: 'endpoint' | 'file' | null = null;
+  let forgeRun: AuditForgeRun = {
+    status: 'skipped',
+    source: null,
+    endpoint: null,
+    scored: 0,
+    reason: 'VULNFORGE_SOURCE_ENDPOINT not set',
+  };
   if (options.forgeScores !== undefined) {
     say('attaching imported Forge scores');
     const applied = applyForgeScores(leads, options.forgeScores);
     leads = applied.leads;
     forgeSource = 'file';
+    forgeRun = {
+      status: 'completed',
+      source: 'file',
+      endpoint: null,
+      scored: applied.matched,
+      reason: applied.matched === 0 ? 'no leads matched a score in the file' : null,
+    };
     notes.push(
       `Forge scores came from a file: ${applied.matched} of ${leads.length} leads scored${
         applied.unused.length === 0
@@ -281,13 +308,34 @@ export async function runAudit(
   } else if (options.forgeEndpoint !== undefined && options.forgeEndpoint !== '') {
     say('asking local Forge to score leads');
     try {
+      const endpoint = assertLoopbackEndpoint(options.forgeEndpoint);
       forge = await scoreLeadsWithForge(index, leads, {
         endpoint: options.forgeEndpoint,
         top: options.forgeTop ?? 20,
+        ...(options.forgeSignal === undefined ? {} : { signal: options.forgeSignal }),
       });
       leads = forge.leads;
       forgeSource = 'endpoint';
+      const scored = forge.leads.filter((lead) => lead.forge !== null).length;
+      forgeRun = {
+        status: forge.status === 'unavailable' ? 'failed' : scored === 0 ? 'skipped' : forge.status,
+        source: 'endpoint',
+        endpoint: endpoint.href,
+        scored,
+        reason:
+          forge.failureReason ??
+          forge.skipped[0]?.reason ??
+          (scored === 0 ? 'no eligible leads to score' : null),
+      };
     } catch {
+      forgeRun = {
+        status: 'failed',
+        source: 'endpoint',
+        endpoint: null,
+        scored: 0,
+        reason:
+          'VULNFORGE_SOURCE_ENDPOINT must be a loopback HTTP URL without credentials, query or fragment',
+      };
       notes.push('Forge endpoint must be http://127.0.0.1:<port>/; Forge scoring skipped.');
     }
   }
@@ -457,6 +505,7 @@ export async function runAudit(
           : forge === null
             ? null
             : { status: forge.status, modelId: forge.modelId, source: 'endpoint' },
+      ...(options.recordForgeRun === true ? { forgeRun } : {}),
       osv,
       findings: labelled,
       topLead: topLeadOf(labelled),

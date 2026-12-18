@@ -1,8 +1,16 @@
 import { describe, expect, it } from 'vitest';
 
 import type { AnalysisPayload } from './api.js';
+import { parseAuditReport } from './audit.js';
 import type { Report } from './core.js';
-import { coverageRows, dependencyRows, notAnalyzed, osvCheck, truncationNote } from './results.js';
+import {
+  coverageRows,
+  dependencyRows,
+  forgeModelLine,
+  notAnalyzed,
+  osvCheck,
+  truncationNote,
+} from './results.js';
 
 const report = {
   vulnerabilities: [
@@ -206,11 +214,11 @@ describe('coverageRows', () => {
     expect(rows[1]?.detail).toContain('not a CVSS');
   });
 
-  it('names the real reason Forge is missing and both commands that fix it', () => {
+  it('does not infer why a legacy report omitted Forge', () => {
     const rows = coverageRows({ report: null, source: auditReport as never, analysis: null });
     const forge = rows.find((row) => row.leg === 'forge scoring');
     expect(forge?.ran).toBe(false);
-    expect(forge?.detail).toContain('does not score functions itself');
+    expect(forge?.detail).toContain('no Forge run details');
     expect(forge?.next).toContain('--forge-scores');
   });
 });
@@ -243,5 +251,35 @@ describe('osvCheck', () => {
 
   it('returns nothing when there is no audit at all', () => {
     expect(osvCheck(null, null)).toBeNull();
+  });
+});
+
+describe('forgeModelLine', () => {
+  const endpoint = 'http://127.0.0.1:8765/predict';
+  it.each([
+    [
+      { status: 'completed', source: 'endpoint', endpoint, scored: 2 },
+      `Forge model: scored 2 leads via ${endpoint}`,
+    ],
+    [
+      { status: 'skipped', scored: 0, reason: 'VULNFORGE_SOURCE_ENDPOINT not set' },
+      'Forge model: not used (VULNFORGE_SOURCE_ENDPOINT not set)',
+    ],
+    [
+      { status: 'failed', source: 'endpoint', endpoint, scored: 0, reason: 'endpoint unreachable' },
+      `Forge model: failed at ${endpoint} (endpoint unreachable)`,
+    ],
+    [
+      { status: 'partial', source: 'endpoint', endpoint, scored: 1, reason: 'endpoint timed out' },
+      `Forge model: partial, scored 1 lead via ${endpoint} (endpoint timed out)`,
+    ],
+    [
+      { status: 'completed', source: 'file', scored: 1 },
+      'Forge model: imported scores for 1 lead from file',
+    ],
+  ])('shows the outcome saved in audit JSON', (forgeRun, line) => {
+    const parsed = parseAuditReport({ schema: 'vulnforge.audit/2', findings: [], forgeRun });
+    expect(parsed.ok).toBe(true);
+    if (parsed.ok) expect(forgeModelLine(parsed.report)).toBe(line);
   });
 });
