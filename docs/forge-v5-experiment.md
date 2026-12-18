@@ -3,6 +3,12 @@
 Status: Phase 0 done (dataset built, baselines tooling ready). v2 stays the
 final model unless a v5 arm beats it by the margin below. Free Colab only.
 
+> Dec 18 2026: this page is the experiment's own log, written before the arms
+> were chosen. What the scanner ships is arm C, and the paper's headline is arm
+> A at 0.7995. Read "final model" and "reported model" below as the state on the
+> day they were written; [forge-source-detector.md](forge-source-detector.md)
+> has the shipped detector.
+
 ## Why
 
 v3/v4 trained on "is this function vulnerable, yes/no" and landed at chance
