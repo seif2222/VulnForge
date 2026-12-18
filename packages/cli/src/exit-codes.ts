@@ -8,7 +8,11 @@ export const EXIT_CODES = {
   success: 0,
   /** Findings gate failed: --fail-on severity threshold met, or --fail-on-unresolved. */
   gate: 1,
-  /** Bad command line, missing value, unparseable project, unknown flag. */
+  /**
+   * Bad command line, missing value, unparseable project, unknown flag - or a project
+   * this command has no scanner for, such as `analyze` on a C/C++ tree with no
+   * dependency manifest. Nothing is scanned in that case, so it is never exit 0.
+   */
   usage: 2,
   /** Internal error: unexpected exception or a renderer crash. */
   internal: 3,
@@ -27,7 +31,7 @@ export type ExitCodeName = keyof typeof EXIT_CODES;
 export const EXIT_CODE_LINES: readonly string[] = [
   `  ${EXIT_CODES.success}  success - scan completed, no gate failed`,
   `  ${EXIT_CODES.gate}  findings gate - --fail-on threshold met or --fail-on-unresolved hit`,
-  `  ${EXIT_CODES.usage}  usage - bad flags, unknown command, unparseable project`,
+  `  ${EXIT_CODES.usage}  usage - bad flags, unknown command, or a project this command cannot read`,
   `  ${EXIT_CODES.internal}  internal - unexpected error or renderer crash`,
   `  ${EXIT_CODES.unavailable}  unavailable - every osv.dev query failed`,
   `  ${EXIT_CODES.incomplete}  incomplete - gaps in coverage (--allow-incomplete to pass)`,
