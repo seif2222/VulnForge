@@ -992,16 +992,6 @@ input.fx-hit,
   overflow-wrap: anywhere;
 }
 
-.top-lead-note {
-  margin: 0;
-  padding: 10px var(--vf-space-lg);
-  background: var(--vf-severity-medium-tint);
-  border-top: 2.5px dashed var(--pc-ink);
-  font-size: 13px;
-  font-weight: 700;
-  color: var(--pc-ink);
-}
-
 @media (max-width: 640px) {
   .top-lead-fields {
     grid-template-columns: minmax(0, 1fr);

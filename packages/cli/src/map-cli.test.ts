@@ -263,12 +263,12 @@ describe('audit command', () => {
       expect(readFileSync(join(cwd, 'rep.md'), 'utf8')).toContain('# VulnForge audit');
       const json = JSON.parse(readFileSync(join(cwd, 'rep.json'), 'utf8')) as {
         findings: { osv: { status: string } }[];
-        topLead: { rank: number; function: string; note: string } | null;
+        topLead: { rank: number; function: string } | null;
       };
       expect(json.findings).toHaveLength(1);
       expect(json.findings[0]?.osv.status).toBe('unchecked');
       expect(json.topLead).toMatchObject({ rank: 1, function: 'go' });
-      expect(json.topLead?.note).toContain('Unverified: a ranked lead');
+      expect(json.topLead).not.toHaveProperty('note');
     } finally {
       rmSync(cwd, { recursive: true, force: true });
     }

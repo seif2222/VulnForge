@@ -106,21 +106,9 @@ export interface AuditFinding {
 /**
  * The single highest-ranked lead, carried on its own so the CLI, the markdown
  * report and the dashboard all read the same object instead of re-deriving it.
- * It is the finding itself plus the one line that says how far it has been
- * verified - the point of the block is that nobody reads a ranked lead as a bug.
+ * It is the finding itself; surfaces present its rank and score without adding a note.
  */
-export interface AuditTopLead extends AuditFinding {
-  /** One line every surface prints verbatim under the lead. */
-  readonly note: string;
-}
-
-/** The unverified-lead line: rank and model score are not proof of anything. */
-export const TOP_LEAD_NOTE =
-  'Unverified: a ranked lead that still needs a sanitizer run on a real input, not a proven bug.';
-
-/** The same line for a lead a sanitizer actually crashed on. */
-export const TOP_LEAD_CONFIRMED_NOTE =
-  'Sanitizer-confirmed in a generated harness: check by hand that real callers can pass such a value.';
+export type AuditTopLead = AuditFinding;
 
 /**
  * The lead to put in front of the reader: rank 1 of whatever the audit ranked.
@@ -132,10 +120,7 @@ export function topLeadOf(findings: readonly AuditFinding[]): AuditTopLead | nul
     if (best === undefined || finding.rank < best.rank) best = finding;
   }
   if (best === undefined) return null;
-  return {
-    ...best,
-    note: best.status === 'confirmed' ? TOP_LEAD_CONFIRMED_NOTE : TOP_LEAD_NOTE,
-  };
+  return { ...best };
 }
 
 export interface AuditReport {
@@ -594,7 +579,6 @@ function topLeadBlock(lead: AuditTopLead, rankedLeads: number): readonly string[
       ? '- Forge: not scored (no model score for this function)'
       : `- Forge: model score ${lead.forge.score.toFixed(2)} (logit margin, uncalibrated)`,
     `- osv.dev: ${osvLineOf(lead)}`,
-    `- ${lead.note}`,
   ];
 }
 

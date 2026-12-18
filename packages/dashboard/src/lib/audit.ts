@@ -40,13 +40,9 @@ export interface AuditFinding {
 }
 
 /**
- * The lead the audit put in front: the finding the ranker placed first, plus the
- * one line that says how far it has been verified. Written by the audit itself,
- * so the card and the CLI print the same words.
+ * The lead the audit put in front: the finding the ranker placed first.
  */
-export interface AuditTopLead extends AuditFinding {
-  readonly note: string;
-}
+export type AuditTopLead = AuditFinding;
 
 export interface AuditSummary {
   readonly files: number;
@@ -174,7 +170,7 @@ function parseFinding(value: Record<string, unknown>): AuditFinding {
 
 function parseTopLead(value: unknown): AuditTopLead | null {
   if (!isRecord(value)) return null;
-  return { ...parseFinding(value), note: str(value['note']) };
+  return parseFinding(value);
 }
 
 /** Parses a candidate audit report; a wrong schema is reported, never rendered. */

@@ -5,14 +5,7 @@ import { spawnSync } from 'node:child_process';
 
 import { afterAll, describe, expect, it } from 'vitest';
 
-import {
-  parseForgeScoreFile,
-  renderAuditMarkdown,
-  runAudit,
-  TOP_LEAD_CONFIRMED_NOTE,
-  TOP_LEAD_NOTE,
-  topLeadOf,
-} from './index.js';
+import { parseForgeScoreFile, renderAuditMarkdown, runAudit, topLeadOf } from './index.js';
 
 const dir = mkdtempSync(join(tmpdir(), 'vf-audit-'));
 afterAll(() => rmSync(dir, { recursive: true, force: true }));
@@ -87,7 +80,7 @@ void supported(const char *s) { char b[8]; strcpy(b, s); }
 });
 
 describe('top lead', () => {
-  it('carries the rank-1 finding and the unverified line, and changes no score', async () => {
+  it('carries the rank-1 finding and changes no score', async () => {
     const { report } = await runAudit(root, { workDir: join(dir, 'w-top') });
     const first = report.findings[0];
     expect(first).toBeDefined();
@@ -99,9 +92,7 @@ describe('top lead', () => {
       score: first?.score,
       status: first?.status,
     });
-    expect(report.topLead?.note).toBe(TOP_LEAD_NOTE);
-    // The label Saif shows a supervisor: a lead, never a proven bug.
-    expect(report.topLead?.note).not.toMatch(/vulnerab|CVE|confirmed/i);
+    expect(report.topLead).not.toHaveProperty('note');
     // Picking the lead does not touch the ranking itself.
     expect(report.findings.map((f) => f.rank)).toEqual(
       report.findings.map((_, i) => i + 1).slice(0, report.findings.length),
@@ -119,14 +110,14 @@ describe('top lead', () => {
     expect(block).toContain(report.topLead?.function ?? 'no-function');
     expect(block).toContain(`${report.topLead?.file ?? ''}:${String(report.topLead?.line)}`);
     expect(block).toContain(`- Lead score: ${(report.topLead?.score ?? 0).toFixed(2)}`);
-    expect(block).toContain(`- ${TOP_LEAD_NOTE}`);
+    expect(block).not.toContain('Unverified:');
   });
 
   it('is null when nothing was ranked', () => {
     expect(topLeadOf([])).toBeNull();
   });
 
-  it('uses the sanitizer wording when the top lead was actually confirmed', () => {
+  it('does not add a note field for a sanitizer-confirmed top lead', () => {
     const base = {
       rank: 1,
       status: 'confirmed' as const,
@@ -142,7 +133,7 @@ describe('top lead', () => {
       caveat: null,
       osv: { status: 'unchecked' as const, matches: [] },
     };
-    expect(topLeadOf([base])?.note).toBe(TOP_LEAD_CONFIRMED_NOTE);
+    expect(topLeadOf([base])).not.toHaveProperty('note');
   });
 });
 
