@@ -3,7 +3,7 @@
  * block the dashboard shows as a card. It frames the lead the ranker already put
  * first - ranking and scores are untouched.
  */
-import type { AuditTopLead } from '@vulnforge/scanner';
+import { LEAD_SEVERITY_NOTE, severityTitle, type AuditTopLead } from '@vulnforge/scanner';
 
 /** Inner width of the frame, so the block stays readable in an 80-column terminal. */
 const INNER = 74;
@@ -77,6 +77,7 @@ export function renderTopLead(lead: AuditTopLead, rankedLeads: number): string {
     ...field('function', lead.function),
     ...field('where', `${lead.file}:${String(lead.line)}`),
     ...field('cwe', lead.cwes.length > 0 ? lead.cwes.join(', ') : 'unknown'),
+    ...field('severity', `${severityTitle(lead.severity)}   ${LEAD_SEVERITY_NOTE}`),
     ...field('lead', `${lead.score.toFixed(2)}   heuristic rank, not a probability`),
     ...field(
       'forge',

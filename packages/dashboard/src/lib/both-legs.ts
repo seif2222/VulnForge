@@ -49,7 +49,7 @@ export function bothLegRows(
       leg: 'FORGE',
       id: finding.function,
       where: `${finding.file}:${finding.line}`,
-      severity: null,
+      severity: finding.severity,
       scoreLabel: `Forge ${String(finding.score)}`,
       scoreValue: finding.score,
       explanation: finding.rootCause,
