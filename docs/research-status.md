@@ -55,7 +55,10 @@ quoted earlier remains unconfirmed.
 Stopped follow-up run (v3): a two-epoch, rank-32 run (planned 1,250 steps on
 the same data) was abandoned at about step 455 on December 1, 2026 after
 Colab free-GPU quota loss. No evaluation was run and no results are reported
-from it; the v2 run above is the reported model.
+from it. The v2 run above is the recorded random-split evaluation; it is not
+the shipped detector. The scanner ships arm C, scored from its merged model
+folder with the scanner's evidence in the prompt (see
+[forge-source-detector.md](forge-source-detector.md), "The shipped arm").
 
 ## What is not included here
 
