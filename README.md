@@ -257,7 +257,8 @@ analysis, not an independently validated operating point.
 
 An earlier run on a 6,000-function subset scored 0.644 generation accuracy and
 0.620 F1 on the same held-out set. A later two-epoch run was abandoned before
-evaluation, so the v2 run above is the reported model.
+evaluation. The v2 run above is the recorded random-split evaluation, not the
+shipped detector: the scanner ships arm C, below.
 
 ### Re-measured on a project-disjoint split (Dec 2026)
 
@@ -266,29 +267,47 @@ on both sides and the numbers are optimistic. The models were re-measured on a
 split where a project is entirely in train, val or test (7,576 / 1,082 / 2,164
 rows, 108 projects in test), on the CWE classes the scanner actually flags:
 
-| Model                                       | Test AUC (95% CI)          | Best F1 | Precision@50 |
-| ------------------------------------------- | -------------------------- | ------- | ------------ |
-| v2 (random-split recipe above)              | 0.669                      | 0.686   | 0.60         |
-| Arm A: raw code, CWE-scoped data            | **0.8018** (0.7815-0.8201) | 0.7501  | 0.76         |
-| Arm C: raw code plus the scanner's evidence | 0.7621 (0.7414-0.7810)     | 0.7422  | **0.80**     |
+| Model                                                     | Test AUC (95% CI)          | Best F1 | Precision@50 |
+| --------------------------------------------------------- | -------------------------- | ------- | ------------ |
+| v2 (random-split recipe above)                            | 0.669                      | 0.686   | 0.60         |
+| Arm A: raw code, CWE-scoped data (**paper headline**)     | **0.7995** (0.7794-0.8177) | 0.743   | 0.72         |
+| Arm A, clean re-run (saved adapter and results file)      | 0.8018 (0.7815-0.8201)     | 0.7501  | 0.76         |
+| Arm C: raw code plus the scanner's evidence (**shipped**) | 0.7621 (0.7414-0.7810)     | 0.7422  | **0.80**     |
 
-Two different winners, on purpose: the reported headline is arm A, the highest
-AUC, while the detector the scanner ships is arm C, the strongest arm at the top
-of the ranked list (precision@50 0.80), which is what a reviewer actually reads.
+Two different winners, on purpose. **Arm A is the paper's research result** (the
+highest AUC, 0.7995 on the run whose adapter was not saved; the clean re-run whose
+adapter and results file were kept measures 0.8018). It is not the model the
+scanner ships. **The detector the scanner ships is arm C**, the strongest arm at
+the top of the ranked list (precision@50 0.80), which is what a reviewer actually
+reads. No arm is downgraded or removed here: every row stays, each with its split
+and its own result file.
+
 Arm C scores at a threshold of -0.4062, not 0: the score is a yes/no logit
-margin. Producing its scores takes two steps, the scanner's evidence first:
+margin. It runs from the merged model folder the arm C merge run wrote
+(`E:\forge\models\forge-armC-merged` on the audit laptop, or wherever
+`VULNFORGE_FORGE_MODEL` points), with no adapter, no server and no network.
+Producing its scores takes two steps, the scanner's evidence first:
 
 ```sh
 node scripts/forge_project_evidence.mjs project-map.json <project> evidence.jsonl
-python scripts/forge_score_functions.py --project <project> --map project-map.json \
-    --evidence evidence.jsonl --adapter <arm-c adapter> --out forge-scores.json
+python scripts/forge_score_offline.py --project <project> --map project-map.json \
+    --evidence evidence.jsonl --model E:\forge\models\forge-armC-merged \
+    --mode both --threshold -0.4062 --out forge-scores.json
+node packages/cli/dist/bin.js audit <project> --forge-scores forge-scores.json --out forge-audit
 ```
+
+`--model` already defaults to that merged folder, so the shipped detector needs no
+model argument. `--adapter <folder>` still scores an adapter (arm A or v2) through
+the same script. The live `VULNFORGE_SOURCE_ENDPOINT` path is a different mode: it
+sends the function body only, so it cannot carry arm C's evidence prompt; use it
+for a live endpoint, and the scores file for arm C's measured numbers.
 
 See [docs/forge-v5-experiment.md](docs/forge-v5-experiment.md) for the split and
 the bar, and [docs/forge-source-detector.md](docs/forge-source-detector.md) for
 the detector itself. The source detector has been run end to end on two real C
-projects (libexif and md4c) with the previous v2 adapter; arm C's own
-end-to-end run is the next step, and the docs say so rather than implying it.
+projects (libexif and md4c), both first with the v2 adapter. The arm C
+merged-folder run on the audit laptop scored 236 libexif functions, ranked the
+project's known-vulnerable function first, and measured ROC-AUC 0.775.
 
 **Limits:** one dataset, a small balanced subset, possible dataset label noise,
 no head-to-head CodeQL/Semgrep benchmark, and a source detector measured on a

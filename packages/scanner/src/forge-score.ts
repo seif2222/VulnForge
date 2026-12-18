@@ -24,7 +24,7 @@ export interface ForgeScoreOptions {
   /** Score only the first N leads by heuristic score. Default 20. */
   readonly top?: number;
   readonly threshold?: number;
-  /** Send caller/callee context with the function. Forge v2 was trained on single functions, so off by default. */
+  /** Send caller/callee context with the function. The shipped arm C is scored from a scores file built with its own evidence prompt, so this live option stays off by default. */
   readonly withContext?: boolean;
   readonly fetch?: typeof fetch;
   readonly signal?: AbortSignal;

@@ -7,6 +7,12 @@ OSV report schema, CVE counts and `--fail-on` are unchanged. Output goes to a
 separate JSON report. The HTTP pipeline is testable with mocks. Tests using a
 mock do not measure Forge accuracy.
 
+Shipped model: the shipped detector is **arm C**, run from a merged model folder
+(no adapter, no server). Its numbers and the exact commands are in [The shipped
+arm: C](#the-shipped-arm-c-code-plus-scanner-evidence) at the end of this file.
+The v2 adapter this page was written around is kept for the arm A and v2
+reproductions, and the live endpoint below still serves adapters.
+
 Adapter status (Nov 25, 2026): the real adapter has been received and
 structurally verified (see below). The service prompt is byte-identical to the
 recorded eval prompt and the fingerprint validator accepts the folder. Actual
@@ -35,8 +41,17 @@ hardware-tested lockfile. Freeze exact versions after rehearsal.
 cd E:\VulnForge
 py -3.11 -m venv .venv-forge
 .\.venv-forge\Scripts\python -m pip install -r scripts\requirements-forge-source.txt
-.\.venv-forge\Scripts\python scripts\forge_source_server.py --adapter E:\Forge\adapter --device cpu
+# The shipped detector: arm C from the merged folder. `--model` defaults to this
+# folder, so it can be left out; VULNFORGE_FORGE_MODEL points somewhere else.
+.\.venv-forge\Scripts\python scripts\forge_source_server.py `
+    --model E:\forge\models\forge-armC-merged --device cuda
 ```
+
+That serves the merged folder over the live contract, which carries the function
+body only: it is arm C's weights with the code-only prompt, and its model id says
+`-code-only` for that reason. Arm C's published numbers come from the evidence
+prompt and the offline scorer, described under [The shipped arm](#the-shipped-arm-c-code-plus-scanner-evidence).
+To serve an adapter instead (arm A or v2), pass `--adapter <folder>`.
 
 In a second terminal:
 
@@ -55,7 +70,7 @@ CPU mode is explicit float32, uses more RAM, is slower, and can differ numerical
 from the evaluated 4-bit model. No automatic fallback or different base occurs.
 The default token cap is 1024; oversized functions are rejected, not truncated.
 
-## Current adapter (v2, received Nov 30, 2026)
+## Previous adapter (v2, received Nov 30, 2026; no longer the shipped model)
 
 Source: shared Google Drive folder `runs/qwen15b-diversevul-v7`
 (`adapter-export.zip`, 29.8 MB: `adapter_model.safetensors` of about 37 MB
@@ -96,19 +111,22 @@ A two-epoch, rank-32 run (planned 1,250 steps on the same data) was abandoned
 at about step 455 on December 1, 2026 after Colab free-GPU quota loss. No
 evaluation was run and no results are reported from it.
 
-## Required adapter files
+## Required model files
 
-Minimum: `adapter_config.json` and `adapter_model.safetensors` (both received
-and verified, see above). If sharded, include all `adapter_model*.safetensors`
-plus the index. The recovered eval used the base tokenizer; the service does
-too. No base weights, dataset or Google credentials are needed. If only `.bin`
-exists, re-export safetensors in the user's notebook; this service refuses
-pickle adapter weights.
+For the shipped merged folder: `config.json`, `model*.safetensors` and the
+tokenizer files, with **no** `adapter_config.json` (its presence makes the
+scorer load the folder as an adapter). For an adapter: minimum
+`adapter_config.json` and `adapter_model.safetensors` (both received and
+verified, see above). If sharded, include all `adapter_model*.safetensors`
+plus the index. The recovered eval used the base tokenizer; the adapter path
+does too. No base weights, dataset or Google credentials are needed for a
+merged folder. If only `.bin` exists, re-export safetensors in the user's
+notebook; this service refuses pickle adapter weights.
 
-The service loads Qwen/Qwen2.5-Coder-1.5B-Instruct plus the supplied PEFT adapter.
-It fails on missing/incompatible weights. It never substitutes the existing
-Ollama qwen2.5:1.5b and calls that the trained Forge. GGUF/Ollama conversion needs
-a separate equivalence check and is not implemented here.
+The adapter path loads Qwen/Qwen2.5-Coder-1.5B-Instruct plus the supplied PEFT
+adapter. It fails on missing/incompatible weights. It never substitutes the
+existing Ollama qwen2.5:1.5b and calls that the trained Forge. GGUF/Ollama
+conversion needs a separate equivalence check and is not implemented here.
 
 ## Inference contract and interpretation
 
@@ -123,13 +141,14 @@ and forced `vulnerable:` prefix. Score is logit(` yes`) minus logit(` no`), usin
 last-position logits only. It refuses non-single-token yes/no labels. It does not
 generate a free-form explanation or execute model output.
 
-Default threshold: **0**, inclusive. `--threshold <finite margin>` overrides it.
-This means yes is at least as likely as no in the label comparison, NOT calibrated
-confidence. The recorded eval (above) shows F1 0.655 at this default
-(probability 0.5) and a high-recall tradeoff at probability 0.40; neither
-establishes a reliable production
-cutoff. Select thresholds on a separate validation set, not the held-out test
-set. Preserve false alarms and misses.
+Threshold: the live `source` endpoint defaults to **0**, inclusive
+(`--threshold <finite margin>` overrides it), because it scores raw code. The
+shipped arm C does not use 0: its cut is **-0.4062**, carried in the scores file
+and applied by `applyForgeScores`. A score is the logit margin between the `yes`
+and `no` labels, NOT calibrated confidence. The recorded v2 eval shows F1 0.655 at
+threshold 0 (probability 0.5) and a high-recall tradeoff at probability 0.40;
+neither establishes a reliable production cutoff. Select thresholds on a separate
+validation set, not the held-out test set. Preserve false alarms and misses.
 
 Every prediction is labelled `unconfirmed-model-prediction`, severity `unknown`,
 with raw score and candidate flag. No CVE, CWE, exploitability or remediation is
@@ -183,17 +202,25 @@ Dec 13 2026 for the top of the ranked list rather than for the headline AUC.
 Measured on the project-disjoint split (`docs/forge-v5-experiment.md`), same
 split and threshold basis as every other arm:
 
-| arm                | test AUC (95% CI)          | best F1    | precision@50 |
-| ------------------ | -------------------------- | ---------- | ------------ |
-| v2 (previous)      | 0.669                      | 0.686      | 0.60         |
-| A (paper headline) | 0.8018 (0.7815-0.8201)     | 0.7501     | 0.76         |
-| **C (shipped)**    | **0.7621 (0.7414-0.7810)** | **0.7422** | **0.80**     |
+| arm                                     | test AUC (95% CI)          | best F1    | precision@50 |
+| --------------------------------------- | -------------------------- | ---------- | ------------ |
+| v2 (previous)                           | 0.669                      | 0.686      | 0.60         |
+| A (paper headline, adapter not saved)   | 0.7995 (0.7794-0.8177)     | 0.743      | 0.72         |
+| A (clean re-run, adapter and file kept) | 0.8018 (0.7815-0.8201)     | 0.7501     | 0.76         |
+| **C (shipped)**                         | **0.7621 (0.7414-0.7810)** | **0.7422** | **0.80**     |
 
-Arm A's row is the clean re-run whose adapter and results file were kept
-(`MyDrive/forge-v5/armA-clean`, fingerprint 6295346f...). The earlier 0.7995 run
-used the same recipe but its adapter was not saved; its own numbers were AUC
-0.7995, best F1 0.743, precision@50 0.72. Mixing the two is what put 0.7995 next
-to 0.76.
+Arm A is the paper's research result and its headline number is 0.7995. That run
+used the same recipe as the clean re-run whose adapter and results file were kept
+(`MyDrive/forge-v5/armA-clean`, fingerprint 6295346f...), but its own adapter was
+not saved; the clean re-run measures 0.8018. Both rows stay: mixing the two is
+what put 0.7995 next to 0.76 in earlier drafts, and neither number is the shipped
+model's.
+
+Arm C runs from the merged model folder the arm C merge run wrote, with no
+adapter and no server. On the audit laptop that folder is
+`E:\forge\models\forge-armC-merged`; `VULNFORGE_FORGE_MODEL` points somewhere
+else. The merged-folder laptop run on libexif scored 236 functions, ranked the
+project's known-vulnerable function first, and measured ROC-AUC 0.775.
 
 Arm C's best-F1 threshold is -0.4062, not 0: the score is a yes/no logit margin,
 and a function counts as a candidate at or above that cut. The scores file now
@@ -204,8 +231,13 @@ Arm C's prompt is the function body plus the scanner's own facts about it, so
 scoring a real project takes two steps instead of one:
 
     node scripts/forge_project_evidence.mjs project-map.json <project> evidence.jsonl
-    python scripts/forge_score_functions.py --project <project> --map project-map.json \
-        --evidence evidence.jsonl --adapter <arm-c adapter> --out forge-scores.json
+    python scripts/forge_score_offline.py --project <project> --map project-map.json \
+        --evidence evidence.jsonl --model E:\forge\models\forge-armC-merged \
+        --mode both --threshold -0.4062 --out forge-scores.json
+    node packages\cli\dist\bin.js audit <project> --forge-scores forge-scores.json
 
 `--mode code` reproduces the older raw-code arms (A and v2) through the same
 script; `--mode both` is the default because it is the shipped detector.
+`forge_score_functions.py` is the adapter scorer: same prompts, same score, but it
+loads the base model from Hugging Face and the adapter on top, for a Colab run or
+an A/B against the merged folder.
