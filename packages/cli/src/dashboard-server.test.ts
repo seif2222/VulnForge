@@ -15,6 +15,7 @@ import {
   type RunningServer,
   type SuggestFn,
 } from './dashboard-server.js';
+import { createScanStore } from './scan-store.js';
 
 /**
  * Every security rule from the spec's section 4 has a test here, plus the cancel path
@@ -746,5 +747,118 @@ describe('dashboard server: the scan store is opt-in', () => {
   it('answers 404 for a scan id when nothing is stored', async () => {
     const res = await fetch(`${base}/api/scans/scan-20261205T000000-abcdef`);
     expect(res.status).toBe(404);
+  });
+});
+
+describe('dashboard server: a bare start opens on the newest stored scan', () => {
+  const cleanReport = JSON.parse(
+    readFileSync(
+      fileURLToPath(new URL('../../../fixtures/reports/clean.json', import.meta.url)),
+      'utf8',
+    ),
+  ) as { stats: { totalVulnerabilities: number } };
+
+  async function bootWithStore(storeDir: string): Promise<RunningServer> {
+    return startDashboardServer({
+      port: 0,
+      assetsRoot,
+      scanStoreDir: storeDir,
+      toolVersion: '0.1.0-test',
+      aiAvailable: false,
+    });
+  }
+
+  it('serves the newest stored report at /report.json when no path is given', async () => {
+    const storeDir = join(mkdtempSync(join(tmpdir(), 'vf-bare-dash-')), 'scans');
+    const store = createScanStore(storeDir);
+    const older = store.begin({ target: '/tmp/older', startedAt: '2026-12-01T10:00:00.000Z' });
+    store.finish(older.id, { status: 'complete', report: cleanReport as never });
+    const newer = store.begin({ target: '/tmp/newer', startedAt: '2026-12-02T10:00:00.000Z' });
+    store.finish(newer.id, { status: 'complete', report: fixtureReport as never });
+
+    const bare = await bootWithStore(storeDir);
+    try {
+      const res = await fetch(`http://127.0.0.1:${bare.port}/report.json`);
+      expect(res.status).toBe(200);
+      const body = (await res.json()) as { schemaVersion: number; stats: unknown };
+      // The newer scan's report, not the older one and not a 404.
+      expect(body.schemaVersion).toBe(6);
+      expect(body.stats).toEqual((fixtureReport as { stats: unknown }).stats);
+      expect(bare.reportSource).toBe('scan');
+      expect(bare.reportScan).toEqual({ id: newer.id, target: '/tmp/newer' });
+
+      const status = (await (await fetch(`http://127.0.0.1:${bare.port}/api/status`)).json()) as {
+        capabilities: { report: boolean };
+        report: { source: string; scanId: string; target: string };
+      };
+      expect(status.capabilities.report).toBe(true);
+      expect(status.report).toEqual({ source: 'scan', scanId: newer.id, target: '/tmp/newer' });
+    } finally {
+      await bare.close();
+    }
+  });
+
+  it('skips a stored record that produced no report instead of showing an empty page', async () => {
+    const storeDir = join(mkdtempSync(join(tmpdir(), 'vf-bare-dash-')), 'scans');
+    const store = createScanStore(storeDir);
+    const withReport = store.begin({
+      target: '/tmp/with-report',
+      startedAt: '2026-12-01T10:00:00.000Z',
+    });
+    store.finish(withReport.id, { status: 'complete', report: fixtureReport as never });
+    const cancelled = store.begin({
+      target: '/tmp/cancelled',
+      startedAt: '2026-12-03T10:00:00.000Z',
+    });
+    store.finish(cancelled.id, { status: 'cancelled', report: null });
+
+    const bare = await bootWithStore(storeDir);
+    try {
+      const res = await fetch(`http://127.0.0.1:${bare.port}/report.json`);
+      expect(res.status).toBe(200);
+      expect(bare.reportScan).toEqual({ id: withReport.id, target: '/tmp/with-report' });
+    } finally {
+      await bare.close();
+    }
+  });
+
+  it('says there is no report instead of answering 404 when nothing is stored', async () => {
+    const storeDir = join(mkdtempSync(join(tmpdir(), 'vf-bare-dash-')), 'scans');
+    const bare = await bootWithStore(storeDir);
+    try {
+      const res = await fetch(`http://127.0.0.1:${bare.port}/report.json`);
+      expect(res.status).toBe(200);
+      const body = (await res.json()) as { status: string; message: string };
+      expect(body.status).toBe('no-report');
+      expect(body.message).toContain('no report to show yet');
+      expect(body.message).toContain('vulnforge dashboard <report.json>');
+      expect(bare.reportSource).toBeNull();
+      expect(bare.reportScan).toBeNull();
+    } finally {
+      await bare.close();
+    }
+  });
+
+  it('keeps the path behaviour unchanged when a report path is passed', async () => {
+    const storeDir = join(mkdtempSync(join(tmpdir(), 'vf-bare-dash-')), 'scans');
+    const store = createScanStore(storeDir);
+    const stored = store.begin({ target: '/tmp/stored', startedAt: '2026-12-02T10:00:00.000Z' });
+    store.finish(stored.id, { status: 'complete', report: fixtureReport as never });
+    const explicit = await startDashboardServer({
+      port: 0,
+      reportPath,
+      assetsRoot,
+      scanStoreDir: storeDir,
+      toolVersion: '0.1.0-test',
+      aiAvailable: false,
+    });
+    try {
+      const res = await fetch(`http://127.0.0.1:${explicit.port}/report.json`);
+      expect(res.status).toBe(200);
+      expect(explicit.reportSource).toBe('path');
+      expect(explicit.reportScan).toBeNull();
+    } finally {
+      await explicit.close();
+    }
   });
 });
