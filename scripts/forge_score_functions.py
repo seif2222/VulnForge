@@ -19,6 +19,10 @@ The map file comes from `vulnforge map <project> --out project-map.json` on the
 audit machine. Functions are taken from the map's own line ranges, so the ids
 match what the audit reports. The prompt, the yes/no token check and the score
 are the same code the local service uses.
+
+The shipped detector is arm C, run from its merged model folder with no adapter:
+use `scripts/forge_score_offline.py` for that, not this script. This one stays for
+an adapter run on Colab and for A/B runs against the merged folder.
 """
 import argparse
 import datetime
