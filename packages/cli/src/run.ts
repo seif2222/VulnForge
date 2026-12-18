@@ -60,6 +60,7 @@ import {
   type ProgressEnv,
 } from './progress.js';
 import { renderTable } from './table.js';
+import { renderTopLead } from './top-lead.js';
 import { banner, usage } from './usage.js';
 
 export interface CliIo {
@@ -474,6 +475,7 @@ export async function runCli(
         io.stdout(
           `Audit: ${s.functions} functions, ${s.leads} leads, ${s.fuzzed} fuzzed${s.notFuzzed > 0 ? `, ${s.notFuzzed} not harnessable` : ''}, ${s.confirmed} confirmed by a sanitizer\n`,
         );
+        if (report.topLead !== null) io.stdout(`\n${renderTopLead(report.topLead, s.leads)}\n`);
         for (const f of report.findings) {
           const osvMark =
             f.osv.status === 'known'

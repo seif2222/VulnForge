@@ -5,7 +5,14 @@ import { spawnSync } from 'node:child_process';
 
 import { afterAll, describe, expect, it } from 'vitest';
 
-import { parseForgeScoreFile, renderAuditMarkdown, runAudit } from './index.js';
+import {
+  parseForgeScoreFile,
+  renderAuditMarkdown,
+  runAudit,
+  TOP_LEAD_CONFIRMED_NOTE,
+  TOP_LEAD_NOTE,
+  topLeadOf,
+} from './index.js';
 
 const dir = mkdtempSync(join(tmpdir(), 'vf-audit-'));
 afterAll(() => rmSync(dir, { recursive: true, force: true }));
@@ -77,6 +84,66 @@ void supported(const char *s) { char b[8]; strcpy(b, s); }
     },
     120_000,
   );
+});
+
+describe('top lead', () => {
+  it('carries the rank-1 finding and the unverified line, and changes no score', async () => {
+    const { report } = await runAudit(root, { workDir: join(dir, 'w-top') });
+    const first = report.findings[0];
+    expect(first).toBeDefined();
+    expect(report.topLead).toMatchObject({
+      rank: 1,
+      function: first?.function,
+      file: first?.file,
+      line: first?.line,
+      score: first?.score,
+      status: first?.status,
+    });
+    expect(report.topLead?.note).toBe(TOP_LEAD_NOTE);
+    // The label Saif shows a supervisor: a lead, never a proven bug.
+    expect(report.topLead?.note).not.toMatch(/vulnerab|CVE|confirmed/i);
+    // Picking the lead does not touch the ranking itself.
+    expect(report.findings.map((f) => f.rank)).toEqual(
+      report.findings.map((_, i) => i + 1).slice(0, report.findings.length),
+    );
+  });
+
+  it('opens the markdown report with the same lead', async () => {
+    const { report } = await runAudit(root, { workDir: join(dir, 'w-top-md') });
+    const md = renderAuditMarkdown(report);
+    const top = md.indexOf('## Top lead (unverified)');
+    const next = md.indexOf('## Not checked against osv.dev');
+    expect(top).toBeGreaterThan(0);
+    expect(next).toBeGreaterThan(top);
+    const block = md.slice(top, next);
+    expect(block).toContain(report.topLead?.function ?? 'no-function');
+    expect(block).toContain(`${report.topLead?.file ?? ''}:${String(report.topLead?.line)}`);
+    expect(block).toContain(`- Lead score: ${(report.topLead?.score ?? 0).toFixed(2)}`);
+    expect(block).toContain(`- ${TOP_LEAD_NOTE}`);
+  });
+
+  it('is null when nothing was ranked', () => {
+    expect(topLeadOf([])).toBeNull();
+  });
+
+  it('uses the sanitizer wording when the top lead was actually confirmed', () => {
+    const base = {
+      rank: 1,
+      status: 'confirmed' as const,
+      file: 'a.c',
+      line: 1,
+      function: 'f',
+      score: 3,
+      cwes: ['CWE-120'],
+      rootCause: 'x',
+      evidence: [],
+      forge: null,
+      reproducer: null,
+      caveat: null,
+      osv: { status: 'unchecked' as const, matches: [] },
+    };
+    expect(topLeadOf([base])?.note).toBe(TOP_LEAD_CONFIRMED_NOTE);
+  });
 });
 
 describe('osv.dev check', () => {

@@ -6,6 +6,7 @@ import {
   splitFindings,
   type AuditFinding,
   type AuditReport,
+  type AuditTopLead,
 } from '../lib/audit.js';
 import type { AnalysisPayload } from '../lib/api.js';
 import { BothLegsTable } from '../components/BothLegsTable.js';
@@ -74,6 +75,65 @@ function SourceTable(props: {
         ))}
       </tbody>
     </table>
+  );
+}
+
+/**
+ * The one card at the top of the results view: the lead the audit ranked first,
+ * framed so the eye lands on it, with the audit's own line saying how far it has
+ * been verified. Same fields and same words as the CLI's TOP LEAD block.
+ */
+function TopLeadCard(props: {
+  readonly lead: AuditTopLead;
+  readonly rankedLeads: number;
+}): ReactElement {
+  const { lead } = props;
+  const verdict =
+    lead.status === 'confirmed'
+      ? 'sanitizer crashed in a generated harness'
+      : 'unverified, a ranked lead, not a proven bug';
+  const osv =
+    lead.osv.status === 'known'
+      ? `osv.dev holds ${lead.osv.matches.map((match) => match.id).join(', ') || 'an advisory'} for this function`
+      : lead.osv.status === 'not-in-osv'
+        ? 'no advisory names this function'
+        : 'not checked against osv.dev';
+  return (
+    <section className="panel top-lead">
+      <div className="top-lead-head">
+        <span className="top-lead-flag">TOP LEAD</span>
+        <span className="mono top-lead-rank">
+          rank {lead.rank} of {props.rankedLeads} · {verdict}
+        </span>
+        <LabelBadge finding={lead} />
+      </div>
+      <div className="top-lead-name mono">{lead.function}</div>
+      <div className="top-lead-where mono">
+        {lead.file}:{lead.line}
+      </div>
+      <dl className="top-lead-fields mono">
+        <dt>cwe</dt>
+        <dd>{lead.cwes.length > 0 ? lead.cwes.join(', ') : 'unknown'}</dd>
+        <dt>lead score</dt>
+        <dd>
+          {formatScore(lead.score)} <span className="muted">heuristic rank, not a probability</span>
+        </dd>
+        <dt>forge</dt>
+        <dd>
+          {lead.forge === null ? (
+            <span className="muted">not scored (no model score for this lead)</span>
+          ) : (
+            <>
+              {formatScore(lead.forge.score)}{' '}
+              <span className="muted">model score, uncalibrated</span>
+            </>
+          )}
+        </dd>
+        <dt>osv.dev</dt>
+        <dd>{osv}</dd>
+      </dl>
+      <p className="top-lead-note">{lead.note}</p>
+    </section>
   );
 }
 
@@ -225,6 +285,9 @@ export function ResultsScreen(props: {
 
   return (
     <div className="audit-view">
+      {source === null || source.topLead === null ? null : (
+        <TopLeadCard lead={source.topLead} rankedLeads={source.summary.leads} />
+      )}
       <BothLegsTable report={report} source={source} analysis={analysis} />
       <section className="panel">
         <h2>results</h2>

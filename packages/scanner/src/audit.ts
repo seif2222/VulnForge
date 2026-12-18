@@ -103,6 +103,41 @@ export interface AuditFinding {
   readonly osv: AuditOsvStatus;
 }
 
+/**
+ * The single highest-ranked lead, carried on its own so the CLI, the markdown
+ * report and the dashboard all read the same object instead of re-deriving it.
+ * It is the finding itself plus the one line that says how far it has been
+ * verified - the point of the block is that nobody reads a ranked lead as a bug.
+ */
+export interface AuditTopLead extends AuditFinding {
+  /** One line every surface prints verbatim under the lead. */
+  readonly note: string;
+}
+
+/** The unverified-lead line: rank and model score are not proof of anything. */
+export const TOP_LEAD_NOTE =
+  'Unverified: a ranked lead that still needs a sanitizer run on a real input, not a proven bug.';
+
+/** The same line for a lead a sanitizer actually crashed on. */
+export const TOP_LEAD_CONFIRMED_NOTE =
+  'Sanitizer-confirmed in a generated harness: check by hand that real callers can pass such a value.';
+
+/**
+ * The lead to put in front of the reader: rank 1 of whatever the audit ranked.
+ * Ranking is untouched - this only picks the finding the ranker already put first.
+ */
+export function topLeadOf(findings: readonly AuditFinding[]): AuditTopLead | null {
+  let best: AuditFinding | undefined;
+  for (const finding of findings) {
+    if (best === undefined || finding.rank < best.rank) best = finding;
+  }
+  if (best === undefined) return null;
+  return {
+    ...best,
+    note: best.status === 'confirmed' ? TOP_LEAD_CONFIRMED_NOTE : TOP_LEAD_NOTE,
+  };
+}
+
 export interface AuditReport {
   readonly schema: 'vulnforge.audit/2';
   readonly root: string;
@@ -135,6 +170,8 @@ export interface AuditReport {
   /** null when the run never asked osv.dev. */
   readonly osv: AuditOsv | null;
   readonly findings: readonly AuditFinding[];
+  /** The finding the ranker put first, or null when nothing was ranked. */
+  readonly topLead: AuditTopLead | null;
   /** Which languages the audit read and which it could not, so a quiet language is not read as clean. */
   readonly languages: {
     readonly read: readonly {
@@ -437,6 +474,7 @@ export async function runAudit(
             : { status: forge.status, modelId: forge.modelId, source: 'endpoint' },
       osv,
       findings: labelled,
+      topLead: topLeadOf(labelled),
       languages,
       pythonLeads: py.leads,
       notes,
@@ -476,6 +514,10 @@ export function renderAuditMarkdown(report: AuditReport): string {
     }
   }
   lines.push('');
+
+  if (report.topLead !== null) {
+    lines.push(...topLeadBlock(report.topLead, s.leads), '');
+  }
 
   const byStatus = (status: AuditFinding['osv']['status']): readonly AuditFinding[] =>
     report.findings.filter((f) => f.osv.status === status);
@@ -521,6 +563,39 @@ export function renderAuditMarkdown(report: AuditReport): string {
   for (const n of report.notes) lines.push(`- ${n}`);
   lines.push('');
   return lines.join('\n');
+}
+
+/** One line saying what osv.dev holds for this function, never a guess. */
+function osvLineOf(f: AuditFinding): string {
+  if (f.osv.status === 'known') {
+    const ids = f.osv.matches.map((m) => m.id).join(', ');
+    return `osv.dev already holds ${ids === '' ? 'an advisory' : ids} for this function.`;
+  }
+  if (f.osv.status === 'not-in-osv') {
+    return 'no advisory names this function (FORGE-ONLY).';
+  }
+  return 'not checked against osv.dev.';
+}
+
+/**
+ * The framed lead that opens the report. The same object the CLI prints and the
+ * dashboard shows as a card, so the three can never disagree about the lead.
+ */
+function topLeadBlock(lead: AuditTopLead, rankedLeads: number): readonly string[] {
+  const confirmed = lead.status === 'confirmed';
+  return [
+    `## Top lead (${confirmed ? 'sanitizer crashed in a generated harness' : 'unverified'})`,
+    '',
+    `**${lead.function}** in \`${lead.file}:${lead.line}\` - rank ${lead.rank} of ${rankedLeads}`,
+    '',
+    `- CWE: ${lead.cwes.length > 0 ? lead.cwes.join(', ') : 'unknown'}`,
+    `- Lead score: ${lead.score.toFixed(2)} (heuristic rank, not a probability)`,
+    lead.forge === null
+      ? '- Forge: not scored (no model score for this function)'
+      : `- Forge: model score ${lead.forge.score.toFixed(2)} (logit margin, uncalibrated)`,
+    `- osv.dev: ${osvLineOf(lead)}`,
+    `- ${lead.note}`,
+  ];
 }
 
 function queriedText(report: AuditReport): string {

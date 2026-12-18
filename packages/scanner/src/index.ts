@@ -74,6 +74,9 @@ export {
 export {
   runAudit,
   renderAuditMarkdown,
+  topLeadOf,
+  TOP_LEAD_NOTE,
+  TOP_LEAD_CONFIRMED_NOTE,
   type AuditFinding,
   type AuditFindingInput,
   type AuditOptions,
@@ -83,6 +86,7 @@ export {
   type AuditOsvMatch,
   type AuditOsvStatus,
   type AuditReport,
+  type AuditTopLead,
   type FindingStatus,
 } from './audit.js';
 export { scoreSnippet, type HeuristicScore } from './heuristic-score.js';

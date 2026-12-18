@@ -39,6 +39,15 @@ export interface AuditFinding {
   readonly osv: AuditOsvStatus;
 }
 
+/**
+ * The lead the audit put in front: the finding the ranker placed first, plus the
+ * one line that says how far it has been verified. Written by the audit itself,
+ * so the card and the CLI print the same words.
+ */
+export interface AuditTopLead extends AuditFinding {
+  readonly note: string;
+}
+
 export interface AuditSummary {
   readonly files: number;
   readonly functions: number;
@@ -97,6 +106,8 @@ export interface AuditReport {
   readonly forge: AuditForgeInfo;
   readonly osv: AuditOsvInfo | null;
   readonly findings: readonly AuditFinding[];
+  /** Absent in reports written before the audit carried a top lead. */
+  readonly topLead: AuditTopLead | null;
   readonly notes: readonly string[];
 }
 
@@ -159,6 +170,11 @@ function parseFinding(value: Record<string, unknown>): AuditFinding {
     forge,
     osv: osvStatus(value['osv']),
   };
+}
+
+function parseTopLead(value: unknown): AuditTopLead | null {
+  if (!isRecord(value)) return null;
+  return { ...parseFinding(value), note: str(value['note']) };
 }
 
 /** Parses a candidate audit report; a wrong schema is reported, never rendered. */
@@ -237,6 +253,7 @@ export function parseAuditReport(value: unknown): AuditParse {
       },
       osv,
       findings,
+      topLead: parseTopLead(value['topLead']),
       notes: strList(value['notes']),
     },
   };
