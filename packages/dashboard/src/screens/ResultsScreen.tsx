@@ -3,6 +3,7 @@ import { Fragment, type ReactElement } from 'react';
 import {
   findingLabel,
   formatScore,
+  LEAD_SEVERITY_NOTE,
   splitFindings,
   type AuditFinding,
   type AuditReport,
@@ -46,6 +47,7 @@ function SourceTable(props: {
         <tr>
           <th>#</th>
           <th>label</th>
+          <th>severity</th>
           <th>function</th>
           <th>location</th>
           <th>ranker</th>
@@ -60,6 +62,9 @@ function SourceTable(props: {
             <td className="mono">{finding.rank}</td>
             <td>
               <LabelBadge finding={finding} />
+            </td>
+            <td>
+              <SeverityBadge severity={finding.severity} />
             </td>
             <td className="mono">{finding.function}</td>
             <td className="mono">
@@ -113,6 +118,11 @@ function TopLeadCard(props: {
       <dl className="top-lead-fields mono">
         <dt>cwe</dt>
         <dd>{lead.cwes.length > 0 ? lead.cwes.join(', ') : 'unknown'}</dd>
+        <dt>severity</dt>
+        <dd>
+          <SeverityBadge severity={lead.severity} />{' '}
+          <span className="muted">{LEAD_SEVERITY_NOTE}</span>
+        </dd>
         <dt>lead score</dt>
         <dd>
           {formatScore(lead.score)} <span className="muted">heuristic rank, not a probability</span>

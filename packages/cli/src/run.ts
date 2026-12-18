@@ -60,6 +60,7 @@ import {
   type ProgressEnv,
 } from './progress.js';
 import { renderTable } from './table.js';
+import { renderLeadRow } from './lead-row.js';
 import { renderTopLead } from './top-lead.js';
 import { banner, usage } from './usage.js';
 
@@ -476,18 +477,7 @@ export async function runCli(
           `Audit: ${s.functions} functions, ${s.leads} leads, ${s.fuzzed} fuzzed${s.notFuzzed > 0 ? `, ${s.notFuzzed} not harnessable` : ''}, ${s.confirmed} confirmed by a sanitizer\n`,
         );
         if (report.topLead !== null) io.stdout(`\n${renderTopLead(report.topLead, s.leads)}\n`);
-        for (const f of report.findings) {
-          const osvMark =
-            f.osv.status === 'known'
-              ? 'known to osv.dev'
-              : f.osv.status === 'not-in-osv'
-                ? 'FORGE-ONLY'
-                : 'osv unchecked';
-          const forgeMark = f.forge === null ? '' : `  forge ${f.forge.score.toFixed(2)}`;
-          io.stdout(
-            `  ${String(f.rank).padStart(2)}. ${f.status === 'confirmed' ? 'CONFIRMED' : 'potential'}  ${f.file}:${f.line} ${f.function}  [${f.cwes.join(', ')}]  score ${f.score.toFixed(2)}${forgeMark}  ${osvMark}\n`,
-          );
-        }
+        for (const f of report.findings) io.stdout(renderLeadRow(f));
         if (report.osv?.status === 'checked') {
           const asked = report.osv.queried
             .map((q) => `${q.ecosystem} ${q.name}: ${q.advisories}`)
