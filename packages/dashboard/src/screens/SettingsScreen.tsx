@@ -57,6 +57,14 @@ export function SettingsScreen(props: { readonly session: ScanSession }) {
             <dd>{status.toolVersion}</dd>
             <dt>scan capability</dt>
             <dd>{status.capabilities.scan ? 'available' : 'unavailable'}</dd>
+            <dt>report shown</dt>
+            <dd>
+              {status.report?.source === 'scan'
+                ? `newest stored scan (${status.report.scanId ?? 'unknown id'}) of ${status.report.target ?? 'unknown target'}`
+                : status.report?.source === 'path'
+                  ? 'the report file this dashboard was started with'
+                  : 'none yet - run a scan or pass a report file'}
+            </dd>
             <dt>AI provider key</dt>
             <dd>{status.capabilities.ai ? 'present (value never shown)' : 'absent'}</dd>
           </>
