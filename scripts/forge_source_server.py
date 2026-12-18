@@ -1,5 +1,19 @@
-"""Local-only experimental Forge adapter service. No demo/stub inference path.
+r"""Local-only experimental Forge adapter service. No demo/stub inference path.
 Run from the repository root after installing requirements-forge-source.txt.
+
+Two model sources, one contract:
+
+- `--adapter <folder>` serves a PEFT adapter on the base model (the arm A and v2 path).
+- `--model <folder>` serves a merged model folder (the shipped arm C weights). The
+  default is the shipped arm C folder, `E:\forge\models\forge-armC-merged` or
+  whatever VULNFORGE_FORGE_MODEL names.
+
+This service sends the function body only, so a merged arm C folder served here is
+scored with the code-only prompt (arm A's), NOT with arm C's evidence prompt. That
+is why its model id says `-code-only`: arm C's published numbers come from
+scripts/forge_score_offline.py, which sends the evidence prompt and writes a scores
+file `vulnforge audit --forge-scores` imports. Use this server for a live endpoint,
+and the offline scorer for arm C's measured configuration.
 """
 import argparse
 import hashlib
@@ -108,7 +122,7 @@ def build_predictor(adapter_dir, device, max_tokens):
     return predict, fingerprint
 
 
-def make_handler(predict, fingerprint):
+def make_handler(predict, fingerprint, model_id):
     class Handler(BaseHTTPRequestHandler):
         def setup(self):
             super().setup()
@@ -135,7 +149,7 @@ def make_handler(predict, fingerprint):
                 score = predict(code)
                 body = json.dumps({
                     "contract": CONTRACT, "functionId": data["functionId"],
-                    "modelId": BASE_MODEL + "+forge-adapter", "adapterSha256": fingerprint,
+                    "modelId": model_id, "adapterSha256": fingerprint,
                     "score": score, "truncated": False,
                 }, allow_nan=False).encode("utf8")
                 self.send_response(200)
@@ -151,19 +165,61 @@ def make_handler(predict, fingerprint):
     return Handler
 
 
+def build_merged_predictor(model_dir, device, max_tokens, precision="auto"):
+    """A merged folder, through the offline scorer's own builder, so both agree.
+
+    Imported here, not at module level: forge_score_offline imports this module for
+    the prompt and the adapter fingerprint, and a top-level import would be circular.
+    """
+    from forge_score_offline import build_predictor as build_offline_predictor
+
+    return build_offline_predictor(model_dir, device, max_tokens, precision)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--adapter", required=True)
+    source = parser.add_mutually_exclusive_group()
+    source.add_argument("--adapter", default="", help="PEFT adapter folder")
+    source.add_argument(
+        "--model",
+        default="",
+        help=(
+            "Merged model folder (config.json + model*.safetensors). "
+            "Default: the shipped arm C folder, $VULNFORGE_FORGE_MODEL or "
+            r"E:\forge\models\forge-armC-merged"
+        ),
+    )
     parser.add_argument("--device", choices=["cpu", "cuda"], default="cpu")
     parser.add_argument("--port", type=int, default=8765)
     parser.add_argument("--max-tokens", type=int, default=1024)
     args = parser.parse_args()
     if not 1 <= args.port <= 65535 or not 64 <= args.max_tokens <= 4096:
         parser.error("port/token limit out of range")
-    predict, fingerprint = build_predictor(args.adapter, args.device, args.max_tokens)
-    server = HTTPServer(("127.0.0.1", args.port), make_handler(predict, fingerprint))
+    if not args.adapter and not args.model:
+        from forge_score_offline import SHIPPED_MODEL_DIR
+
+        args.model = SHIPPED_MODEL_DIR
+    if args.adapter:
+        predict, fingerprint = build_predictor(args.adapter, args.device, args.max_tokens)
+        model_id = BASE_MODEL + "+forge-adapter"
+        prompt = "code only (arm A / v2 prompt)"
+    else:
+        try:
+            predict, fingerprint = build_merged_predictor(args.model, args.device, args.max_tokens)
+        except (OSError, ValueError) as error:
+            parser.error(f"not a usable merged model folder: {args.model} ({error})")
+        # Not arm C's measured configuration: the contract carries the function body
+        # only, and arm C was measured with the scanner's evidence in the prompt.
+        model_id = BASE_MODEL + "+forge-arm-c-merged-code-only"
+        prompt = "code only (arm C weights, arm A prompt; not arm C's measured numbers)"
+    server = HTTPServer(("127.0.0.1", args.port), make_handler(predict, fingerprint, model_id))
     server.timeout = 30
-    print(f"Forge source adapter {fingerprint}: http://127.0.0.1:{args.port}/predict (loopback only)")
+    print(f"Forge source {model_id} {fingerprint}: http://127.0.0.1:{args.port}/predict (loopback only)")
+    print(f"prompt: {prompt}")
+    if not args.adapter:
+        print("For arm C's measured numbers, score offline: python scripts/forge_score_offline.py "
+              "--mode both --evidence <evidence.jsonl> --out forge-scores.json, then "
+              "vulnforge audit <project> --forge-scores forge-scores.json")
     try:
         server.serve_forever()
     except KeyboardInterrupt:
