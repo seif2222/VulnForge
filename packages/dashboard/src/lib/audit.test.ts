@@ -49,6 +49,27 @@ function report(findings: unknown[], extra: Record<string, unknown> = {}): unkno
 }
 
 describe('parseAuditReport', () => {
+  it('reads the top lead the audit put first, with its own wording', () => {
+    const note =
+      'Unverified: a ranked lead that still needs a sanitizer run on a real input, not a proven bug.';
+    const parsed = parseAuditReport(
+      report([finding({ rank: 2 }), finding()], {
+        topLead: { ...finding(), note },
+      }),
+    );
+    expect(parsed.ok).toBe(true);
+    if (!parsed.ok) return;
+    expect(parsed.report.topLead).toMatchObject({ rank: 1, function: 'toml_parse', note });
+    expect(parsed.report.findings[0]?.rank).toBe(1);
+  });
+
+  it('leaves the top lead null for a report written before it existed', () => {
+    const parsed = parseAuditReport(report([finding()]));
+    expect(parsed.ok).toBe(true);
+    if (!parsed.ok) return;
+    expect(parsed.report.topLead).toBeNull();
+  });
+
   it('reads a real audit report', () => {
     const parsed = parseAuditReport(
       report([

@@ -263,9 +263,12 @@ describe('audit command', () => {
       expect(readFileSync(join(cwd, 'rep.md'), 'utf8')).toContain('# VulnForge audit');
       const json = JSON.parse(readFileSync(join(cwd, 'rep.json'), 'utf8')) as {
         findings: { osv: { status: string } }[];
+        topLead: { rank: number; function: string; note: string } | null;
       };
       expect(json.findings).toHaveLength(1);
       expect(json.findings[0]?.osv.status).toBe('unchecked');
+      expect(json.topLead).toMatchObject({ rank: 1, function: 'go' });
+      expect(json.topLead?.note).toContain('Unverified: a ranked lead');
     } finally {
       rmSync(cwd, { recursive: true, force: true });
     }
@@ -288,7 +291,14 @@ describe('audit command', () => {
       );
       expect(captured.stdout()).toContain('FORGE-ONLY');
       expect(captured.stdout()).toContain('osv.dev: 1 Forge-only, 0 already recorded');
+      // The framed top lead comes before the ranked list, with the same fields.
+      const out = captured.stdout();
+      expect(out.indexOf('TOP LEAD')).toBeGreaterThan(0);
+      expect(out.indexOf('TOP LEAD')).toBeLessThan(out.indexOf('  1. potential'));
+      expect(out).toContain('| function  go');
+      expect(out).toContain('osv.dev   no advisory names this function (FORGE-ONLY)');
       const md = readFileSync(join(cwd, 'rep.md'), 'utf8');
+      expect(md).toContain('## Top lead (unverified)');
       expect(md).toContain('## Not in osv.dev: Forge-only findings (1)');
       expect(md).toContain('no advisory names this function');
     } finally {
@@ -342,8 +352,11 @@ describe('audit command', () => {
       );
       expect(captured.stdout()).toContain('forge 1.50');
       expect(captured.stdout()).toContain('FORGE-ONLY');
+      // The top-lead block carries the model score too, uncalibrated and labelled as such.
+      expect(captured.stdout()).toContain('forge     1.50   model score, uncalibrated');
       const md = readFileSync(join(cwd, 'rep.md'), 'utf8');
       expect(md).toContain('model score 1.50');
+      expect(md).toContain('- Forge: model score 1.50');
       expect(md).toContain('Score:');
     } finally {
       server.close();

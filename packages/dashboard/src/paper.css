@@ -906,3 +906,113 @@ input.fx-hit,
     font-size: 8.5px;
   }
 }
+
+/* ---- top lead: the one card the eye lands on first ---- */
+/* Same paper as every other card, but louder: accent band, ink frame, a heavier
+   lavender shadow and a bigger mono name, so it reads before the tables. Colours
+   come from the tokens only (hex-audit). */
+.top-lead {
+  display: grid;
+  gap: 10px;
+  padding: 0;
+  overflow: hidden;
+  background: white;
+  border: 3px solid var(--pc-ink);
+  box-shadow: 7px 8px 0 var(--pc-shadow);
+}
+
+.top-lead-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  padding: 9px var(--vf-space-lg);
+  background: var(--vf-accent);
+  border-bottom: 3px solid var(--pc-ink);
+}
+
+.top-lead-flag {
+  padding: 2px 10px;
+  background: white;
+  color: var(--pc-ink);
+  border: 2px solid var(--pc-ink);
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 900;
+  letter-spacing: 0.12em;
+}
+
+.top-lead-rank {
+  color: white;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.top-lead-head .badge {
+  margin-left: auto;
+  background: white;
+}
+
+.top-lead-name {
+  padding: 0 var(--vf-space-lg);
+  font-size: clamp(19px, 3.4vw, 27px);
+  font-weight: 800;
+  line-height: 1.15;
+  color: var(--pc-ink);
+  overflow-wrap: anywhere;
+}
+
+.top-lead-where {
+  padding: 0 var(--vf-space-lg);
+  margin-top: calc(-1 * var(--vf-space-xs));
+  font-size: 13.5px;
+  font-weight: 700;
+  color: var(--vf-text-secondary);
+  overflow-wrap: anywhere;
+}
+
+.top-lead-fields {
+  display: grid;
+  grid-template-columns: 108px minmax(0, 1fr);
+  gap: 4px var(--vf-space-md);
+  padding: var(--vf-space-sm) var(--vf-space-lg) 0;
+  font-size: 13px;
+}
+
+.top-lead-fields dt {
+  color: var(--vf-accent);
+  font-weight: 900;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+
+.top-lead-fields dd {
+  margin: 0;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+.top-lead-note {
+  margin: 0;
+  padding: 10px var(--vf-space-lg);
+  background: var(--vf-severity-medium-tint);
+  border-top: 2.5px dashed var(--pc-ink);
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--pc-ink);
+}
+
+@media (max-width: 640px) {
+  .top-lead-fields {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 2px;
+  }
+
+  .top-lead-fields dd {
+    margin-bottom: 6px;
+  }
+
+  .top-lead-head .badge {
+    margin-left: 0;
+  }
+}
