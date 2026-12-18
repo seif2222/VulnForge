@@ -394,6 +394,19 @@ export async function analyzeProject(
       ),
     };
 
+    // A scan that skipped requirements and found nothing cannot be written as clean; the
+    // report validator refuses that pair. Say so in plain words instead of surfacing the
+    // schema invariant, which reads as an engine bug. The contract is unchanged: no report
+    // is written and the CLI still exits 5 (incomplete coverage).
+    if (report.meta.unresolved.length > 0 && report.vulnerabilities.length === 0) {
+      const count = report.meta.unresolved.length;
+      throw new AnalyzeError(
+        'invalid-report',
+        `NOT FULLY SCANNED: ${String(count)} requirement(s) could not be resolved and nothing was found for the rest, so this is not a clean result - ` +
+          'pin the dependencies or add a lockfile, then scan again. No report was written.',
+      );
+    }
+
     const validation = validateReport(report);
     if (!validation.ok) {
       const detail = validation.issues.map((issue) => `${issue.path} ${issue.message}`).join('; ');

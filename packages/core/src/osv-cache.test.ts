@@ -177,7 +177,8 @@ describe('matchVulnerabilities cache behaviour', () => {
     );
 
     expect(calls).toBe(0);
-    expect(findings).toHaveLength(5);
+    // lodash@4.17.20 has four advisories in the 2026-12-18 recording, not five.
+    expect(findings).toHaveLength(4);
   });
 
   it('refuses to fall back to the network in offline mode', async () => {

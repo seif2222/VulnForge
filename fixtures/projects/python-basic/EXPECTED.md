@@ -13,6 +13,15 @@ to read its ranges and severity. Nothing here is unverified. Severities are the 
 ratings OSV returns in `database_specific.severity`; mapping them onto the report enum is
 an open engine decision, and `MODERATE` is expected to become `medium`.
 
+Re-queried live on **2026-12-18**: still 19 distinct findings, one row per CVE, with
+`meta.incomplete` and `meta.unresolved` both empty. One thing to know if a count ever
+reads 20: PyPI returns two OSV records for PyYAML 5.3.1 (`GHSA-8q59-q68h-6hv4` and
+`PYSEC-2021-142`), and both alias CVE-2020-14343, so they collapse into one finding. If
+osv.dev ever serves the PYSEC copy without its alias list, the engine cannot canonicalise
+it: it lists that record in `meta.incomplete` with reason `no-canonical-id` and exits 5,
+instead of writing a second row for the same CVE. That is the engine refusing to
+double-count, not a new advisory and not a matching regression.
+
 ## Files
 
 - `requirements.txt` — four exact pins. There is no lockfile or hashes file, so a scan can

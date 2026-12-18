@@ -25,6 +25,8 @@ export interface ScanSession {
   readonly ui: UiScanState;
   readonly report: Report | null;
   readonly reportLoad: 'loading' | 'ready' | 'empty' | 'error';
+  /** Plain words for why no report is loaded, when the server has nothing to show. */
+  readonly reportNotice: string | null;
   readonly history: readonly ScanHistoryEntry[];
   readonly historyWarning: string | null;
   readonly openHistory: (index: number) => void;
@@ -72,6 +74,7 @@ export function useScan(onAudit?: (report: unknown) => void): ScanSession {
   const [ui, setUi] = useState<UiScanState>(INITIAL_UI_STATE);
   const [report, setReport] = useState<Report | null>(null);
   const [reportLoad, setReportLoad] = useState<'loading' | 'ready' | 'empty' | 'error'>('loading');
+  const [reportNotice, setReportNotice] = useState<string | null>(null);
   const [history, setHistory] = useState<readonly ScanHistoryEntry[]>([]);
   const [savedReports, setSavedReports] = useState<readonly Report[]>([]);
   const [historyWarning, setHistoryWarning] = useState<string | null>(null);
@@ -128,7 +131,10 @@ export function useScan(onAudit?: (report: unknown) => void): ScanSession {
         if (!alive) {
           return;
         }
-        if (loaded === null) {
+        if (loaded.report === null) {
+          // The server said why it has nothing: keep those words for the page, then
+          // fall back to the session history before giving up.
+          if (loaded.message !== null) setReportNotice(loaded.message);
           void fetchHistory()
             .then((saved) => {
               if (!alive) return;
@@ -136,6 +142,7 @@ export function useScan(onAudit?: (report: unknown) => void): ScanSession {
               if (latest !== undefined) {
                 setReport(latest);
                 setReportLoad('ready');
+                setReportNotice(null);
               } else setReportLoad('empty');
             })
             .catch(() => {
@@ -143,8 +150,7 @@ export function useScan(onAudit?: (report: unknown) => void): ScanSession {
             });
           return;
         }
-        const loadedReport = loaded as Report;
-        setReport(loadedReport);
+        setReport(loaded.report as unknown as Report);
 
         setReportLoad('ready');
       })
@@ -330,6 +336,7 @@ export function useScan(onAudit?: (report: unknown) => void): ScanSession {
     ui,
     report,
     reportLoad,
+    reportNotice,
     history,
     historyWarning,
     openHistory,

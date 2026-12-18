@@ -56,7 +56,7 @@ describe('runCli analyze against fixture projects', () => {
     expect(code).toBe(EXIT_CODES.success);
     expect(stdout).toContain('vulnforge scan report - vulnerable-npm');
     expect(stdout).toContain('CVE-2021-44906');
-    expect(stdout).toContain('10 findings (1 critical, 4 high, 5 medium) · top score 95');
+    expect(stdout).toContain('9 findings (1 critical, 4 high, 4 medium) · top score 95');
     expect(stderr).toContain('wrote report:');
 
     const written = JSON.parse(readFileSync(join(cwd, 'report.json'), 'utf8')) as unknown;
@@ -117,9 +117,15 @@ describe('runCli analyze against fixture projects', () => {
       EXIT_CODES.gate,
     );
 
+    // clean-npm carries one medium advisory on semver@7.6.0 since 2026-12-18, so the
+    // "below the threshold" case is a severity above that finding, and the same project
+    // gates at medium.
     const clean = join(FIXTURE_PROJECTS, 'clean-npm');
-    expect((await run(['analyze', clean, '--fail-on', 'low'], tempDir())).code).toBe(
+    expect((await run(['analyze', clean, '--fail-on', 'critical'], tempDir())).code).toBe(
       EXIT_CODES.success,
+    );
+    expect((await run(['analyze', clean, '--fail-on', 'medium'], tempDir())).code).toBe(
+      EXIT_CODES.gate,
     );
   });
 
@@ -131,7 +137,7 @@ describe('runCli analyze against fixture projects', () => {
     );
 
     expect(code).toBe(EXIT_CODES.success);
-    expect(stdout).toContain('9 findings');
+    expect(stdout).toContain('8 findings');
     expect(stdout).toContain('1 ignored');
     expect(stdout).toContain('CVE-2021-44906 [flag] matched CVE-2021-44906|minimist@1.2.5');
     expect(stdout).not.toContain(' 95');
@@ -308,7 +314,7 @@ describe('runCli command handling', () => {
   it('an empty directory is a usage error (no ecosystem), exit 2', async () => {
     const { code, stderr } = await run(['analyze', tempDir()], tempDir());
     expect(code).toBe(EXIT_CODES.usage);
-    expect(stderr).toContain('no dependency manifest found');
+    expect(stderr).toContain('nothing to scan');
     expect(stderr).toContain('no C/C++ or Python sources under this path');
   });
 
@@ -317,8 +323,14 @@ describe('runCli command handling', () => {
     writeFileSync(join(root, 'lib.c'), 'int read_it(char *p) { return strlen(p); }\n');
     const { code, stderr } = await run(['analyze', root], root);
     expect(code).toBe(EXIT_CODES.usage);
+    // Not a scan result: the message says the dependency scan does not apply, names
+    // the command that reads the code, and explains the exit code.
     expect(stderr).toContain('this is a C/C++ project');
+    expect(stderr).toContain('the dependency scan does not apply');
+    expect(stderr).toContain('nothing was scanned');
     expect(stderr).toContain('vulnforge audit');
+    expect(stderr).toContain('exit 2 (usage)');
+    expect(stderr).toContain('not a clean result');
   });
 
   it('version prints the CLI version', async () => {
@@ -338,5 +350,8 @@ describe('python-only project', () => {
     const { code, stderr } = await run(['analyze', root], root);
     expect(code).toBe(EXIT_CODES.usage);
     expect(stderr).toContain('this is a Python project');
+    expect(stderr).toContain('the dependency scan does not apply');
+    expect(stderr).toContain('vulnforge audit');
+    expect(stderr).toContain('exit 2 (usage)');
   });
 });

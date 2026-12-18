@@ -115,7 +115,7 @@ describe('CLI Forge integration', () => {
     expect(captured.stderr()).toContain('forge: suggestion step skipped');
     const written = JSON.parse(readFileSync(join(cwd, 'report.json'), 'utf8')) as Report;
     expect(written.suggestions).toEqual([]);
-    expect(written.vulnerabilities).toHaveLength(10);
+    expect(written.vulnerabilities).toHaveLength(9);
   });
 
   it('--explain prints explanations after the table', async () => {
@@ -128,7 +128,7 @@ describe('CLI Forge integration', () => {
     );
 
     expect(code).toBe(EXIT_CODES.success);
-    expect(captured.stdout()).toContain('Forge explanations (10):');
+    expect(captured.stdout()).toContain('Forge explanations (9):');
     expect(captured.stdout()).toContain('Prototype pollution in minimist argument parsing.');
     expect(captured.stdout()).toContain('fix: Upgrade minimist to 1.2.6.');
     // explanations never land in the report file

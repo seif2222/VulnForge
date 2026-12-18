@@ -234,7 +234,7 @@ describe('python-basic matches its EXPECTED.md advisories', () => {
 });
 
 describe('lodash@4.17.20 with the recorded osv.dev data', () => {
-  it('reports five findings, one per distinct CVE', async () => {
+  it('reports four findings, one per distinct CVE', async () => {
     const findings = (await matchFixture('vulnerable-npm', 'npm')).filter(
       (finding) => finding.package === 'lodash',
     );
@@ -243,7 +243,6 @@ describe('lodash@4.17.20 with the recorded osv.dev data', () => {
       'CVE-2020-28500',
       'CVE-2021-23337',
       'CVE-2025-13465',
-      'CVE-2026-2950',
       'CVE-2026-4800',
     ]);
   });
@@ -264,9 +263,10 @@ describe('lodash@4.17.20 with the recorded osv.dev data', () => {
 
     expect(fixed('CVE-2020-28500')).toBe('4.17.21');
     expect(fixed('CVE-2021-23337')).toBe('4.17.21');
-    expect(fixed('CVE-2026-4800')).toBe('4.17.21');
     expect(fixed('CVE-2025-13465')).toBe('4.17.23');
-    expect(fixed('CVE-2026-2950')).toBe('4.17.23');
+    // Its own record (GHSA-r5fr-rjxr-66jc) fixes at 4.18.0; it is no longer tied to
+    // GHSA-35jh-r3h4-6jhm, which names only CVE-2021-23337 now.
+    expect(fixed('CVE-2026-4800')).toBe('4.18.0');
   });
 
   it('never lists one finding id in another finding aliases', async () => {
@@ -287,15 +287,19 @@ describe('lodash@4.17.20 with the recorded osv.dev data', () => {
     const aliasesOf = (id: string): readonly string[] =>
       findings.find((finding) => finding.id === id)?.aliases ?? [];
 
-    expect(aliasesOf('CVE-2021-23337')).toEqual(['GHSA-35jh-r3h4-6jhm', 'GHSA-r5fr-rjxr-66jc']);
+    expect(aliasesOf('CVE-2021-23337')).toEqual(['GHSA-35jh-r3h4-6jhm']);
+    expect(aliasesOf('CVE-2026-4800')).toEqual(['GHSA-r5fr-rjxr-66jc']);
     expect(aliasesOf('CVE-2020-28500')).toEqual(['GHSA-29mw-wpgm-hmr9']);
   });
 });
 
+// These counts come from the osv.dev responses committed under fixtures/osv/, replayed
+// offline. clean-npm moved from 0 to 1 and vulnerable-npm from 10 to 9 when those two
+// recordings were refreshed on 2026-12-18; each EXPECTED.md states the reason.
 describe('distinct vulnerability counts promised by EXPECTED.md', () => {
   it.each([
-    ['clean-npm', 'npm', 0],
-    ['vulnerable-npm', 'npm', 10],
+    ['clean-npm', 'npm', 1],
+    ['vulnerable-npm', 'npm', 9],
     ['transitive-npm', 'npm', 1],
     ['python-basic', 'pypi', 19],
   ] as const)('%s yields %i findings', async (fixture, ecosystem, count) => {

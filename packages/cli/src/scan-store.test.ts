@@ -119,4 +119,18 @@ describe('scan store', () => {
     const newer = store.begin({ target: '/b', startedAt: '2026-12-05T11:00:00.000Z' });
     expect(store.list().map((entry) => entry.id)).toEqual([newer.id, older.id]);
   });
+
+  it('hands back the newest record that actually produced a report', () => {
+    const dir = freshDir();
+    const store = createScanStore(dir);
+    expect(store.latestWithReport()).toBeNull();
+    const oldest = store.begin({ target: '/a', startedAt: '2026-12-05T09:00:00.000Z' });
+    store.finish(oldest.id, { status: 'complete', report });
+    const newest = store.begin({ target: '/b', startedAt: '2026-12-05T11:00:00.000Z' });
+    store.finish(newest.id, { status: 'complete', report });
+    // A later run that produced no report has nothing to show, so it is skipped.
+    const cancelled = store.begin({ target: '/c', startedAt: '2026-12-05T12:00:00.000Z' });
+    store.finish(cancelled.id, { status: 'cancelled', report: null });
+    expect(store.latestWithReport()?.id).toBe(newest.id);
+  });
 });

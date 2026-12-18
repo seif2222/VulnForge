@@ -14,7 +14,7 @@ export function OverviewScreen(props: { readonly session: ScanSession }) {
   if (session.report === null) {
     return (
       <div className="empty">
-        no report loaded yet
+        {session.reportNotice ?? 'no report loaded yet'}
         <br />
         start a new scan to produce one
       </div>
