@@ -103,7 +103,7 @@ with `--ecosystem npm` or `--ecosystem pypi`.
 | ---------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `analyze [path]` / `scan [path]`         | Scan a project, defaulting to the current directory.                                                                                                                                                |
 | `ui [report]`                            | Open the interactive terminal UI.                                                                                                                                                                   |
-| `dashboard [report]`                     | Start the local dashboard, optionally loading a report.                                                                                                                                             |
+| `dashboard [report]`                     | Start the local dashboard. With no report path it opens on the newest scan already stored on this computer.                                                                                         |
 | `audit [path]`                           | C/C++ source audit: ranked findings, optional sanitizer proof, each one checked against osv.dev and labelled `known` or Forge-only. See [docs/forge-only-findings.md](docs/forge-only-findings.md). |
 | `--out <file>`                           | Write the report atomically; default `report.json`.                                                                                                                                                 |
 | `--format table\|json`                   | Choose stdout output format.                                                                                                                                                                        |
@@ -121,18 +121,23 @@ with `--ecosystem npm` or `--ecosystem pypi`.
 Report output goes to stdout; progress, status, and errors go to stderr.
 `--explain` requires table output. Use `help` for the complete option list.
 
+`analyze` reads dependency manifests. Pointed at a C/C++ tree that has no
+`package.json`, `package-lock.json` or `requirements.txt`, it says the dependency scan
+does not apply, prints the audit command that reads that code, and exits `2`: nothing was
+scanned, so it is not a clean result. Use `vulnforge audit <path>` for that project.
+
 ### Exit codes
 
-| Code  | Meaning                                         |
-| ----- | ----------------------------------------------- |
-| `0`   | Scan completed and the gate passed.             |
-| `1`   | Findings or unresolved-requirement gate failed. |
-| `2`   | Invalid command or project input.               |
-| `3`   | Unexpected internal error.                      |
-| `4`   | Every OSV query failed.                         |
-| `5`   | Incomplete coverage.                            |
-| `6`   | Dashboard startup failure.                      |
-| `130` | Interrupted by the user.                        |
+| Code  | Meaning                                                                                                                                     |
+| ----- | ------------------------------------------------------------------------------------------------------------------------------------------- |
+| `0`   | Scan completed and the gate passed.                                                                                                         |
+| `1`   | Findings or unresolved-requirement gate failed.                                                                                             |
+| `2`   | Invalid command or project input (including `analyze` on a project with no dependency manifest: nothing is scanned, use `vulnforge audit`). |
+| `3`   | Unexpected internal error.                                                                                                                  |
+| `4`   | Every OSV query failed.                                                                                                                     |
+| `5`   | Incomplete coverage.                                                                                                                        |
+| `6`   | Dashboard startup failure.                                                                                                                  |
+| `130` | Interrupted by the user.                                                                                                                    |
 
 ### Severity is not priority
 
