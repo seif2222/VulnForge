@@ -67,9 +67,11 @@ describe('analyzeProject pipeline', () => {
 
     expect(result.report.meta.tool).toEqual({ name: 'vulnforge', version: '0.0.0-test' });
     expect(result.report.meta.generatedAt).toBe('2026-10-08T12:00:00.000Z');
-    expect(result.report.vulnerabilities).toHaveLength(10);
-    expect(result.report.risk).toHaveLength(10);
-    expect(result.report.stats.bySeverity).toEqual({ critical: 1, high: 4, medium: 5, low: 0 });
+    // Nine since the 2026-12-18 recording refresh: GHSA-f23m-r3pf-42rh (CVE-2026-2950)
+    // no longer covers lodash 4.17.20. See fixtures/projects/vulnerable-npm/EXPECTED.md.
+    expect(result.report.vulnerabilities).toHaveLength(9);
+    expect(result.report.risk).toHaveLength(9);
+    expect(result.report.stats.bySeverity).toEqual({ critical: 1, high: 4, medium: 4, low: 0 });
     expect(validateReport(result.report).ok).toBe(true);
   });
 
@@ -146,9 +148,9 @@ describe('analyzeProject pipeline', () => {
       },
     ]);
     expect(result.report.stats.ignoredCount).toBe(1);
-    expect(result.report.stats.totalVulnerabilities).toBe(9);
+    expect(result.report.stats.totalVulnerabilities).toBe(8);
     // every surviving finding still has a risk entry (full coverage)
-    expect(result.report.risk).toHaveLength(9);
+    expect(result.report.risk).toHaveLength(8);
     expect(validateReport(result.report).ok).toBe(true);
   });
 
