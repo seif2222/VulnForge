@@ -225,6 +225,16 @@ export function createScanStore(dir: string) {
       return all().slice(0, LIST_LIMIT).map(summarise);
     },
 
+    /**
+     * The newest record that actually produced a report, which is what a bare
+     * `vulnforge dashboard` opens on. A record without a report (a cancelled or
+     * failed run, or a run whose only leg was the source audit) has nothing to
+     * render, so it is skipped rather than shown as an empty page.
+     */
+    latestWithReport(): StoredScan | null {
+      return all().find((scan) => scan.report !== null) ?? null;
+    },
+
     read,
 
     count(): number {
