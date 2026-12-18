@@ -51,7 +51,15 @@ from forge_score_functions import (
     read_code,
     select,
 )
-from forge_source_server import SYSTEM_PROMPT, USER_TEMPLATE, adapter_fingerprint
+from forge_source_server import (
+    SYSTEM_PROMPT,
+    USER_TEMPLATE,
+    HubKernelUnavailable,
+    adapter_fingerprint,
+    disable_hub_kernels,
+    kernel_free_load_kwargs,
+    load_model,
+)
 from forge_v5_prompts import MODES, user_text
 
 
@@ -92,6 +100,7 @@ def build_predictor(source, device, max_tokens, precision="auto"):
     Keep the render/predict bodies in step with forge_source_server.build_predictor:
     they are the calibrated scoring path, not a convenience wrapper.
     """
+    disable_hub_kernels()  # before the first transformers import, so the switch applies
     import torch
     from transformers import AutoModelForCausalLM, AutoTokenizer, BitsAndBytesConfig
 
@@ -116,7 +125,12 @@ def build_predictor(source, device, max_tokens, precision="auto"):
     if len(yes_ids) != 1 or len(no_ids) != 1:
         raise ValueError("yes/no tokenization differs from the expected single-token contract")
 
-    load = dict(trust_remote_code=False, attn_implementation="sdpa", use_safetensors=True)
+    load = dict(
+        trust_remote_code=False,
+        attn_implementation="sdpa",
+        use_safetensors=True,
+        **kernel_free_load_kwargs(AutoModelForCausalLM),
+    )
     if device == "cuda":
         if not torch.cuda.is_available():
             raise ValueError("CUDA requested but unavailable; use --device cpu explicitly")
@@ -131,7 +145,7 @@ def build_predictor(source, device, max_tokens, precision="auto"):
     else:
         load.update(torch_dtype=torch.float32, device_map={"": "cpu"})
 
-    model = AutoModelForCausalLM.from_pretrained(weights_source, **load)
+    model = load_model(AutoModelForCausalLM, weights_source, load)
     if not merged:
         from peft import PeftModel
 
@@ -241,7 +255,10 @@ def main():
         raise SystemExit(f"Not a model folder: {built}{hint}")
 
     functions = select(load_map(args.map), args.limit, args.only)
-    predict, fingerprint = build_predictor(built, args.device, args.max_tokens, args.precision)
+    try:
+        predict, fingerprint = build_predictor(built, args.device, args.max_tokens, args.precision)
+    except HubKernelUnavailable as error:
+        raise SystemExit(f"forge: {error}") from None
     evidence = load_evidence(args.evidence) if args.evidence else {}
 
     scores, skipped = [], []

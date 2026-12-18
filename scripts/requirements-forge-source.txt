@@ -5,7 +5,14 @@
 # older peft releases do not know. Ranges still require a real hardware
 # rehearsal before being called supported; freeze exact versions afterwards.
 torch>=2.6,<3
-transformers>=4.51
+# transformers 5.25 turned Hub kernels on by default in from_pretrained: a CUDA load
+# fetches kernels-community/liger-kernels and imports it, and that build needs Triton,
+# which has no Windows wheel. The scorers now pass use_kernels=False and set
+# USE_HUB_KERNELS=0, so the crash is fixed in the code, not here. The bound is for the
+# numbers: it keeps a fresh install on the release line the arm C merged folder was
+# scored on (merged under 5.22.1, verified on the audit machine on 5.27.1) instead of
+# drifting to whatever ships next.
+transformers>=5.22.1,<5.28
 peft>=0.21.2,<1
 accelerate>=1.6,<2
 safetensors>=0.5,<1
