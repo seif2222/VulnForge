@@ -33,6 +33,39 @@ Without `--forge` or `--forge-scores`, the report says `Forge: not scored (no
 model score for this function)` and only the ranker score is shown. It never
 invents a model score.
 
+## The severity band
+
+Every finding also carries a `severity` word: `critical`, `high`, `medium` or
+`low`. It is a heuristic band derived from the lead score alone, and the bands
+live in one place in code (`packages/scanner/src/lead-severity.ts`):
+
+| Band       | Lead score |
+| ---------- | ---------- |
+| `critical` | >= 12      |
+| `high`     | >= 9       |
+| `medium`   | >= 6       |
+| `low`      | < 6        |
+
+They are **not CVSS**: no vector, no base score, no CVE. The CLI, the markdown
+report and the dashboard all print that next to the word. The Forge model score
+is never folded into the band: a lead keeps the band its ranker score earns, and
+the model score is shown beside it as a separate signal.
+
+The cut points come from the score distribution of real audits, not from a round
+guess. The ranker adds sink weights (`gets` 10, `system` 9, `strcpy` 7,
+`sprintf` 6, `malloc` 2), multiplies by 1.6 when the function itself reads
+outside data (1.3 when it is only reachable from one that does) and by 1.5 when
+two tools agree on it. One heavy sink reached from input therefore lands near
+11; two heavy sinks, or a heavy sink agreed on by a second tool, clear 12.
+Measured on December 18, 2026: md4c's 25 reported leads ran 3.00 to 13.65 and
+split 1 / 4 / 4 / 16 across critical, high, medium and low; parson ran 4.00 to
+7.80; inih 1.00 to 3.90. Critical stays rare, which is what makes it useful.
+
+The band appears in the ranked CLI rows, the TOP LEAD block, the markdown
+report (in each finding, and as the `## Leads at a glance` table) and the
+dashboard (the results table and the top-lead card). The JSON report carries it
+as `severity` on every finding and on `topLead`.
+
 ## Which advisories are asked for
 
 `OSS-Fuzz` is the only osv.dev ecosystem that indexes a project's own source
@@ -110,8 +143,8 @@ standard gives it.
 
 The Results tab shows both sides of a project in one place: the osv.dev
 advisories for its dependencies, and the source leads the audit ranked, split
-into Forge-only and known-to-osv.dev, each row with its ranker score, its Forge
-score and its label. Two chips above them say whether the dependency scan and
+into Forge-only and known-to-osv.dev, each row with its ranker score, its
+severity band, its Forge score and its label. Two chips above them say whether the dependency scan and
 the source audit each ran, and a not-analyzed panel names every analysis that
 was skipped with the reason the server gave, such as "no package.json,
 package-lock.json or requirements.txt found" or "no C/C++ sources under this
@@ -214,8 +247,10 @@ Real runs against `api.osv.dev`, not recordings:
 - **Not identity of code.** The match is by function name within a project, not
   by comparing code. Two projects with a same-named function, or a project that
   renamed its folders, can be mislabelled in either direction.
-- **Not a severity.** No CVE is assigned, no score is computed, and the source
-  findings never enter the dependency scan's `--fail-on` gate.
+- **Not a severity rating.** No CVE is assigned and no CVSS score is computed.
+  The `severity` word on a finding is a heuristic band read off the ranker
+  score (see above); it is not a rating of the bug, and source findings never
+  enter the dependency scan's `--fail-on` gate.
 - **Not a confirmation.** A lead stays a lead until a sanitizer fires on a
   reproducible input. `not-in-osv` plus `potential` is a review candidate, not a
   vulnerability.

@@ -31,6 +31,8 @@ export interface AuditFinding {
   readonly function: string;
   /** Ranker score: static evidence only. */
   readonly score: number;
+  /** The band the ranker score falls into: a reading aid, never CVSS. */
+  readonly severity: LeadSeverity;
   readonly cwes: readonly string[];
   readonly rootCause: string;
   readonly evidence: readonly string[];
@@ -126,6 +128,41 @@ function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
 
+export type LeadSeverity = 'critical' | 'high' | 'medium' | 'low';
+
+/**
+ * The scanner writes each lead's band into the report (packages/scanner/src/
+ * lead-severity.ts). These are the same bands, kept here only so a report written
+ * before that field existed still renders a band instead of a dash. Change them
+ * there first, then here.
+ */
+export const LEAD_SEVERITY_BANDS: Readonly<Record<Exclude<LeadSeverity, 'low'>, number>> = {
+  critical: 12,
+  high: 9,
+  medium: 6,
+};
+
+export const LEAD_SEVERITIES: readonly LeadSeverity[] = ['critical', 'high', 'medium', 'low'];
+
+/** Printed beside the band, so it is never read as a CVSS rating. */
+export const LEAD_SEVERITY_NOTE = 'heuristic band from the lead score, not CVSS';
+
+/** The band a lead score falls into, for reports written before the field existed. */
+export function leadSeverityOf(score: number): LeadSeverity {
+  if (!Number.isFinite(score)) return 'low';
+  if (score >= LEAD_SEVERITY_BANDS.critical) return 'critical';
+  if (score >= LEAD_SEVERITY_BANDS.high) return 'high';
+  if (score >= LEAD_SEVERITY_BANDS.medium) return 'medium';
+  return 'low';
+}
+
+/** The report's own band when it has one, otherwise the score's band. */
+function parseSeverity(value: unknown, score: number): LeadSeverity {
+  return value === 'critical' || value === 'high' || value === 'medium' || value === 'low'
+    ? value
+    : leadSeverityOf(score);
+}
+
 function num(value: unknown, fallback = 0): number {
   return typeof value === 'number' && Number.isFinite(value) ? value : fallback;
 }
@@ -159,6 +196,7 @@ function osvStatus(value: unknown): AuditOsvStatus {
 }
 
 function parseFinding(value: Record<string, unknown>): AuditFinding {
+  const score = num(value['score']);
   const forge = isRecord(value['forge'])
     ? { score: num(value['forge']['score']), candidate: value['forge']['candidate'] === true }
     : null;
@@ -168,7 +206,8 @@ function parseFinding(value: Record<string, unknown>): AuditFinding {
     file: str(value['file']),
     line: num(value['line']),
     function: str(value['function']),
-    score: num(value['score']),
+    score,
+    severity: parseSeverity(value['severity'], score),
     cwes: strList(value['cwes']),
     rootCause: str(value['rootCause']),
     evidence: strList(value['evidence']),

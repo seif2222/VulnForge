@@ -6,6 +6,7 @@ import { spawnSync } from 'node:child_process';
 import { afterAll, describe, expect, it } from 'vitest';
 
 import { parseForgeScoreFile, renderAuditMarkdown, runAudit, topLeadOf } from './index.js';
+import { LEAD_SEVERITIES, leadSeverity } from './lead-severity.js';
 
 const dir = mkdtempSync(join(tmpdir(), 'vf-audit-'));
 afterAll(() => rmSync(dir, { recursive: true, force: true }));
@@ -34,6 +35,16 @@ describe('runAudit', () => {
     expect(report.findings[0]?.cwes).toContain('CWE-120');
     expect(report.findings[0]?.reproducer).toBeNull();
     expect(report.notes.join(' ')).toContain('Not finding a crash proves nothing');
+  });
+
+  it('gives every finding the band its own score falls into', async () => {
+    const { report } = await runAudit(root, { workDir: join(dir, 'w-band') });
+    expect(report.findings.length).toBeGreaterThan(0);
+    for (const finding of report.findings) {
+      expect(finding.severity).toBe(leadSeverity(finding.score));
+      expect(LEAD_SEVERITIES).toContain(finding.severity);
+    }
+    expect(report.topLead?.severity).toBe(leadSeverity(report.topLead?.score ?? 0));
   });
 
   it.skipIf(!haveGcc)(
@@ -110,7 +121,24 @@ describe('top lead', () => {
     expect(block).toContain(report.topLead?.function ?? 'no-function');
     expect(block).toContain(`${report.topLead?.file ?? ''}:${String(report.topLead?.line)}`);
     expect(block).toContain(`- Lead score: ${(report.topLead?.score ?? 0).toFixed(2)}`);
+    expect(block).toContain('- Severity: ');
     expect(block).not.toContain('Unverified:');
+  });
+
+  it('lists every lead in one table with its band, and says the band is not CVSS', async () => {
+    const { report } = await runAudit(root, { workDir: join(dir, 'w-table-md') });
+    const md = renderAuditMarkdown(report);
+    expect(md).toContain('## Leads at a glance');
+    expect(md).toContain(
+      '| #   | severity | lead score | forge       | osv.dev    | function | where |',
+    );
+    for (const finding of report.findings) {
+      expect(md).toContain(
+        `| ${String(finding.rank)} | ${finding.severity} | ${finding.score.toFixed(2)} |`,
+      );
+    }
+    expect(md).toContain('Severity is a heuristic band from the lead score, not CVSS.');
+    expect(md).not.toMatch(/CVSS[ -]?\d/);
   });
 
   it('is null when nothing was ranked', () => {
@@ -125,6 +153,7 @@ describe('top lead', () => {
       line: 1,
       function: 'f',
       score: 3,
+      severity: 'low' as const,
       cwes: ['CWE-120'],
       rootCause: 'x',
       evidence: [],
