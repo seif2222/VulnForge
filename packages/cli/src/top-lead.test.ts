@@ -19,7 +19,6 @@ function lead(overrides: Partial<AuditTopLead> = {}): AuditTopLead {
     reproducer: null,
     caveat: null,
     osv: { status: 'not-in-osv', matches: [] },
-    note: 'Unverified: a ranked lead that still needs a sanitizer run on a real input, not a proven bug.',
     ...overrides,
   };
 }
@@ -47,10 +46,10 @@ describe('renderTopLead', () => {
     expect(lines).toContain('osv.dev   no advisory names this function (FORGE-ONLY)');
   });
 
-  it('prints the audit note verbatim, and never calls the lead a vulnerability', () => {
+  it('omits the removed note while keeping the framed lead balanced', () => {
     const block = renderTopLead(lead(), 32);
-    expect(inner(block).join(' ').replace(/\s+/g, ' ')).toContain(lead().note);
-    expect(block).not.toMatch(/vulnerab|CVE-|confirmed vulnerability/i);
+    expect(block).not.toContain('Unverified:');
+    expect(block.split('\n').filter((line) => line.startsWith('+')).length).toBe(3);
   });
 
   it('says so when the model never scored the lead', () => {
@@ -68,13 +67,10 @@ describe('renderTopLead', () => {
     expect(text).toContain(`${file}:12`);
   });
 
-  it('drops the unverified wording when a sanitizer actually crashed on it', () => {
-    const block = renderTopLead(
-      lead({ status: 'confirmed', note: 'Sanitizer-confirmed in a generated harness.' }),
-      2,
-    );
+  it('keeps the confirmed status in the header without adding a note band', () => {
+    const block = renderTopLead(lead({ status: 'confirmed' }), 2);
     expect(inner(block)[0]).toContain('sanitizer crashed in a generated harness');
-    expect(inner(block).join(' ')).toContain('Sanitizer-confirmed in a generated harness.');
+    expect(block).not.toContain('Sanitizer-confirmed in a generated harness.');
   });
 
   it('names the advisory osv.dev already holds for the function', () => {

@@ -80,8 +80,7 @@ function SourceTable(props: {
 
 /**
  * The one card at the top of the results view: the lead the audit ranked first,
- * framed so the eye lands on it, with the audit's own line saying how far it has
- * been verified. Same fields and same words as the CLI's TOP LEAD block.
+ * framed so the eye lands on it, with the fields that show how it scored.
  */
 function TopLeadCard(props: {
   readonly lead: AuditTopLead;
@@ -132,7 +131,6 @@ function TopLeadCard(props: {
         <dt>osv.dev</dt>
         <dd>{osv}</dd>
       </dl>
-      <p className="top-lead-note">{lead.note}</p>
     </section>
   );
 }

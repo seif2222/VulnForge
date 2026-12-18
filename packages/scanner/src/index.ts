@@ -75,8 +75,6 @@ export {
   runAudit,
   renderAuditMarkdown,
   topLeadOf,
-  TOP_LEAD_NOTE,
-  TOP_LEAD_CONFIRMED_NOTE,
   type AuditFinding,
   type AuditFindingInput,
   type AuditOptions,

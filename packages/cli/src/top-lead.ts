@@ -1,9 +1,7 @@
 /**
  * The "TOP LEAD" block the audit prints before the ranked list, and the same
  * block the dashboard shows as a card. It frames the lead the ranker already put
- * first - ranking and scores are untouched - and it carries the one line that
- * says how far that lead has actually been verified, so nobody reads a ranked
- * lead as a bug.
+ * first - ranking and scores are untouched.
  */
 import type { AuditTopLead } from '@vulnforge/scanner';
 
@@ -87,8 +85,6 @@ export function renderTopLead(lead: AuditTopLead, rankedLeads: number): string {
         : `${lead.forge.score.toFixed(2)}   model score, uncalibrated`,
     ),
     ...field('osv.dev', osvLabelOf(lead)),
-    rule('-'),
-    ...wrap(lead.note, INNER - 2).map(row),
     rule('-'),
   ];
   return `${lines.join('\n')}\n`;
