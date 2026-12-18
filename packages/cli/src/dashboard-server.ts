@@ -100,6 +100,15 @@ function readGitCommit(root: string): string | null {
 const DEFAULT_AUDIT_TOP = 20;
 
 /**
+ * What `/report.json` answers when there is nothing to show. A bare
+ * `vulnforge dashboard` with no stored scan has no report; saying so in a
+ * sentence the page can print beats a 404, which reads as a broken dashboard.
+ */
+const NO_REPORT_MESSAGE =
+  'no report to show yet: no scan is stored on this computer and no report file was given. ' +
+  'Run a scan from this dashboard, or start it with a report file: vulnforge dashboard <report.json>';
+
+/**
  * The C/C++ source audit, injectable for tests. The real one maps the project,
  * checks every lead against osv.dev and attaches Forge scores from a file when
  * one is given; it never loads the model.
@@ -304,6 +313,13 @@ export interface DashboardServerOptions {
 export interface RunningServer {
   readonly port: number;
   readonly url: string;
+  /**
+   * Where the report served at `/report.json` came from: the path the operator
+   * named, the newest scan the store already held, or nowhere (no report at all).
+   */
+  readonly reportSource: 'path' | 'scan' | null;
+  /** The stored scan the startup report came from; null when a path was given. */
+  readonly reportScan: { readonly id: string; readonly target: string } | null;
   readonly close: () => Promise<void>;
 }
 
@@ -339,6 +355,8 @@ export async function startDashboardServer(
   // across a restart, so say "interrupted" instead of leaving a phantom in progress.
   scans?.closeInterrupted();
   let startupReport: Report | null = null;
+  let reportSource: 'path' | 'scan' | null = null;
+  let reportScan: { readonly id: string; readonly target: string } | null = null;
   if (options.reportPath !== undefined) {
     let parsed: unknown;
     try {
@@ -354,6 +372,21 @@ export async function startDashboardServer(
       );
     }
     startupReport = validation.report;
+    reportSource = 'path';
+  } else if (scans !== null) {
+    // No report path given: open on the newest report the scans index already
+    // tracks, so `vulnforge dashboard` shows the work that is already here
+    // instead of an empty page. A record that no longer validates is skipped,
+    // never fatal: a dashboard must still start.
+    const latest = scans.latestWithReport();
+    if (latest !== null) {
+      const validation = validateReport(latest.report);
+      if (validation.ok) {
+        startupReport = validation.report;
+        reportSource = 'scan';
+        reportScan = { id: latest.id, target: latest.target };
+      }
+    }
   }
 
   let startupAudit: unknown = null;
@@ -459,7 +492,17 @@ export async function startDashboardServer(
     if (req.method === 'GET' && pathname === '/api/status') {
       sendJson(res, 200, {
         ok: true,
-        capabilities: { ai: options.aiAvailable, scan: true, audit: startupAudit !== null },
+        capabilities: {
+          ai: options.aiAvailable,
+          scan: true,
+          audit: startupAudit !== null,
+          report: startupReport !== null,
+        },
+        report: {
+          source: reportSource,
+          scanId: reportScan?.id ?? null,
+          target: reportScan?.target ?? null,
+        },
         toolVersion: options.toolVersion,
       });
       return;
@@ -467,7 +510,9 @@ export async function startDashboardServer(
 
     if (req.method === 'GET' && pathname === '/report.json') {
       if (startupReport === null) {
-        sendJson(res, 404, { error: 'no-report' });
+        // Nothing to show is an answer, not a broken page: the dashboard renders
+        // this sentence instead of a 404 it could only display as an error.
+        sendJson(res, 200, { status: 'no-report', message: NO_REPORT_MESSAGE });
         return;
       }
       sendJson(res, 200, startupReport);
@@ -898,6 +943,8 @@ export async function startDashboardServer(
   return {
     port,
     url: `http://127.0.0.1:${port}/`,
+    reportSource,
+    reportScan,
     close: () =>
       new Promise<void>((resolvePromise) => {
         for (const listener of eventListeners) {
