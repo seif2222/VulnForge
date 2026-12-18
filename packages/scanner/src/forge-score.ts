@@ -34,6 +34,7 @@ export interface ForgeScoreResult {
   readonly status: 'completed' | 'partial' | 'unavailable';
   readonly leads: readonly ScoredLead[];
   readonly modelId: string | null;
+  readonly failureReason: string | null;
   readonly skipped: readonly { readonly functionId: string; readonly reason: string }[];
 }
 
@@ -75,7 +76,7 @@ export async function scoreLeadsWithForge(
   const skipped: { functionId: string; reason: string }[] = [];
   let modelId: string | null = null;
   let adapter: string | null = null;
-  let failed = false;
+  let failureReason: string | null = null;
 
   for (const lead of leads.slice(0, top)) {
     const def = index.defs.get(lead.functionId);
@@ -92,8 +93,9 @@ export async function scoreLeadsWithForge(
       });
       continue;
     }
+    const timeout = AbortSignal.timeout(60_000);
+    let reason = 'endpoint unreachable';
     try {
-      const timeout = AbortSignal.timeout(60_000);
       const response = await doFetch(endpoint, {
         method: 'POST',
         redirect: 'error',
@@ -106,7 +108,11 @@ export async function scoreLeadsWithForge(
           code,
         }),
       });
-      if (!response.ok) throw new Error('endpoint returned an error');
+      if (!response.ok) {
+        reason = `endpoint returned HTTP ${response.status}`;
+        throw new Error(reason);
+      }
+      reason = 'invalid endpoint response';
       const text = await response.text();
       if (text.length > 16_384) throw new Error('oversized endpoint response');
       const data = JSON.parse(text) as Record<string, unknown>;
@@ -124,7 +130,8 @@ export async function scoreLeadsWithForge(
         throw new Error('invalid or truncated endpoint response');
       }
       if (modelId !== null && (modelId !== data.modelId || adapter !== data.adapterSha256)) {
-        throw new Error('model identity changed during scoring');
+        reason = 'model identity changed during scoring';
+        throw new Error(reason);
       }
       modelId = data.modelId;
       adapter = data.adapterSha256;
@@ -139,7 +146,11 @@ export async function scoreLeadsWithForge(
         functionId: lead.functionId,
         reason: 'endpoint unavailable or invalid; remaining leads not scored',
       });
-      failed = true;
+      failureReason = options.signal?.aborted
+        ? 'scoring cancelled'
+        : timeout.aborted
+          ? 'endpoint timed out'
+          : reason;
       break;
     }
   }
@@ -152,13 +163,14 @@ export async function scoreLeadsWithForge(
     .sort((a, b) => b.finalScore - a.finalScore || a.file.localeCompare(b.file) || a.line - b.line);
   return {
     status:
-      failed && scores.size === 0
+      failureReason !== null && scores.size === 0
         ? 'unavailable'
-        : failed || skipped.length > 0
+        : failureReason !== null || skipped.length > 0
           ? 'partial'
           : 'completed',
     leads: scored,
     modelId,
+    failureReason,
     skipped,
   };
 }

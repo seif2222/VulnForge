@@ -110,24 +110,19 @@ const NO_REPORT_MESSAGE =
 
 /**
  * The C/C++ source audit, injectable for tests. The real one maps the project,
- * checks every lead against osv.dev and attaches Forge scores from a file when
- * one is given; it never loads the model.
+ * checks leads against osv.dev and attaches imported scores or asks a configured
+ * loopback Forge server to score leads.
  */
 export type AuditFn = (options: {
   readonly root: string;
   readonly top: number;
   readonly signal: AbortSignal;
   readonly forgeScoresPath: string | null;
+  readonly forgeEndpoint: string | null;
   readonly onProgress: (message: string) => void;
 }) => Promise<AuditReport>;
 
-async function runAuditForDashboard(options: {
-  readonly root: string;
-  readonly top: number;
-  readonly signal: AbortSignal;
-  readonly forgeScoresPath: string | null;
-  readonly onProgress: (message: string) => void;
-}): Promise<AuditReport> {
+async function runAuditForDashboard(options: Parameters<AuditFn>[0]): Promise<AuditReport> {
   const workDir = mkdtempSync(join(tmpdir(), 'vulnforge-dash-audit-'));
   try {
     const forgeScores =
@@ -138,6 +133,9 @@ async function runAuditForDashboard(options: {
       workDir,
       top: options.top,
       ...(forgeScores === undefined ? {} : { forgeScores }),
+      ...(options.forgeEndpoint === null ? {} : { forgeEndpoint: options.forgeEndpoint }),
+      recordForgeRun: true,
+      forgeSignal: options.signal,
       osvCheck: (findings) =>
         checkFindingsAgainstOsv(findings, {
           root: options.root,
@@ -308,6 +306,8 @@ export interface DashboardServerOptions {
    * column is filled without typing a path into the browser.
    */
   readonly forgeScoresPath?: string;
+  /** Operator-configured loopback inference endpoint. An explicit scores file takes precedence. */
+  readonly forgeEndpoint?: string;
 }
 
 export interface RunningServer {
@@ -830,6 +830,7 @@ export async function startDashboardServer(
             top,
             signal: controller.signal,
             forgeScoresPath,
+            forgeEndpoint: forgeScoresPath === null ? (options.forgeEndpoint ?? null) : null,
             onProgress: (message) => {
               emit('audit', { message });
             },

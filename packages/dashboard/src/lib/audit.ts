@@ -69,6 +69,14 @@ export interface AuditForgeInfo {
   readonly source: 'endpoint' | 'file';
 }
 
+export interface AuditForgeRun {
+  readonly status: 'skipped' | 'completed' | 'partial' | 'failed';
+  readonly source: 'endpoint' | 'file' | null;
+  readonly endpoint: string | null;
+  readonly scored: number;
+  readonly reason: string | null;
+}
+
 /** One project-level osv.dev query the audit made (ecosystem + name). */
 export interface AuditOsvQuery {
   readonly ecosystem: string;
@@ -100,6 +108,7 @@ export interface AuditReport {
   readonly summary: AuditSummary;
   readonly tools: readonly AuditTool[];
   readonly forge: AuditForgeInfo;
+  readonly forgeRun?: AuditForgeRun;
   readonly osv: AuditOsvInfo | null;
   readonly findings: readonly AuditFinding[];
   /** Absent in reports written before the audit carried a top lead. */
@@ -174,6 +183,29 @@ function parseTopLead(value: unknown): AuditTopLead | null {
 }
 
 /** Parses a candidate audit report; a wrong schema is reported, never rendered. */
+function parseForgeRun(value: unknown): AuditForgeRun | null {
+  if (!isRecord(value)) return null;
+  const status = value['status'];
+  if (
+    status !== 'skipped' &&
+    status !== 'completed' &&
+    status !== 'partial' &&
+    status !== 'failed'
+  ) {
+    return null;
+  }
+  const count = value['scored'];
+  if (typeof count !== 'number' || !Number.isSafeInteger(count) || count < 0) return null;
+  const source = value['source'];
+  return {
+    status,
+    source: source === 'endpoint' || source === 'file' ? source : null,
+    endpoint: typeof value['endpoint'] === 'string' ? value['endpoint'] : null,
+    scored: count,
+    reason: typeof value['reason'] === 'string' ? value['reason'] : null,
+  };
+}
+
 export function parseAuditReport(value: unknown): AuditParse {
   if (!isRecord(value)) {
     return { ok: false, reason: 'the file is not a JSON object' };
@@ -189,6 +221,7 @@ export function parseAuditReport(value: unknown): AuditParse {
   }
   const summary = isRecord(value['summary']) ? value['summary'] : {};
   const forge = isRecord(value['forge']) ? value['forge'] : {};
+  const forgeRun = parseForgeRun(value['forgeRun']);
   const osv = isRecord(value['osv'])
     ? {
         status: str(value['osv']['status'], 'skipped'),
@@ -247,6 +280,7 @@ export function parseAuditReport(value: unknown): AuditParse {
         modelId: typeof forge['modelId'] === 'string' ? forge['modelId'] : null,
         source: forge['source'] === 'file' ? 'file' : 'endpoint',
       },
+      ...(forgeRun === null ? {} : { forgeRun }),
       osv,
       findings,
       topLead: parseTopLead(value['topLead']),

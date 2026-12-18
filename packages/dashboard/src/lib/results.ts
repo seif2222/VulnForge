@@ -139,17 +139,19 @@ export function coverageRows(input: {
     });
   }
 
-  if (source !== null) {
-    const scored = source.forge.status !== 'skipped';
+  // New dashboard reports show their model outcome in the results header.
+  // Older reports have no recorded endpoint or reason, so do not infer one.
+  if (source !== null && source.forgeRun === undefined) {
+    const ran = source.forge.status !== 'skipped';
     rows.push({
       leg: 'forge scoring',
-      ran: scored,
-      detail: scored
-        ? `${source.forge.status}${source.forge.modelId === null ? '' : ` · ${source.forge.modelId}`} · scores from ${source.forge.source}`
-        : 'skipped · the dashboard does not score functions itself, and this audit carried no scores',
-      next: scored
+      ran,
+      detail: ran
+        ? `${source.forge.status}${source.forge.modelId === null ? '' : ` · ${source.forge.modelId}`} · ${source.forge.source}`
+        : 'not run · this report has no Forge run details',
+      next: ran
         ? null
-        : 'import a scores file: vulnforge audit <path> --forge-scores <scores.json>, or vulnforge dashboard --forge-scores <scores.json> and start the audit here',
+        : 'set VULNFORGE_SOURCE_ENDPOINT before starting the dashboard, or pass --forge-scores <scores.json>',
     });
   }
 
@@ -210,4 +212,25 @@ export function osvCheck(source: AuditReport | null, split: AuditSplit | null): 
         ? 'none of these advisories names a function the audit flagged, so no lead is known to osv.dev. An advisory for the project is not evidence about one of its functions.'
         : `${String(known)} flagged leads are named by an advisory and carry the OSV-KNOWN label below.`;
   return { headline, advisories, verdict };
+}
+
+/** Explain the recorded result, not the current server's configuration. */
+export function forgeModelLine(report: AuditReport | null): string | null {
+  const run = report?.forgeRun;
+  if (run === undefined) return null;
+  if (run.status === 'skipped') {
+    return `Forge model: not used (${run.reason ?? 'no reason recorded'})`;
+  }
+  if (run.status === 'failed') {
+    const at = run.endpoint === null ? '' : ` at ${run.endpoint}`;
+    return `Forge model: failed${at} (${run.reason ?? 'no reason recorded'})`;
+  }
+  const leads = `${String(run.scored)} ${run.scored === 1 ? 'lead' : 'leads'}`;
+  const detail = run.reason === null ? '' : ` (${run.reason})`;
+  if (run.source === 'file') {
+    return `Forge model: imported scores for ${leads} from file${detail}`;
+  }
+  const via = run.endpoint === null ? '' : ` via ${run.endpoint}`;
+  const partial = run.status === 'partial' ? 'partial, ' : '';
+  return `Forge model: ${partial}scored ${leads}${via}${detail}`;
 }

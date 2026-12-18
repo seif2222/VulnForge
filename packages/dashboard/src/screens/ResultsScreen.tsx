@@ -14,6 +14,7 @@ import type { Report } from '../lib/core.js';
 import {
   coverageRows,
   dependencyRows,
+  forgeModelLine,
   osvCheck,
   truncationNote,
   type CoverageRow,
@@ -215,12 +216,6 @@ function SourceHeader(props: { readonly report: AuditReport }): ReactElement {
         {report.summary.files} files · {report.summary.functions} functions ·{' '}
         {report.summary.callEdges} call edges
       </dd>
-      <dt>forge</dt>
-      <dd>
-        {report.forge.status}
-        {report.forge.modelId === null ? '' : ` · ${report.forge.modelId}`}
-        {report.forge.status === 'skipped' ? '' : ` · scores from ${report.forge.source}`}
-      </dd>
       <dt>osv.dev</dt>
       <dd>{osvLine}</dd>
       {report.tools.map((tool) => (
@@ -280,9 +275,15 @@ export function ResultsScreen(props: {
   const coverage = coverageRows({ report, source, analysis });
   const osv = osvCheck(source, split);
   const root = source?.root ?? report?.meta.manifestPath ?? '';
+  const modelLine = forgeModelLine(source);
 
   return (
     <div className="audit-view">
+      {modelLine === null ? null : (
+        <section className="panel" aria-label="Forge model status">
+          <p className="mono posture-line">{modelLine}</p>
+        </section>
+      )}
       {source === null || source.topLead === null ? null : (
         <TopLeadCard lead={source.topLead} rankedLeads={source.summary.leads} />
       )}

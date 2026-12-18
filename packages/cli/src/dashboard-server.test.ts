@@ -1,11 +1,13 @@
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
-import { request as httpRequest } from 'node:http';
+import { type IncomingMessage, createServer, request as httpRequest } from 'node:http';
+import type { AddressInfo } from 'node:net';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
 import { fileURLToPath } from 'node:url';
 
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
+import type { AuditReport } from '@vulnforge/scanner';
 
 import {
   DashboardError,
@@ -368,6 +370,133 @@ describe('dashboard server: audit report route', () => {
         aiAvailable: false,
       }),
     ).rejects.toMatchObject({ code: 'audit-unreadable' });
+  });
+});
+
+describe('dashboard server: Forge model leg', () => {
+  async function scanWithForge(options: { forgeEndpoint?: string; forgeScoresPath?: string } = {}) {
+    const project = join(workDir, 'model-status-demo');
+    mkdirSync(project, { recursive: true });
+    // Bounded constant copies still produce two heuristic leads. No target code is executed.
+    writeFileSync(
+      join(project, 'lib.c'),
+      '#include <string.h>\nint one(void) { char s[8]; strcpy(s, "paper"); return s[0]; }\nint two(void) { char s[8]; strcpy(s, "ink"); return s[0]; }\n',
+    );
+    const dashboard = await startDashboardServer({
+      port: 0,
+      assetsRoot,
+      toolVersion: '0.1.0-test',
+      aiAvailable: false,
+      ...options,
+    });
+    const realFetch = globalThis.fetch;
+    vi.stubGlobal('fetch', (input: string | URL | Request, init?: RequestInit) => {
+      const url = new URL(input instanceof Request ? input.url : input);
+      return url.hostname === 'api.osv.dev'
+        ? Promise.resolve(Response.json({ vulns: [] }))
+        : realFetch(input, init);
+    });
+    try {
+      const response = await fetch(`${dashboard.url}/api/scan`, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ projectPath: project, top: 1 }),
+      });
+      expect(response.status).toBe(200);
+      const body = (await response.json()) as { kind: string; audit: AuditReport };
+      expect(body.kind).toBe('c-source');
+      return body.audit;
+    } finally {
+      vi.unstubAllGlobals();
+      await dashboard.close();
+    }
+  }
+
+  async function endpoint(respond: (req: IncomingMessage) => Promise<unknown>) {
+    const server = createServer((req, res) => {
+      void respond(req).then((body) => {
+        res.writeHead(200, { 'content-type': 'application/json' }).end(JSON.stringify(body));
+      });
+    });
+    await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
+    return {
+      href: `http://127.0.0.1:${(server.address() as AddressInfo).port}/predict`,
+      close: () => new Promise<void>((resolve) => server.close(() => resolve())),
+    };
+  }
+
+  it('uses the same loopback scoring contract as the CLI and counts before report truncation', async () => {
+    const local = await endpoint(async (req) => {
+      let raw = '';
+      for await (const chunk of req) raw += String(chunk);
+      const { contract, functionId } = JSON.parse(raw) as { contract: string; functionId: string };
+      return {
+        contract,
+        functionId,
+        score: 1.25,
+        modelId: 'mock-model',
+        adapterSha256: 'a'.repeat(64),
+        truncated: false,
+      };
+    });
+    try {
+      const audit = await scanWithForge({ forgeEndpoint: local.href });
+      expect(audit.forgeRun).toEqual({
+        status: 'completed',
+        source: 'endpoint',
+        endpoint: local.href,
+        scored: 2,
+        reason: null,
+      });
+      expect(audit.findings).toHaveLength(1);
+      expect(audit.topLead?.forge?.score).toBe(1.25);
+    } finally {
+      await local.close();
+    }
+  });
+
+  it('records why scoring was not used when no endpoint or scores file is supplied', async () => {
+    const audit = await scanWithForge();
+    expect(audit.forgeRun).toMatchObject({
+      status: 'skipped',
+      scored: 0,
+      reason: 'VULNFORGE_SOURCE_ENDPOINT not set',
+    });
+    expect(audit.topLead?.forge).toBeNull();
+  });
+
+  it('keeps the audit and records the failure when a configured endpoint is unreachable', async () => {
+    const local = await endpoint(() => Promise.resolve({}));
+    await local.close();
+    const audit = await scanWithForge({ forgeEndpoint: local.href });
+    expect(audit.forgeRun).toMatchObject({
+      status: 'failed',
+      endpoint: local.href,
+      scored: 0,
+      reason: 'endpoint unreachable',
+    });
+    expect(audit.topLead?.forge).toBeNull();
+  });
+
+  it('records invalid endpoint configuration without trying it or exposing the supplied URL', async () => {
+    const audit = await scanWithForge({ forgeEndpoint: 'http://example.invalid/predict' });
+    expect(audit.forgeRun).toMatchObject({
+      status: 'failed',
+      endpoint: null,
+      scored: 0,
+    });
+    expect(audit.forgeRun?.reason).toContain('must be a loopback HTTP URL');
+    expect(audit.topLead?.forge).toBeNull();
+  });
+
+  it('uses imported scores instead of contacting a configured endpoint', async () => {
+    const local = await endpoint(() => Promise.resolve({}));
+    await local.close();
+    const forgeScoresPath = join(workDir, 'model-status-file.json');
+    writeFileSync(forgeScoresPath, JSON.stringify({ scores: [{ function: 'one', score: 3 }] }));
+    const audit = await scanWithForge({ forgeEndpoint: local.href, forgeScoresPath });
+    expect(audit.forgeRun).toMatchObject({ status: 'completed', source: 'file', scored: 1 });
+    expect(audit.topLead?.forge?.score).toBe(3);
   });
 });
 
