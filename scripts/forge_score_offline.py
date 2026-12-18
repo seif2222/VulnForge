@@ -14,23 +14,34 @@ logit-margin score, and the same `forge-scores/1` output contract. A score from
 the merged arm C folder is meant to be interchangeable with a score from the arm
 C adapter, and `--verify` style A/B runs exist to prove that on real functions.
 
+This is the shipped detector's scorer: arm C, from the merged folder. `--model`
+defaults to that folder, so the shipped path needs no model argument; set
+VULNFORGE_FORGE_MODEL (or pass --model/--adapter) to point somewhere else.
+
 Typical offline use on the audit machine:
 
     python scripts/forge_score_offline.py ^
-        --project C:\\forge\\forge-run\\md4c ^
-        --map C:\\forge\\forge-run\\md4c-f9e5eb2-map.json ^
-        --evidence C:\\forge\\forge-run\\evidence.jsonl ^
-        --model C:\\forge\\models\\forge-armC-merged ^
+        --project E:\\forge\\forge-run\\libexif ^
+        --map E:\\forge\\forge-run\\libexif-d0ebd6e-map.json ^
+        --evidence E:\\forge\\forge-run\\evidence.jsonl ^
+        --model E:\\forge\\models\\forge-armC-merged ^
         --mode both --threshold -0.4062 --device cuda ^
-        --out forge-scores-md4c.json --limit 200
+        --out forge-scores-libexif.json --limit 255
 """
 import argparse
 import datetime
 import hashlib
 import json
 import math
+import os
 import sys
 from pathlib import Path
+
+# The shipped Forge detector is arm C, the merged folder the arm C merge run wrote.
+# Windows default, where the merge zip is expanded; override with VULNFORGE_FORGE_MODEL.
+SHIPPED_MODEL_DIR = os.environ.get(
+    "VULNFORGE_FORGE_MODEL", r"E:\forge\models\forge-armC-merged"
+)
 
 from forge_score_functions import (
     MAX_CODE_CHARS,
@@ -158,8 +169,16 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--project", required=True, help="Project directory the map was built from")
     parser.add_argument("--map", required=True, help="project-map.json from `vulnforge map --out`")
-    source = parser.add_mutually_exclusive_group(required=True)
-    source.add_argument("--model", default="", help="Merged model folder (config.json + model*.safetensors)")
+    source = parser.add_mutually_exclusive_group()
+    source.add_argument(
+        "--model",
+        default="",
+        help=(
+            "Merged model folder (config.json + model*.safetensors). "
+            f"Default: {SHIPPED_MODEL_DIR} (the shipped arm C folder; "
+            "set VULNFORGE_FORGE_MODEL to change it)"
+        ),
+    )
     source.add_argument("--adapter", default="", help="Adapter folder, for an A/B run against the adapter path")
     parser.add_argument("--out", required=True, help="Scores file to write")
     parser.add_argument("--device", choices=["cuda", "cpu"], default="cuda")
@@ -210,8 +229,18 @@ def main():
     if not project_root.is_dir():
         raise SystemExit(f"Not a directory: {args.project}")
 
-    functions = select(load_map(args.map), args.limit, args.only)
+    if not args.model and not args.adapter:
+        args.model = SHIPPED_MODEL_DIR
     built = args.model or args.adapter
+    if not Path(built).is_dir():
+        hint = (
+            " (the shipped arm C merged folder; pass --model or set VULNFORGE_FORGE_MODEL)"
+            if args.model
+            else ""
+        )
+        raise SystemExit(f"Not a model folder: {built}{hint}")
+
+    functions = select(load_map(args.map), args.limit, args.only)
     predict, fingerprint = build_predictor(built, args.device, args.max_tokens, args.precision)
     evidence = load_evidence(args.evidence) if args.evidence else {}
 
