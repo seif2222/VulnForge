@@ -155,7 +155,7 @@ run somewhere else, usually a free Colab T4.
    !git clone https://github.com/seif2222/VulnForge /content/VulnForge
    %cd /content/VulnForge
    !pip install -q "peft>=0.21.2" "transformers>=5" accelerate
-   !python scripts/forge_score_functions.py --project /content/tomlc99 --map /content/project-map.json --adapter /content/adapter --out /content/forge-scores.json --limit 40
+   !python scripts/forge_score_functions.py --project /content/tomlc99 --map /content/project-map.json --adapter /content/adapter --out /content/forge-scores.json --mode code --limit 40
    ```
 
    `--limit` scores the riskiest functions first (most sinks first), so a small

@@ -57,6 +57,20 @@ describe('Colab scoring notebook', () => {
     expect(used.has('--map')).toBe(true);
   });
 
+  it('names a mode that needs no evidence file', () => {
+    const lines = notebook()
+      .cells.filter((cell) => cell.cell_type === 'code')
+      .flatMap((cell) => text(cell).split('\n'))
+      .filter((line) => line.includes('forge_score_functions.py'));
+    expect(lines.length).toBeGreaterThan(0);
+    for (const line of lines) {
+      if (line.includes('--evidence')) continue;
+      // The scorer defaults to --mode both (arm C), which exits with
+      // "--mode both needs --evidence" when no evidence file is passed.
+      expect(line).toContain('--mode code');
+    }
+  });
+
   it('tells the reader how to import the file into an audit', () => {
     const prose = notebook()
       .cells.filter((cell) => cell.cell_type === 'markdown')
