@@ -13,7 +13,12 @@ Typical Colab session:
         --project /content/tomlc99 \
         --map /content/project-map.json \
         --adapter /content/adapter \
-        --out /content/forge-scores.json --limit 40
+        --out /content/forge-scores.json --mode code --limit 40
+
+`--mode code` is the raw-code prompt, which is what the v2 and arm A adapters
+were trained on. The default, `--mode both`, is arm C and needs `--evidence`
+from scripts/forge_project_evidence.mjs; without it the script stops with
+"--mode both needs --evidence".
 
 The map file comes from `vulnforge map <project> --out project-map.json` on the
 audit machine. Functions are taken from the map's own line ranges, so the ids
