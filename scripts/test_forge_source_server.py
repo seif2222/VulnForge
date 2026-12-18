@@ -13,8 +13,10 @@ from forge_source_server import (
 
 
 class SourceContractTests(unittest.TestCase):
-    def request(self, data, headers=None, path="/predict"):
-        server = HTTPServer(("127.0.0.1", 0), make_handler(lambda code: 0.75, "a" * 64))
+    def request(self, data, headers=None, path="/predict", model_id=BASE_MODEL + "+forge-adapter"):
+        server = HTTPServer(
+            ("127.0.0.1", 0), make_handler(lambda code: 0.75, "a" * 64, model_id)
+        )
         thread = threading.Thread(target=server.handle_request)
         thread.start()
         client = http.client.HTTPConnection("127.0.0.1", server.server_port, timeout=5)
@@ -38,6 +40,14 @@ class SourceContractTests(unittest.TestCase):
         self.assertEqual(result["score"], 0.75)
         self.assertFalse(result["truncated"])
         self.assertNotIn("code", result)
+
+    def test_model_id_is_what_the_server_serves(self):
+        # A merged folder is labelled -code-only: the contract carries no evidence,
+        # so its scores are not arm C's measured configuration.
+        merged = BASE_MODEL + "+forge-arm-c-merged-code-only"
+        status, body = self.request(self.payload(), model_id=merged)
+        self.assertEqual(status, 200)
+        self.assertEqual(json.loads(body)["modelId"], merged)
 
     def test_browser_origin_rejected(self):
         status, _ = self.request(self.payload(), {"Origin": "https://example.com"})
