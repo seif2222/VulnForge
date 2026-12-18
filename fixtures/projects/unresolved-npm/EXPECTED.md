@@ -49,4 +49,6 @@ dependencies could be resolved`.
   `vulnerabilities` is empty: a scan that checked nothing vulnerable but skipped three
   requirements must not be written as if it were clean. This fixture therefore expects
   the engine to refuse the write with an `invalid-report` error (CLI: the incomplete
-  exit code and a NOT FULLY SCANNED message), not to emit a report file.
+  exit code and a NOT FULLY SCANNED message), not to emit a report file. Since
+  2026-12-18 that message names the unresolved count in plain words instead of printing
+  the schema invariant; the refusal and exit code 5 are unchanged.
