@@ -12,7 +12,7 @@
     "check-encoding": "node scripts/check-encoding.mjs",
     "build": "pnpm -r run build",
     "typecheck": "pnpm -r run typecheck",
-    "test": "pnpm -r run test",
+    "test": "pnpm -r run test && node --test scripts/forge_evidence_path.test.mjs",
     "test:watch": "pnpm -r run test:watch",
     "lint": "eslint .",
     "lint:fix": "eslint . --fix",
