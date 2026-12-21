@@ -12,6 +12,8 @@ import { dirname, resolve } from 'node:path';
 
 import { snippetEvidence } from '../packages/scanner/dist/index.js';
 
+import { resolveInsideProject } from './forge_evidence_path.mjs';
+
 const [mapPath, projectDir, outPath] = process.argv.slice(2);
 if (!mapPath || !projectDir || !outPath) {
   console.error(
@@ -29,8 +31,8 @@ const root = resolve(projectDir);
 const cache = new Map();
 
 function codeOf(fn) {
-  const path = resolve(root, fn.file);
-  if (path !== root && !path.startsWith(root + '/')) {
+  const { path, inside } = resolveInsideProject(root, fn.file);
+  if (!inside) {
     throw new Error(`map entry escapes the project: ${fn.file}`);
   }
   let lines = cache.get(path);
