@@ -16,9 +16,12 @@ separate from optional AI suggestions.
 
 ## Dashboard
 
-![Actual VulnForge results: severity donut and findings table](docs/images/dashboard-results.png)
+![VulnForge dashboard overview: dependency inventory, severity distribution, and priority findings](docs/images/dashboard-results.png)
 
-_An actual local scan, not a mockup. This example has two medium-severity findings.
+![VulnForge findings explorer: severity donut, findings table, and the details panel for one finding](docs/images/dashboard-findings.png)
+
+_Both images are the actual local dashboard, not mockups. They show a real scan of a
+731-package npm project: 123 findings (3 critical, 59 high, 48 medium, 13 low).
 Advisory counts, IDs, and fixes can change as OSV data changes._
 
 ## What it does
