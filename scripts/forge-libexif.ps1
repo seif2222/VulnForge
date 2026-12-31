@@ -28,6 +28,8 @@ if ((Split-Path -Qualifier $work) -ne $env:SystemDrive) {
 # transformers 5 tries to swap in GPU kernels from the Hugging Face hub (liger-kernels), which need
 # triton, and triton does not exist on Windows. USE_HUB_KERNELS=NO is transformers' own switch for
 # that (read in transformers/integrations/hub_kernels.py). Scoring uses the plain model code.
+# The scorers set this themselves now, so a hand-run command is covered too; set here as well so
+# anything else started from this window stays on the plain PyTorch forward.
 $env:USE_HUB_KERNELS = 'NO'
 
 # 1. Python 3.11 venv
@@ -39,7 +41,7 @@ $p = Join-Path $work '.venv\Scripts\python.exe'
 # 2. Packages. CUDA build of torch for the GPU run, CPU build otherwise.
 if ($Cpu) { & $p -m pip install -q torch --index-url https://download.pytorch.org/whl/cpu }
 else      { & $p -m pip install -q torch --index-url https://download.pytorch.org/whl/cu124 }
-& $p -m pip install -q "transformers>=4.51" "peft>=0.21.2,<1" "accelerate>=1.6,<2" "safetensors>=0.5,<1" "bitsandbytes>=0.45,<1" gdown
+& $p -m pip install -q "transformers>=5.22.1,<5.28" "peft>=0.21.2,<1" "accelerate>=1.6,<2" "safetensors>=0.5,<1" "bitsandbytes>=0.45,<1" gdown
 
 # 3. Code: the scorer, and libexif at the vulnerable commit (no line-ending conversion)
 if (-not (Test-Path VulnForge)) { git clone -q https://github.com/seif2222/VulnForge.git }

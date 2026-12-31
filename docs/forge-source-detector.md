@@ -53,6 +53,13 @@ body only: it is arm C's weights with the code-only prompt, and its model id say
 prompt and the offline scorer, described under [The shipped arm](#the-shipped-arm-c-code-plus-scanner-evidence).
 To serve an adapter instead (arm A or v2), pass `--adapter <folder>`.
 
+Both scorers load with transformers' Hub kernels off (`use_kernels=False`, and
+`USE_HUB_KERNELS=0` in the environment). From transformers 5.25 a CUDA load
+otherwise fetches `kernels-community/liger-kernels` and imports it, and that build
+needs Triton, which has no Windows wheel: the load would stop with `No module named
+'triton'` after downloading the kernel. Scoring uses the plain PyTorch forward on
+every platform, which is what the arm C numbers were measured on.
+
 In a second terminal:
 
 ```powershell
